@@ -25,6 +25,7 @@ type Store interface {
 	GetAllUsers() ([]models.User, error)
 	SetUserProfile(id string, name, nickname *string) error
 	CompleteProfileSetup(id string) error
+	HideHomeSteps(id string) error
 	SetUserAvatar(id string, data []byte, contentType string) error
 	GetUserAvatar(id string) ([]byte, string, error)
 	AnonymizeUser(id string) error
