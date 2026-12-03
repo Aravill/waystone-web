@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log"
 	"net/http"
@@ -43,6 +44,16 @@ func HandleProfileDiscord(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"status": "success"})
 	case http.MethodDelete:
+		// Without a password, the link is the only way in.
+		u, err := db.GetUserByID(userID)
+		if err != nil || u == nil {
+			writeJSONError(w, http.StatusInternalServerError, "failed to disconnect")
+			return
+		}
+		if u.PasswordHash == "" {
+			writeJSON(w, http.StatusConflict, map[string]string{"error": "Set a password first, or you won't be able to log in.", "code": "password_required"})
+			return
+		}
 		if err := db.DeleteDiscordLink(userID); err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "failed to disconnect")
 			return
@@ -120,6 +131,28 @@ func HandleProfileDiscordTest(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+var errDiscordAvatarDownload = errors.New("could not download the Discord picture")
+
+// copyDiscordAvatar downloads a Discord CDN picture and stores it as the user's avatar.
+// errDiscordAvatarDownload means the download failed or the file isn't an accepted picture.
+func copyDiscordAvatar(ctx context.Context, userID, src string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
+	if err != nil {
+		return errDiscordAvatarDownload
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return errDiscordAvatarDownload
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxAvatarBytes+1))
+	contentType := http.DetectContentType(data)
+	if err != nil || resp.StatusCode != http.StatusOK || len(data) == 0 || len(data) > maxAvatarBytes || !allowedLogoTypes[contentType] {
+		return errDiscordAvatarDownload
+	}
+	return db.SetUserAvatar(userID, data, contentType)
+}
+
 // HandleProfileDiscordImport (POST /api/profile/discord/import, {name, avatar}) copies the linked
 // Discord account's display name into the nickname and/or its picture into the avatar.
 func HandleProfileDiscordImport(w http.ResponseWriter, r *http.Request) {
@@ -173,20 +206,11 @@ func HandleProfileDiscordImport(w http.ResponseWriter, r *http.Request) {
 			writeJSONError(w, http.StatusConflict, "Your Discord account has no profile picture")
 			return
 		}
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, src, nil)
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			writeJSONError(w, http.StatusBadGateway, "Could not download the picture from Discord")
-			return
-		}
-		defer resp.Body.Close()
-		data, err := io.ReadAll(io.LimitReader(resp.Body, maxAvatarBytes+1))
-		contentType := http.DetectContentType(data)
-		if err != nil || resp.StatusCode != http.StatusOK || len(data) == 0 || len(data) > maxAvatarBytes || !allowedLogoTypes[contentType] {
-			writeJSONError(w, http.StatusBadGateway, "Could not download the picture from Discord")
-			return
-		}
-		if err := db.SetUserAvatar(userID, data, contentType); err != nil {
+		if err := copyDiscordAvatar(ctx, userID, src); err != nil {
+			if errors.Is(err, errDiscordAvatarDownload) {
+				writeJSONError(w, http.StatusBadGateway, "Could not download the picture from Discord")
+				return
+			}
 			log.Printf("discord import avatar: %v", err)
 			writeJSONError(w, http.StatusInternalServerError, "failed to save the picture")
 			return

@@ -79,3 +79,20 @@ var DiscordEvents = []struct{ Key, Label string }{
 	{DiscordEventSignupsOpened, "Signups opened"},
 	{DiscordEventStatusChanged, "Game status changed"},
 }
+
+const (
+	AccessRequestPending = "pending"
+	AccessRequestRefused = "refused"
+)
+
+// AccessRequest is a Discord server member asking to join Waystone (Discord login).
+type AccessRequest struct {
+	DiscordUserID   string `json:"discord_user_id"`
+	DiscordUsername string `json:"discord_username"`
+	DisplayName     string `json:"display_name"`
+	AvatarURL       string `json:"avatar_url"`
+	Status          string `json:"status"`
+	CreatedAt       string `json:"created_at"`
+	DecidedAt       string `json:"decided_at"`
+	DecidedBy       string `json:"decided_by"`
+}

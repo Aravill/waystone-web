@@ -303,5 +303,6 @@ func HandleGetCurrentUser(w http.ResponseWriter, r *http.Request) {
 		"is_env_admin":         auth.IsEnvAdmin(user),
 		"codex_access":         codexAllowedFor(user.ID),
 		"discord_enabled":      discordEnabled(),
+		"has_password":         user.PasswordHash != "",
 	})
 }

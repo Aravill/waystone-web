@@ -372,18 +372,27 @@ func discordVoiceLost(campaign *models.Campaign, voiceID string) {
 	}
 }
 
-// notifyDiscordAdmins sends every admin a discord_channel_lost notice about the game.
-func notifyDiscordAdmins(campaign *models.Campaign, data map[string]string) {
+// activeAdminIDs lists the admins who are neither blocked nor deleted.
+func activeAdminIDs() ([]string, error) {
 	users, err := db.GetAllUsers()
 	if err != nil {
-		log.Printf("discord channel lost: %v", err)
-		return
+		return nil, err
 	}
 	var admins []string
 	for i := range users {
 		if users[i].IsAdmin() && !users[i].Deleted && !users[i].Blocked {
 			admins = append(admins, users[i].ID)
 		}
+	}
+	return admins, nil
+}
+
+// notifyDiscordAdmins sends every admin a discord_channel_lost notice about the game.
+func notifyDiscordAdmins(campaign *models.Campaign, data map[string]string) {
+	admins, err := activeAdminIDs()
+	if err != nil {
+		log.Printf("discord channel lost: %v", err)
+		return
 	}
 	notify("", admins, models.NotificationDiscordChannelLost, campaign, "", data)
 }

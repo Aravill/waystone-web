@@ -220,6 +220,21 @@ func (s *SQLiteStore) GetDiscordLink(userID string) (*models.DiscordLink, error)
 	return &l, nil
 }
 
+// GetDiscordLinkByDiscordID finds the link of a Discord account, or nil.
+func (s *SQLiteStore) GetDiscordLinkByDiscordID(discordUserID string) (*models.DiscordLink, error) {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+
+	l, err := scanDiscordLink(s.db.QueryRow(`SELECT `+discordLinkCols+` FROM discord_links WHERE discord_user_id = ?`, discordUserID))
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &l, nil
+}
+
 // SaveDiscordLink links a Discord account to a user. An account already linked to another user
 // is refused with ErrDiscordAccountTaken. Re-linking the same account only refreshes the
 // username; linking a different one replaces the link (toggles reset, queued DMs dropped).
@@ -240,6 +255,10 @@ func (s *SQLiteStore) SaveDiscordLink(userID, discordUserID, username string) er
 	}
 	if err == nil && owner != userID {
 		return ErrDiscordAccountTaken
+	}
+	// Linking a Discord account ends any access request it made.
+	if _, err := tx.Exec(`DELETE FROM access_requests WHERE discord_user_id = ?`, discordUserID); err != nil {
+		return err
 	}
 	if err == nil {
 		if _, err := tx.Exec(`UPDATE discord_links SET discord_username = ? WHERE user_id = ?`, username, userID); err != nil {

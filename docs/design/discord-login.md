@@ -14,7 +14,7 @@ Passwords stay. Discord login is one more way in, not a replacement.
 Discord login is on when Discord linking can work (`discordCanLink`: bot token, client id,
 client secret, `PUBLIC_URL`) **and** the admin has set the server (`app_settings` guild id).
 Both membership checks need the server. When it's off, the login page looks as it does today
-and `/auth/discord/login` redirects to `/login`. No new env var.
+and `/auth/discord/login` redirects to `/login.html`. No new env var. `DISCORD_API_BASE` (E2E only) also replaces the OAuth authorize host.
 
 OAuth asks for the `identify` scope only, as linking does. Membership is checked with the
 bot (`GuildMember`), not with the user's token.
@@ -54,7 +54,8 @@ On the way back, after the state check and the code exchange:
      login keeps its generic "invalid username or password".)
    - otherwise: `middleware.SetSession`, then `?next=` (same-origin only, as `login.html`
      does) or Home. A user who still has `must_change_password = 1` with an old temporary
-     password is not sent to `/change-password`: logging in with Discord proves who they are.
+     password is not sent to `/change-password`: logging in with Discord proves who they are, so the
+     flag is cleared (`ClearMustChangePassword`, no session bump).
      `needs_profile_setup` sends them to Profile as password login does.
 3. **No linked account, existing request:**
    - pending: the waiting page.
@@ -62,16 +63,19 @@ On the way back, after the state check and the code exchange:
 4. **No linked account, no request:** a `pending` row is created, every admin gets an
    `access_requested` notification, and the person sees the waiting page.
 
-The waiting and declined pages are one public page, `/auth/discord/request`, which reads the
-outcome from the cookie session (never from the query string, so nobody can fake it) and
-shows the Discord name and picture it is about.
+The waiting and declined pages are one public page, `/auth/discord/request`, which serves
+`login.html`; the page reads the outcome from `GET /auth/discord/status`, which takes it from the
+cookie session (never from the query string, so nobody can fake it), re-reads the status from
+the database (`pending`, `refused`, or `gone` when the row is gone, e.g. after approval) and
+shows the Discord name and picture it is about. `login.html` never calls `/auth/current-user`: the
+session middleware clears a cookie without `user_id`, and the outcome lives in such a cookie.
 
 ### Login page
 
 When Discord login is on: a large "Log in with Discord" button on top; the username/password
 form is folded under "Log in with a password" below it (opened automatically when the URL
 carries a login error from the password form, and remembered in localStorage once opened).
-The Discord outcomes above come back to `/login?discord=<code>` and show as the page's error
+The Discord outcomes above come back to `/login.html?discord=<code>` and show as the page's error
 line. Off: today's page.
 
 `GET /auth/discord/status` (public) tells `login.html` whether to show the button.
@@ -86,14 +90,14 @@ tab shows the pending count. A folded "Refused (N)" list below it has Remove.
   - username: `discord_username` cleaned to the username rules (`auth.ParseUsername`;
     characters it refuses are dropped, cut to the length limit), with `-2`, `-3`… added on a
     clash with any user, deleted ones included (2–32 characters: letters, digits, `_` or `-`, lower-cased);
-  - nickname: `display_name`;
+  - nickname: `display_name` (trimmed, at most 32 characters);
   - both editable, checked like Admin → Create user.
-  Confirm creates the user (role `user`, `needs_profile_setup = 0`, no password, no invite),
-  the `discord_links` row (DM toggles on, as linking does) and deletes the request, in one
+  Only a pending request can be approved (else 409 `request_not_pending`). Confirm creates the user (role `user`, `needs_profile_setup = 0`, no password, no invite),
+  the `discord_links` row (its `discord_username` is the account name; DM toggles on, as linking does) and deletes the request, in one
   transaction. Then, outside the transaction, the Discord picture is copied to the avatar with
   the same code as Profile's Discord import; a failure there is logged and the account stays.
   The new user gets an `access_approved` notification, mirrored to Discord ("You're in.
-  Log in with Discord at {PUBLIC_URL}/login").
+  Log in with Discord at {PUBLIC_URL}/login.html").
   If the Discord account got linked to someone meanwhile (409), the request is deleted and
   the admin is told.
 - **Refuse** sets `status = refused`, `decided_at`, `decided_by`. No message to the person.
