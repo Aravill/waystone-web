@@ -17,7 +17,9 @@ var (
 	graphHeadingRe = regexp.MustCompile(`^#{1,6}\s`)
 	graphLiveRe    = regexp.MustCompile(`^{{list(?:[ 	][^{}]*)?}}$`)
 	graphListRe    = regexp.MustCompile(`^([-*+]|\d+\.|>)\s+`)
-	graphMarkup    = strings.NewReplacer("*", "", "_", "", "`", "")
+	// graphBareList is a list item, task or quote with nothing in it (an empty template line).
+	graphBareList = regexp.MustCompile(`^([-*+]|\d+\.|>)(\s+\[[ xX]\])?$`)
+	graphMarkup   = strings.NewReplacer("*", "", "_", "", "`", "")
 )
 
 // graphExcerpt is the first lines of a page as plain text (mirrors codexPlainExcerpt in codex.js):
@@ -29,7 +31,7 @@ func plainExcerpt(body string, max int) string {
 	var lines []string
 	for _, l := range strings.Split(body, "\n") {
 		l = strings.TrimSpace(l)
-		if l == "" || l == "---" || graphHeadingRe.MatchString(l) || graphLiveRe.MatchString(l) {
+		if l == "" || l == "---" || graphHeadingRe.MatchString(l) || graphLiveRe.MatchString(l) || graphBareList.MatchString(l) {
 			continue
 		}
 		lines = append(lines, graphListRe.ReplaceAllString(l, ""))
