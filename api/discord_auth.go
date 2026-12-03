@@ -41,7 +41,7 @@ func HandleDiscordStart(w http.ResponseWriter, r *http.Request) {
 		profileDiscordRedirect(w, r, "failed")
 		return
 	}
-	http.Redirect(w, r, discord.AuthorizeURL(discordConf().clientID, discordRedirectURI(), state), http.StatusFound)
+	http.Redirect(w, r, discord.AuthorizeURL(discordConf().authorizeBase, discordConf().clientID, discordRedirectURI(), state), http.StatusFound)
 }
 
 // HandleDiscordCallback (GET /auth/discord/callback) finishes the link: it checks the state,

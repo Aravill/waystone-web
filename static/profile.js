@@ -10,6 +10,9 @@ window.profilePage = function() {
         characters: [],
         isSelf: false,
         isEnvAdmin: false,
+        hasPassword: true,
+        username: '',
+        setPw: { password: '', confirm: '', saving: false },
         needsProfileSetup: false,
         calendarToken: '',
         discordEnabled: false,
@@ -42,6 +45,8 @@ window.profilePage = function() {
                 this.displayName = user.display_name || user.username;
                 this.isAdmin = (user.roles || []).includes('admin');
                 this.isEnvAdmin = !!user.is_env_admin;
+                this.hasPassword = user.has_password !== false;
+                this.username = user.username || '';
                 this.needsProfileSetup = !!user.needs_profile_setup;
                 this.discordEnabled = !!user.discord_enabled;
             } catch (error) {
@@ -157,6 +162,36 @@ window.profilePage = function() {
             await this.loadDiscord();
         },
 
+        setPwRules() {
+            return window.passwordRules(this.setPw.password, this.username);
+        },
+
+        async setPassword() {
+            if (this.setPw.password !== this.setPw.confirm) {
+                this.showMessage('The passwords do not match.', 'error');
+                return;
+            }
+            this.setPw.saving = true;
+            try {
+                const response = await fetch('/api/profile/password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ new_password: this.setPw.password }),
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to set the password');
+                }
+                this.hasPassword = true;
+                this.setPw = { password: '', confirm: '', saving: false };
+                this.showMessage('Password set.', 'success');
+            } catch (error) {
+                this.showMessage(error.message, 'error');
+            } finally {
+                this.setPw.saving = false;
+            }
+        },
+
         async disconnectDiscord() {
             if (!(await this.askConfirm({
                 title: 'Disconnect Discord',
@@ -169,6 +204,10 @@ window.profilePage = function() {
                 const response = await fetch('/api/profile/discord', { method: 'DELETE' });
                 const data = await response.json();
                 if (!response.ok) {
+                    if (data.code === 'password_required') {
+                        this.showMessage(data.error, 'error');
+                        return;
+                    }
                     throw new Error(data.error || 'Failed to disconnect');
                 }
                 this.showMessage('Discord disconnected.', 'success');

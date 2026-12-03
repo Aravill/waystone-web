@@ -18,6 +18,12 @@ func notificationTarget(n models.Notification) (path, label string) {
 	if n.Type == models.NotificationDiscordChannelLost {
 		return withQuery("/admin/discord", "game", n.CampaignID), "Pick a channel"
 	}
+	switch n.Type {
+	case models.NotificationAccessRequested:
+		return "/admin/users", "Review the request"
+	case models.NotificationAccessApproved:
+		return "/", "Open Waystone"
+	}
 	if n.CampaignID == "" {
 		return "/", "Open Waystone"
 	}

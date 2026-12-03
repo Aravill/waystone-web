@@ -25,6 +25,8 @@ const (
 	NotificationCharacterCleared   NotificationType = "character_cleared"
 	NotificationSessionReminder    NotificationType = "session_reminder"
 	NotificationDiscordChannelLost NotificationType = "discord_channel_lost"
+	NotificationAccessRequested    NotificationType = "access_requested"
+	NotificationAccessApproved     NotificationType = "access_approved"
 )
 
 type Notification struct {

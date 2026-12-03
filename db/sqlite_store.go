@@ -475,6 +475,16 @@ func (s *SQLiteStore) initSchema() error {
 		dm_error_at TEXT NOT NULL DEFAULT '',
 		linked_at TEXT NOT NULL
 	);
+	CREATE TABLE IF NOT EXISTS access_requests (
+		discord_user_id TEXT PRIMARY KEY,
+		discord_username TEXT NOT NULL DEFAULT '',
+		display_name TEXT NOT NULL DEFAULT '',
+		avatar_url TEXT NOT NULL DEFAULT '',
+		status TEXT NOT NULL DEFAULT 'pending',
+		created_at TEXT NOT NULL,
+		decided_at TEXT NOT NULL DEFAULT '',
+		decided_by TEXT NOT NULL DEFAULT ''
+	);
 	CREATE TABLE IF NOT EXISTS discord_events (
 		session_id TEXT PRIMARY KEY,
 		campaign_id TEXT NOT NULL,
@@ -1387,6 +1397,45 @@ func (s *SQLiteStore) SetUserPassword(id, hash string) error {
 	return tx.Commit()
 }
 
+// ClearMustChangePassword drops the must-change flag only (Discord login proves who the user is).
+func (s *SQLiteStore) ClearMustChangePassword(id string) error {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	_, err := s.db.Exec(`UPDATE users SET must_change_password=0, updated_at=? WHERE id=?`, time.Now().UTC().Format(time.RFC3339), id)
+	return err
+}
+
+// SetInitialPassword sets the first password of an account that has none. It doesn't revoke
+// sessions: the user is signed in. ErrPasswordAlreadySet when a password exists.
+func (s *SQLiteStore) SetInitialPassword(id, hash string) error {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	res, err := tx.Exec(
+		`UPDATE users SET password_hash=?, must_change_password=0, updated_at=? WHERE id=? AND password_hash=''`,
+		hash, time.Now().UTC().Format(time.RFC3339), id,
+	)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return ErrPasswordAlreadySet
+	}
+	if _, err := tx.Exec(`DELETE FROM password_invites WHERE user_id = ?`, id); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 func parseTime(timeStr string) (time.Time, error) {
 	// Try RFC3339 format first (includes timezone)
 	if t, err := time.Parse(time.RFC3339, timeStr); err == nil {
@@ -2137,6 +2186,12 @@ var (
 	ErrCharacterMismatch    = errors.New("character is not the user's or is in another system")
 	ErrNotPlayer            = errors.New("user is not a player of this game")
 	ErrDiscordAccountTaken  = errors.New("discord account is linked to another user")
+
+	ErrAccessRequestNotFound   = errors.New("access request not found")
+	ErrAccessRequestPending    = errors.New("access request is pending")
+	ErrAccessRequestNotPending = errors.New("access request is not pending")
+	ErrUsernameTaken           = errors.New("username is taken")
+	ErrPasswordAlreadySet      = errors.New("password already set")
 )
 
 func (s *SQLiteStore) CreateCampaignSignup(signup models.CampaignSignup) error {

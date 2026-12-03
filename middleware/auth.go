@@ -109,6 +109,16 @@ func SetSessionValue(w http.ResponseWriter, r *http.Request, key, value string) 
 	return session.Save(r, w)
 }
 
+// GetSessionValue reads an extra session value without removing it.
+func GetSessionValue(r *http.Request, key string) string {
+	session, err := sessionStore.Get(r, SessionName)
+	if err != nil || session == nil {
+		return ""
+	}
+	v, _ := session.Values[key].(string)
+	return v
+}
+
 // TakeSessionValue returns an extra session value and removes it, so it works once.
 func TakeSessionValue(w http.ResponseWriter, r *http.Request, key string) (string, error) {
 	session, err := sessionStore.Get(r, SessionName)

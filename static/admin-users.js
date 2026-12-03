@@ -11,6 +11,9 @@ window.adminUsersPage = function () {
         newUsername: '',
         newName: '',
         invite: null,
+        pending: [],
+        refused: [],
+        approveDialog: { open: false, request: null, username: '', nickname: '', error: '', saving: false },
         confirmModal: { visible: false, title: '', message: '', onConfirm: null },
         messageVisible: false,
         messageText: '',
@@ -45,6 +48,7 @@ window.adminUsersPage = function () {
                 this.isAdmin = (user.roles || []).includes('admin');
                 if (!this.isAdmin) { window.location.href = '/'; return; }
                 await this.loadUsers();
+                await this.loadRequests();
                 await this.loadCampaigns();
             } catch {
                 window.location.href = '/login.html';
@@ -62,6 +66,81 @@ window.adminUsersPage = function () {
             } finally {
                 this.loading = false;
             }
+        },
+
+        async loadRequests() {
+            try {
+                const res = await fetch('/api/admin/access-requests');
+                if (!res.ok) throw new Error('failed');
+                const data = await res.json();
+                this.pending = data.pending || [];
+                this.refused = data.refused || [];
+            } catch {
+                this.showMessage('Failed to load access requests', 'error');
+            }
+        },
+
+        askedAgo(ts) {
+            const days = Math.floor((Date.now() - new Date(ts).getTime()) / 86400000);
+            if (!(days > 0)) return 'today';
+            return days === 1 ? 'yesterday' : days + ' days ago';
+        },
+
+        openApprove(q) {
+            this.approveDialog = { open: true, request: q, username: q.suggested_username || '', nickname: q.display_name || '', error: '', saving: false };
+            this.$nextTick(() => document.getElementById('approveUsername')?.focus());
+        },
+
+        async approve() {
+            const d = this.approveDialog;
+            d.saving = true;
+            d.error = '';
+            try {
+                const res = await fetch('/api/admin/access-requests/' + encodeURIComponent(d.request.discord_user_id) + '/approve', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: d.username, nickname: d.nickname }),
+                });
+                const data = await res.json();
+                if (res.status === 201) {
+                    d.open = false;
+                    this.showMessage(data.user.username + ' can log in with Discord now', 'success');
+                    await Promise.all([this.loadUsers(), this.loadRequests()]);
+                    window.refreshAdminTabCount?.();
+                } else if (data.code === 'discord_taken' || data.code === 'request_not_found' || data.code === 'request_not_pending') {
+                    d.open = false;
+                    this.showMessage(data.error || 'That request is gone', 'error');
+                    await this.loadRequests();
+                    window.refreshAdminTabCount?.();
+                } else {
+                    d.error = data.error || 'Failed to approve';
+                }
+            } catch {
+                d.error = 'Failed to approve';
+            } finally {
+                d.saving = false;
+            }
+        },
+
+        async _requestAction(id, method, suffix, successMsg, errorMsg) {
+            try {
+                const res = await fetch('/api/admin/access-requests/' + encodeURIComponent(id) + suffix, { method });
+                const data = await res.json();
+                if (!res.ok) this.showMessage(data.error || errorMsg, 'error');
+                else this.showMessage(successMsg, 'success');
+            } catch {
+                this.showMessage(errorMsg, 'error');
+            }
+            await this.loadRequests();
+            window.refreshAdminTabCount?.();
+        },
+
+        async refuse(id) {
+            await this._requestAction(id, 'POST', '/refuse', 'Request refused', 'Failed to refuse');
+        },
+
+        async removeRequest(id) {
+            await this._requestAction(id, 'DELETE', '', 'Refusal removed', 'Failed to remove');
         },
 
         async addUser() {

@@ -25,6 +25,10 @@ func GetDiscordLink(userID string) (*models.DiscordLink, error) {
 	return GetStore().GetDiscordLink(userID)
 }
 
+func GetDiscordLinkByDiscordID(discordUserID string) (*models.DiscordLink, error) {
+	return GetStore().GetDiscordLinkByDiscordID(discordUserID)
+}
+
 func SaveDiscordLink(userID, discordUserID, username string) error {
 	return GetStore().SaveDiscordLink(userID, discordUserID, username)
 }

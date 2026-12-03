@@ -17,6 +17,7 @@ type discordConfig struct {
 	token, clientID, clientSecret string
 	publicURL                     string // no trailing slash
 	apiBase                       string
+	authorizeBase                 string // OAuth authorize host; DISCORD_API_BASE replaces it for E2E
 	client                        *discord.Client
 }
 
@@ -34,8 +35,10 @@ func discordConf() *discordConfig {
 			publicURL:    strings.TrimRight(strings.TrimSpace(os.Getenv("PUBLIC_URL")), "/"),
 			apiBase:      strings.TrimRight(strings.TrimSpace(os.Getenv("DISCORD_API_BASE")), "/"),
 		}
+		c.authorizeBase = c.apiBase
 		if c.apiBase == "" {
 			c.apiBase = "https://discord.com/api/v10"
+			c.authorizeBase = "https://discord.com"
 		}
 		if c.publicURL != "" && !strings.HasPrefix(c.publicURL, "http://") && !strings.HasPrefix(c.publicURL, "https://") {
 			log.Printf("PUBLIC_URL %q does not start with http:// or https://; Discord links are off", c.publicURL)
@@ -54,6 +57,19 @@ func discordEnabled() bool { return discordConf().token != "" }
 func discordCanLink() bool {
 	c := discordConf()
 	return c.token != "" && c.clientID != "" && c.clientSecret != "" && c.publicURL != ""
+}
+
+// discordLoginGuild returns the Discord server id and true when Discord login is on: linking can
+// work and the admin has set the server (membership is checked against it).
+func discordLoginGuild() (string, bool) {
+	if !discordCanLink() {
+		return "", false
+	}
+	st, err := db.GetDiscordSettings()
+	if err != nil || st.GuildID == "" {
+		return "", false
+	}
+	return st.GuildID, true
 }
 
 // discordWake nudges the outbox sender after rows were queued.
@@ -80,7 +96,7 @@ func discordGroup(typ models.NotificationType) string {
 		return "signups"
 	case models.NotificationCharacterStatus, models.NotificationCharacterAssigned, models.NotificationCharacterCleared:
 		return "characters"
-	case models.NotificationDiscordChannelLost:
+	case models.NotificationDiscordChannelLost, models.NotificationAccessRequested, models.NotificationAccessApproved:
 		return "always"
 	}
 	return ""

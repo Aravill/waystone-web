@@ -46,6 +46,15 @@ type Store interface {
 	SetCampaignDiscordChannel(campaignID, channelID, channelName string) error
 	ClearLostDiscordChannel(campaignID, channelID string) (bool, error)
 	GetDiscordLink(userID string) (*models.DiscordLink, error)
+	GetDiscordLinkByDiscordID(discordUserID string) (*models.DiscordLink, error)
+	GetAccessRequest(discordUserID string) (*models.AccessRequest, error)
+	GetAccessRequests() ([]models.AccessRequest, error)
+	CreateAccessRequest(r models.AccessRequest) (bool, error)
+	ApproveAccessRequest(discordUserID string, u models.User) (*models.AccessRequest, error)
+	RefuseAccessRequest(discordUserID, adminID string) error
+	DeleteAccessRequest(discordUserID string) error
+	ClearMustChangePassword(id string) error
+	SetInitialPassword(id, hash string) error
 	SaveDiscordLink(userID, discordUserID, username string) error
 	GetDiscordLinksForUsers(userIDs []string) (map[string]models.DiscordLink, error)
 	SetDiscordToggles(userID string, sessions, signups, characters bool) error

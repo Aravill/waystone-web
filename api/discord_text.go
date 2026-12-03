@@ -149,6 +149,10 @@ func discordText(n models.Notification, actor string) string {
 		return actor + " confirmed the session for " + title + " on " + when
 	case "session_reminder":
 		return "Reminder: the session of " + title + " starts " + when
+	case "access_requested":
+		return mdEscape(d["display_name"]) + " (@" + mdEscape(d["discord_username"]) + ") asked to join Waystone. Approve or refuse in Admin › Users"
+	case "access_approved":
+		return "You're in. Log in with Discord at " + discordURL("/login.html")
 	case "discord_channel_lost":
 		if d["channel"] == "voice" {
 			return "The Discord voice channel of " + title + " is gone, so its events are off. Pick another in Admin › Discord"

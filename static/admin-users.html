@@ -8,7 +8,7 @@
     <script src="/static/theme.js?v=8"></script>
     <link rel="stylesheet" href="/static/styles.css?v=87">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
-    <link rel="stylesheet" href="/static/admin.css?v=1">
+    <link rel="stylesheet" href="/static/admin.css?v=2">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="adminUsersPage()">
@@ -36,13 +36,46 @@
 
     <main class="container">
         <nav class="admin-tabs" aria-label="Admin sections">
-            <a href="/admin/users" aria-current="page">Users</a>
+            <a href="/admin/users" aria-current="page">Users <span class="admin-tab-count" data-access-count hidden></span></a>
             <a href="/admin/access">Access rights</a>
             <a href="/admin/systems">Systems</a>
             <a href="/admin/integrations">Integrations</a>
             <a href="/admin/discord">Discord</a>
         </nav>
         <h1 class="page-title"><span class="drop-cap">U</span>ser Management</h1>
+        <!-- Access requests (Discord login) -->
+        <section x-cloak x-show="pending.length" class="card access-requests" style="margin-bottom: 1rem;">
+            <h2 class="section-header">Access requests</h2>
+            <template x-for="q in pending" :key="q.discord_user_id">
+                <div class="access-request" :data-request="q.discord_user_id">
+                    <img x-show="q.avatar_url" :src="q.avatar_url" alt="" class="access-request-avatar">
+                    <span x-show="!q.avatar_url" class="access-request-avatar" aria-hidden="true" x-text="(q.display_name || '?').charAt(0).toUpperCase()"></span>
+                    <div class="access-request-who">
+                        <strong x-text="q.display_name"></strong>
+                        <span class="form-hint">@<span x-text="q.discord_username"></span> · asked <span x-text="askedAgo(q.created_at)"></span></span>
+                    </div>
+                    <div class="access-request-actions">
+                        <button type="button" class="submit-btn" @click="openApprove(q)">Approve</button>
+                        <button type="button" class="action-btn danger" @click="confirmAction('Refuse request', 'Refuse ' + q.display_name + '? They can\'t ask again until you remove the refusal.', () => refuse(q.discord_user_id))">Refuse</button>
+                    </div>
+                </div>
+            </template>
+        </section>
+        <details x-cloak x-show="refused.length" class="card access-requests" style="margin-bottom: 1rem;">
+            <summary class="section-header">Refused (<span x-text="refused.length"></span>)</summary>
+            <template x-for="q in refused" :key="q.discord_user_id">
+                <div class="access-request" :data-refused="q.discord_user_id">
+                    <div class="access-request-who">
+                        <strong x-text="q.display_name"></strong>
+                        <span class="form-hint">@<span x-text="q.discord_username"></span></span>
+                    </div>
+                    <div class="access-request-actions">
+                        <button type="button" class="action-btn danger" @click="confirmAction('Remove refusal', 'Remove the refusal for ' + q.display_name + '? They can ask again.', () => removeRequest(q.discord_user_id))">Remove</button>
+                    </div>
+                </div>
+            </template>
+        </details>
+
         <!-- Add user form -->
         <section class="card" style="margin-bottom: 1rem;">
             <h2 class="section-header">Add User</h2>
@@ -169,6 +202,34 @@
             </div>
         </section>
 
+        <!-- Approve access request -->
+        <div x-cloak id="approveDialog" class="modal" :class="{ 'modal-open': approveDialog.open }" @click.self="approveDialog.open = false" @keydown.escape.window="approveDialog.open && (approveDialog.open = false)" role="dialog" aria-modal="true" aria-labelledby="approveTitle">
+            <div class="modal-content confirm-modal-content">
+                <div class="modal-header">
+                    <div>
+                        <p class="modal-eyebrow">Access request</p>
+                        <h2 id="approveTitle" x-text="'Approve ' + (approveDialog.request ? approveDialog.request.display_name : '')"></h2>
+                    </div>
+                    <button type="button" class="modal-close" @click="approveDialog.open = false" aria-label="Close">&times;</button>
+                </div>
+                <form class="modal-form" @submit.prevent="approve()">
+                    <div class="form-group">
+                        <label for="approveUsername">Username</label>
+                        <input type="text" id="approveUsername" x-model="approveDialog.username" required pattern="[A-Za-z0-9_\-]{2,32}" autocapitalize="none" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label for="approveNickname">Nickname</label>
+                        <input type="text" id="approveNickname" x-model="approveDialog.nickname" maxlength="32" autocomplete="off">
+                    </div>
+                    <p class="game-form-error" role="alert" x-show="approveDialog.error" x-text="approveDialog.error"></p>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-cancel" @click="approveDialog.open = false">Cancel</button>
+                        <button type="submit" class="submit-btn" :disabled="approveDialog.saving">Approve</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <!-- Confirm modal -->
         <div x-cloak x-show="confirmModal.visible" class="modal-overlay">
             <div class="card" style="max-width: 25rem; width: 90%; text-align: center;">
@@ -182,7 +243,8 @@
         </div>
     </main>
 
-    <script src="/static/notifications.js?v=18"></script>
-    <script src="/admin-users.js?v=9"></script>
+    <script src="/static/notifications.js?v=19"></script>
+    <script src="/static/admin-tabs.js?v=1"></script>
+    <script src="/admin-users.js?v=10"></script>
 </body>
 </html>

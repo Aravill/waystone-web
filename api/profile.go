@@ -10,10 +10,60 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+	"waystone-web/auth"
 	"waystone-web/db"
 	"waystone-web/middleware"
 	"waystone-web/models"
 )
+
+// HandleProfilePassword (POST /api/profile/password, {new_password}) sets the first password of an
+// account that has none (made by Discord login). Accounts with a password use Change password.
+func HandleProfilePassword(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	userID, _ := r.Context().Value("user_id").(string)
+	var body struct {
+		NewPassword string `json:"new_password"`
+	}
+	if !codexDecode(w, r, 4<<10, &body) {
+		return
+	}
+	user, err := db.GetUserByID(userID)
+	if err != nil || user == nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to fetch user")
+		return
+	}
+	if auth.IsEnvAdmin(user) {
+		writeJSONError(w, http.StatusBadRequest, "this account's password is set via ADMIN_PASSWORD")
+		return
+	}
+	const alreadySet = "You already have a password. Use Change password."
+	if user.PasswordHash != "" {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": alreadySet, "code": "password_set"})
+		return
+	}
+	if v := auth.PasswordPolicyViolations(body.NewPassword, user.Username); len(v) > 0 {
+		writeJSONError(w, http.StatusBadRequest, "new "+auth.PasswordPolicyError(v))
+		return
+	}
+	hash, err := auth.HashPassword(body.NewPassword)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to hash password")
+		return
+	}
+	if err := db.SetInitialPassword(userID, hash); err != nil {
+		if errors.Is(err, db.ErrPasswordAlreadySet) {
+			writeJSON(w, http.StatusConflict, map[string]string{"error": alreadySet, "code": "password_set"})
+			return
+		}
+		log.Printf("profile password: %v", err)
+		writeJSONError(w, http.StatusInternalServerError, "failed to save password")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "success"})
+}
 
 func HandleProfile(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {

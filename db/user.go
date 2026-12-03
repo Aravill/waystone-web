@@ -108,6 +108,12 @@ func SetUserBlocked(id string, blocked bool) error {
 	return GetStore().SetUserBlocked(id, blocked)
 }
 
+// ClearMustChangePassword clears the must-change flag without touching sessions.
+func ClearMustChangePassword(id string) error { return GetStore().ClearMustChangePassword(id) }
+
+// SetInitialPassword sets the first password of an account without one (ErrPasswordAlreadySet otherwise).
+func SetInitialPassword(id, hash string) error { return GetStore().SetInitialPassword(id, hash) }
+
 // SetUserPassword stores a new password hash and clears the must-change flag, revoking all sessions and deleting any pending invite
 func SetUserPassword(id, hash string) error {
 	return GetStore().SetUserPassword(id, hash)

@@ -54,6 +54,12 @@ func RegisterRoutes() {
 	http.HandleFunc("/invite/", HandleInvitePage)
 	http.HandleFunc("/api/invite/", HandleInviteAPI)
 
+	// Public Discord login (the Discord account is the credential; membership is checked at every login)
+	http.HandleFunc("/auth/discord/login", HandleDiscordLogin)
+	http.HandleFunc("/auth/discord/login/callback", HandleDiscordLoginCallback)
+	http.HandleFunc("/auth/discord/request", HandleDiscordRequestPage)
+	http.HandleFunc("/auth/discord/status", HandleDiscordStatus)
+
 	// Protected API endpoints (wrapped with auth middleware)
 	http.Handle("/api/campaigns", middleware.AuthMiddleware(http.HandlerFunc(HandleCampaigns)))
 	http.Handle("/api/campaigns/", middleware.AuthMiddleware(http.HandlerFunc(HandleCampaignRoutes)))
@@ -64,6 +70,7 @@ func RegisterRoutes() {
 	http.Handle("/api/version", middleware.AuthMiddleware(http.HandlerFunc(HandleVersion)))
 	http.Handle("/api/agenda", middleware.AuthMiddleware(http.HandlerFunc(HandleAgenda)))
 	http.Handle("/api/systems", middleware.AuthMiddleware(http.HandlerFunc(HandleSystems)))
+	http.Handle("/api/profile/password", middleware.AuthMiddleware(http.HandlerFunc(HandleProfilePassword)))
 	http.Handle("/api/profile/avatar", middleware.AuthMiddleware(http.HandlerFunc(HandleProfileAvatar)))
 	http.Handle("/api/users/", middleware.AuthMiddleware(http.HandlerFunc(HandleUserRoutes)))
 	http.Handle("/api/systems/", middleware.AuthMiddleware(http.HandlerFunc(HandleSystemRoutes)))
@@ -171,6 +178,8 @@ func RegisterRoutes() {
 	// Admin API
 	http.Handle("/api/admin/users", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminUsers)))
 	http.Handle("/api/admin/users/", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminUserActions)))
+	http.Handle("/api/admin/access-requests", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminAccessRequests)))
+	http.Handle("/api/admin/access-requests/", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminAccessRequestActions)))
 	http.Handle("/api/admin/access", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminAccess)))
 	http.Handle("/api/admin/access/", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminAccessActions)))
 	http.Handle("/api/admin/integrations", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminIntegrations)))

@@ -8,7 +8,7 @@
     <script src="/static/theme.js?v=8"></script>
     <link rel="stylesheet" href="/static/styles.css?v=87">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
-    <link rel="stylesheet" href="/static/admin.css?v=1">
+    <link rel="stylesheet" href="/static/admin.css?v=2">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
     <style>
         .access-user { white-space: nowrap; }
@@ -50,7 +50,7 @@
 
     <main class="container">
         <nav class="admin-tabs" aria-label="Admin sections">
-            <a href="/admin/users">Users</a>
+            <a href="/admin/users">Users <span class="admin-tab-count" data-access-count hidden></span></a>
             <a href="/admin/access" aria-current="page">Access rights</a>
             <a href="/admin/systems">Systems</a>
             <a href="/admin/integrations">Integrations</a>
@@ -131,7 +131,8 @@
         </section>
     </main>
 
-    <script src="/static/notifications.js?v=18"></script>
+    <script src="/static/notifications.js?v=19"></script>
+    <script src="/static/admin-tabs.js?v=1"></script>
     <script src="/admin-access.js?v=1"></script>
 </body>
 </html>

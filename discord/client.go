@@ -109,6 +109,7 @@ type Guild struct {
 
 type Member struct {
 	User  User     `json:"user"`
+	Nick  string   `json:"nick"`
 	Roles []string `json:"roles"`
 }
 
@@ -510,7 +511,7 @@ func OAuthUser(ctx context.Context, base, accessToken string) (*User, error) {
 }
 
 // AuthorizeURL is where the user is sent to approve the identify scope.
-func AuthorizeURL(clientID, redirectURI, state string) string {
+func AuthorizeURL(base, clientID, redirectURI, state string) string {
 	q := url.Values{}
 	q.Set("response_type", "code")
 	q.Set("scope", "identify")
@@ -518,7 +519,7 @@ func AuthorizeURL(clientID, redirectURI, state string) string {
 	q.Set("redirect_uri", redirectURI)
 	q.Set("state", state)
 	q.Set("prompt", "none")
-	return "https://discord.com/oauth2/authorize?" + q.Encode()
+	return strings.TrimRight(base, "/") + "/oauth2/authorize?" + q.Encode()
 }
 
 // GetUser looks a user up with the bot token (name and avatar hash).
