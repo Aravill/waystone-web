@@ -174,6 +174,12 @@
             return t || '';
         }
 
+        // On the request page the form never applies: hide it before the status fetch, so it does not flash.
+        if (location.pathname === '/auth/discord/request') {
+            pwBox.hidden = true;
+            $('loginFooter').hidden = true;
+        }
+
         async function initDiscord() {
             const params = new URLSearchParams(location.search);
             const code = params.get('discord');
@@ -211,6 +217,7 @@
                 btn.href = '/auth/discord/login?next=' + encodeURIComponent(u.pathname + u.search);
             }
             $('discordBox').hidden = false;
+            $('loginFooter').textContent = 'No account yet? Log in with Discord to ask for access.';
             pwBox.classList.add('has-discord');
             const forced = code === 'not_member' || code === 'check_failed';
             pwBox.open = forced || localStorage.getItem('waystone-login-password') === '1';
@@ -220,7 +227,7 @@
                 if (text && code !== 'off') {
                     const el = $('discordError');
                     el.textContent = text + ' ';
-                    if (code === 'not_member' && status.invite_url) {
+                    if (code === 'not_member' && (status.invite_url || '').startsWith('https://')) {
                         const a = document.createElement('a');
                         a.href = status.invite_url;
                         a.textContent = 'Join the server';
