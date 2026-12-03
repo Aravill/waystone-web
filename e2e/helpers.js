@@ -109,6 +109,10 @@ const test = base.test.extend({
         created.push(s.id);
         return s;
       },
+      async confirm(session) {
+        const res = await admin.put(`/api/campaigns/${id}/sessions/${session.id}`, { data: { status: 'Confirmed' } });
+        expect(res.ok(), 'confirm session').toBeTruthy();
+      },
       async replyAs(user, session, participation) {
         const api = await apiAs(user);
         players.push(api);
