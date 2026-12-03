@@ -9,6 +9,11 @@
     <link rel="stylesheet" href="/static/styles.css?v=87">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
+    <style>
+        .password-rules { list-style: none; margin: 10px 0 0; padding: 0; font-size: 0.85em; color: var(--muted); }
+        .password-rules li { margin-bottom: 4px; }
+        .password-rules li.ok { color: var(--verdigris); }
+    </style>
 </head>
 <body x-data="profilePage()">
     <div class="header">
@@ -221,6 +226,7 @@
                                     <button type="button" class="campaign-link-button" @click="testDiscord()">Send test DM</button>
                                     <button type="button" class="danger-btn" @click="disconnectDiscord()">Disconnect</button>
                                 </div>
+                                <p class="form-hint" x-show="!hasPassword">Set a password before you disconnect (Account Management).</p>
                             </div>
                         </template>
                     </div>
@@ -234,9 +240,27 @@
                     </button>
                 </h2>
                 <div id="accountPanel" x-show="accountOpen" x-cloak>
-                    <div class="profile-actions" x-show="!isEnvAdmin">
+                    <div class="profile-actions" x-show="!isEnvAdmin && hasPassword">
                         <a href="/change-password" class="campaign-link-button">Change Password</a>
                     </div>
+                    <form id="setPasswordForm" class="profile-subblock" x-show="!isEnvAdmin && !hasPassword" x-cloak @submit.prevent="setPassword()">
+                        <h3 class="profile-subheader">Set a password</h3>
+                        <p class="form-hint">You log in with Discord. A password is a second way in.</p>
+                        <div class="form-group">
+                            <label for="setPw">New password</label>
+                            <input id="setPw" type="password" x-model="setPw.password" autocomplete="new-password" minlength="10" required aria-describedby="setPwRules">
+                            <ul id="setPwRules" class="password-rules">
+                                <template x-for="rule in setPwRules()" :key="rule.text">
+                                    <li :class="rule.ok ? 'ok' : ''"><span x-text="rule.ok ? '[x]' : '[ ]'"></span> <span x-text="rule.text"></span></li>
+                                </template>
+                            </ul>
+                        </div>
+                        <div class="form-group">
+                            <label for="setPwConfirm">Confirm new password</label>
+                            <input id="setPwConfirm" type="password" x-model="setPw.confirm" autocomplete="new-password" minlength="10" required>
+                        </div>
+                        <button type="submit" class="submit-btn" :disabled="setPw.saving">Set password</button>
+                    </form>
                     <div class="danger-zone">
                         <p>Delete your account. Your personal data is erased and you are removed from all games.</p>
                         <button @click="deleteProfile()" class="danger-btn">Delete Account</button>
@@ -289,6 +313,7 @@
     <script src="/static/notifications.js?v=19"></script>
     <script src="/campaigns.js?v=69"></script>
     <script src="/static/characters.js?v=5"></script>
-    <script src="profile.js?v=16"></script>
+    <script src="/change-password.js?v=6"></script>
+    <script src="profile.js?v=17"></script>
 </body>
 </html>

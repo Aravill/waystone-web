@@ -60,6 +60,18 @@
             text-align: left;
         }
 
+        .login-box .discord-btn { display: flex; width: 100%; box-sizing: border-box; min-height: 3.25rem; font-size: 1.0625rem; }
+        .login-error { margin: 0 0 1rem; color: var(--rubric); font-size: 0.90625rem; text-align: left; }
+        .login-error a { color: inherit; }
+        #discordBox { margin-bottom: 1rem; }
+        #passwordLogin > summary { display: none; margin-bottom: 1rem; color: var(--muted); font-size: 0.90625rem; cursor: pointer; }
+        #passwordLogin.has-discord > summary { display: block; }
+        .login-request { text-align: left; }
+        .login-request-who { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+        .login-request-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 3rem; height: 3rem; background: var(--folio); border: 1px solid var(--line); object-fit: cover; font-weight: 600; font-size: 1.25rem; }
+        .login-request-name { display: block; font-weight: 600; }
+        .login-request-user { color: var(--muted); font-size: 0.875rem; }
+        .login-request-actions { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
         .login-footer {
             margin-top: 1.5rem;
             color: var(--muted);
@@ -76,6 +88,29 @@
             <div class="login-subtitle">Log in to continue</div>
             <p class="ornament" aria-hidden="true">— ❦ —</p>
 
+            <p id="discordError" class="login-error" role="alert" hidden></p>
+            <div id="discordBox" hidden>
+                <a class="submit-btn discord-btn" id="discordLogin" href="/auth/discord/login">Log in with Discord</a>
+            </div>
+
+            <div id="requestCard" class="login-request" hidden>
+                <div class="login-request-who">
+                    <img id="requestAvatar" class="login-request-avatar" alt="" hidden>
+                    <span id="requestLetter" class="login-request-avatar" aria-hidden="true" hidden></span>
+                    <div>
+                        <span id="requestName" class="login-request-name"></span>
+                        <span id="requestUser" class="login-request-user"></span>
+                    </div>
+                </div>
+                <p id="requestText"></p>
+                <div class="login-request-actions">
+                    <a class="submit-btn discord-btn" id="requestRetry" href="/auth/discord/login" hidden>Log in with Discord</a>
+                    <a class="action-btn" href="/login.html" style="justify-content: center;">Back to login</a>
+                </div>
+            </div>
+
+            <details id="passwordLogin" open>
+            <summary>Log in with a password</summary>
             <form id="loginForm">
                 <div class="form-group">
                     <label for="username">Username</label>
@@ -88,7 +123,8 @@
                 <button type="submit" id="loginBtn" class="submit-btn">Enter</button>
                 <div id="message" class="message" role="status"></div>
             </form>
-            <p class="login-footer">No account yet? Ask an admin to create one for you.</p>
+            </details>
+            <p class="login-footer" id="loginFooter">No account yet? Ask an admin to create one for you.</p>
         </div>
     </div>
 
@@ -115,6 +151,89 @@
                 return '';
             }
         }
+
+        // This page is also served at /auth/discord/request, where the browser may hold a session cookie
+        // without a user_id (the outcome of a Discord request). /auth/current-user and every API behind
+        // AuthMiddleware clear such a cookie, so this page only ever reads the public /auth/discord/status.
+        const $ = (id) => document.getElementById(id);
+        const pwBox = $('passwordLogin');
+        const REQUEST_TEXT = {
+            pending: "Thanks. An admin will look at your request. You'll get a Discord message when you're in.",
+            refused: 'Your request was declined. Ask on the Waystone Discord.',
+            gone: 'Try logging in with Discord again.',
+        };
+
+        function discordErrorText(code) {
+            const t = {
+                not_member: 'You need to be in the Waystone Discord to log in with Discord.',
+                check_failed: "Can't check your Discord membership right now. Try again in a few minutes, or log in with your password.",
+                blocked: 'This account is blocked. Ask an admin on the Waystone Discord.',
+                failed: 'Could not log in with Discord. Try again.',
+                cancelled: 'Discord login was cancelled.',
+            }[code];
+            return t || '';
+        }
+
+        async function initDiscord() {
+            const params = new URLSearchParams(location.search);
+            const code = params.get('discord');
+            const onRequestPage = location.pathname === '/auth/discord/request';
+            let status = { enabled: false, request: null, invite_url: '' };
+            try {
+                const res = await fetch('/auth/discord/status');
+                if (res.ok) status = await res.json();
+            } catch { /* page stays as it was */ }
+            if (onRequestPage) {
+                const q = status.request;
+                if (!q) { location.replace('/login.html'); return; }
+                $('discordBox').hidden = true;
+                pwBox.hidden = true;
+                $('loginFooter').hidden = true;
+                $('requestCard').hidden = false;
+                $('requestName').textContent = q.display_name;
+                $('requestUser').textContent = '@' + q.discord_username;
+                if (q.avatar_url) {
+                    $('requestAvatar').src = q.avatar_url;
+                    $('requestAvatar').hidden = false;
+                } else {
+                    $('requestLetter').textContent = (q.display_name || '?').charAt(0).toUpperCase();
+                    $('requestLetter').hidden = false;
+                }
+                $('requestText').textContent = REQUEST_TEXT[q.status] || REQUEST_TEXT.gone;
+                $('requestRetry').hidden = q.status !== 'gone';
+                return;
+            }
+            if (!status.enabled) return;
+            const btn = $('discordLogin');
+            const next = nextUrl();
+            if (next) {
+                const u = new URL(next);
+                btn.href = '/auth/discord/login?next=' + encodeURIComponent(u.pathname + u.search);
+            }
+            $('discordBox').hidden = false;
+            pwBox.classList.add('has-discord');
+            const forced = code === 'not_member' || code === 'check_failed';
+            pwBox.open = forced || localStorage.getItem('waystone-login-password') === '1';
+            pwBox.querySelector('summary').addEventListener('click', () => setTimeout(() => localStorage.setItem('waystone-login-password', pwBox.open ? '1' : '0')));
+            if (code) {
+                const text = discordErrorText(code);
+                if (text && code !== 'off') {
+                    const el = $('discordError');
+                    el.textContent = text + ' ';
+                    if (code === 'not_member' && status.invite_url) {
+                        const a = document.createElement('a');
+                        a.href = status.invite_url;
+                        a.textContent = 'Join the server';
+                        el.appendChild(a);
+                    }
+                    el.hidden = false;
+                }
+                params.delete('discord');
+                const qs = params.toString();
+                history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+            }
+        }
+        initDiscord();
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
