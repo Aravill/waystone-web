@@ -7,7 +7,7 @@
     <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
     <script src="/static/theme.js?v=8"></script>
     <link rel="stylesheet" href="/static/styles.css?v=87">
-    <link rel="stylesheet" href="dashboard.css?v=15">
+    <link rel="stylesheet" href="dashboard.css?v=16">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
@@ -44,10 +44,61 @@
             <button type="button" class="campaign-action-btn" @click="loadAgenda()">Try again</button>
         </div>
 
+        <!-- Getting started: three steps, until all are ticked or hidden for good -->
+        <section class="home-start" x-show="loaded && agenda.steps" x-cloak aria-labelledby="startHeading">
+            <div class="home-start-head">
+                <h2 id="startHeading">Getting started</h2>
+                <span class="home-start-count" x-text="stepsDone + ' of ' + stepList.length + ' done'"></span>
+                <button type="button" class="home-hide" @click="hideSteps()">Hide for good</button>
+            </div>
+            <template x-if="stepsFull">
+                <ol class="home-steps">
+                    <template x-for="(st, i) in stepList" :key="st.id">
+                        <li :class="{ 'is-done': st.done, 'is-current': st === firstTodo }">
+                            <span class="home-step-n" x-html="st.done ? doneGlyph : (i + 1)"></span>
+                            <div>
+                                <h3 x-text="st.title"></h3>
+                                <p x-text="st.text"></p>
+                                <template x-if="st.id === 'game'">
+                                    <div>
+                                        <template x-for="p in agenda.steps.game.pending" :key="p.campaign_id">
+                                            <p class="home-waiting">Waiting for <span aria-hidden="true">♛</span> <span x-text="p.dm_name"></span> to accept you into <a :href="'/games/' + encodeURIComponent(p.campaign_id)" x-text="p.title"></a></p>
+                                        </template>
+                                        <div class="home-open-grid" x-show="agenda.open_to_join.length > 0">
+                                            <template x-for="g in agenda.open_to_join" :key="g.id">
+                                                <article class="open-card">
+                                                    <p class="char-sys" x-text="g.system"></p>
+                                                    <h3><a :href="'/games/' + encodeURIComponent(g.id)" x-text="g.title"></a></h3>
+                                                    <p class="meta" x-text="openMeta(g)"></p>
+                                                    <a class="text-link" :href="'/games/' + encodeURIComponent(g.id)">Sign up</a>
+                                                </article>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+                                <a class="text-link" x-show="st.id === 'discord' && !st.done" href="/auth/discord/start">Link Discord</a>
+                            </div>
+                        </li>
+                    </template>
+                </ol>
+            </template>
+            <template x-if="!stepsFull">
+                <div class="home-start-row">
+                    <template x-for="st in stepList" :key="st.id">
+                        <span :class="st.done ? 'is-done' : 'is-todo'" x-text="(st.done ? '✓ ' : '○ ') + st.label"></span>
+                    </template>
+                    <template x-if="firstTodo">
+                        <a class="campaign-action-btn" :href="firstTodo.href" x-text="firstTodo.button"></a>
+                    </template>
+                </div>
+            </template>
+        </section>
+
         <!-- Session in progress: the one filled block on the page -->
         <section class="home-now" x-show="agenda.in_progress.length > 0" x-cloak aria-labelledby="nowHeading">
             <h2 id="nowHeading" class="section-header">At the table now</h2>
             <template x-for="s in agenda.in_progress" :key="s.id">
+                <div class="now-group">
                 <article class="now-card">
                     <p class="now-marker"><span aria-hidden="true">●</span> In session</p>
                     <h3 class="now-title"><a :href="gameUrl(s)" x-text="s.campaign.title"></a></h3>
@@ -60,21 +111,101 @@
                         </template>
                     </div>
                     <p class="now-mine" x-show="s.role === 'player'" x-text="mineText(s)"></p>
-                    <a class="now-open" :href="gameUrl(s)">Open the game</a>
+                    <p class="now-mine" x-show="s.role === 'player' && s.campaign.character" x-text="s.campaign.character ? 'You play ' + s.campaign.character.name : ''"></p>
+                    <div class="now-btns">
+                        <a class="now-open" :href="gameUrl(s)">Open the game</a>
+                        <a class="now-discord" x-show="s.campaign.discord_channel_url" :href="s.campaign.discord_channel_url" target="_blank" rel="noopener" x-text="'Discord #' + s.campaign.discord_channel_name"></a>
+                    </div>
                 </article>
+                <template x-for="p in prevFor(s.campaign.id)" :key="p.session_id">
+                    <section class="home-catchup" aria-label="Catch up before you play">
+                        <h3 class="home-catchup-head">Catch up before you play</h3>
+                        <div class="prev-entry">
+                            <p class="eyebrow" x-text="prevEyebrow(p, false)"></p>
+                            <template x-if="p.page">
+                                <div>
+                                    <h4 class="prev-title" x-text="pageName(p)"></h4>
+                                    <p class="prev-excerpt" x-show="p.page.excerpt" x-text="p.page.excerpt"></p>
+                                    <div class="prev-more">
+                                        <a class="text-link" :href="pageUrl(p)">Read the whole entry</a>
+                                        <span class="meta" x-show="p.attendees.length > 0" x-text="'At the table: ' + listJoin(p.attendees)"></span>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!p.page">
+                                <div>
+                                    <p class="prev-excerpt" x-text="'No write-up for Session ' + p.number + ' yet'"></p>
+                                    <button type="button" class="campaign-action-btn" x-show="p.can_write" :disabled="busy" @click="writeEntry(p)">Write it</button>
+                                </div>
+                            </template>
+                        </div>
+                    </section>
+                </template>
+                </div>
             </template>
         </section>
 
         <div class="home-columns" x-show="loaded" x-cloak>
             <div class="home-main">
-                <!-- A new visitor: the introduction and a way in -->
-                <section class="home-welcome" x-show="isNewcomer">
-                    <p class="home-intro">
-                        Waystone is where the Waystone Discord community organises its games: schedule sessions,
-                        sign up for games, and keep track of what you play. It is built for our
-                        members and still growing.
-                    </p>
-                    <a href="/campaigns" class="btn-link-primary">See the games &rarr;</a>
+                <section x-show="nextSession" aria-labelledby="nextHeading">
+                    <h2 id="nextHeading" class="section-header">Your next session</h2>
+                    <template x-if="nextSession">
+                        <article class="next-card">
+                            <div class="next-head">
+                                <div class="next-day" aria-hidden="true">
+                                    <span x-text="dayParts(nextSession, true).month"></span>
+                                    <b x-text="dayParts(nextSession, true).day"></b>
+                                    <span x-text="dayParts(nextSession, true).weekday"></span>
+                                </div>
+                                <div class="next-info">
+                                    <span class="role-chip" :class="{ 'is-dm': nextSession.role === 'dm' }" x-text="roleChip(nextSession)"></span>
+                                    <h3 class="next-title"><a :href="gameUrl(nextSession)" x-text="nextSession.campaign.title"></a></h3>
+                                    <p class="next-when"><span x-text="whenLine(nextSession)"></span> <span class="soon" x-text="'· ' + soonWord(nextSession)"></span></p>
+                                    <p class="meta"><span aria-hidden="true">♛</span> <span class="visually-hidden">Dungeon master: </span><span x-text="dmName(nextSession)"></span><span x-show="nextSession.number"> · Session <span x-text="nextSession.number"></span></span><span x-show="nextSession.campaign.discord_channel_url"> · <a :href="nextSession.campaign.discord_channel_url" target="_blank" rel="noopener" x-text="'Discord #' + nextSession.campaign.discord_channel_name"></a></span></p>
+                                </div>
+                            </div>
+                            <div class="next-grid">
+                                <div x-show="nextSession.role === 'player'">
+                                    <span class="lbl">Your reply</span>
+                                    <span class="next-reply" :class="mineClass(nextSession)" x-html="myReplyHtml(nextSession)"></span>
+                                    <a class="text-link" :href="gameUrl(nextSession) + '?session=' + encodeURIComponent(nextSession.id)">Change</a>
+                                </div>
+                                <div x-show="nextSession.role === 'dm'">
+                                    <span class="lbl">Replies</span>
+                                    <span x-text="dmReplies(nextSession)"></span>
+                                </div>
+                                <div>
+                                    <span class="lbl" x-text="comingLabel(nextSession)"></span>
+                                    <div class="company">
+                                        <template x-for="c in company(nextSession)" :key="c.user.id">
+                                            <span class="company-p">
+                                                <span x-html="userAvatarHtml(c.user, false)"></span>
+                                                <i class="company-mark" :class="c.accepted ? 'is-yes' : 'is-maybe'" aria-hidden="true" x-text="c.accepted ? '✓' : '?'"></i>
+                                                <span class="visually-hidden" x-text="c.user.display_name + (c.accepted ? ', coming' : ', maybe')"></span>
+                                            </span>
+                                        </template>
+                                        <span class="meta" x-show="company(nextSession).length === 0">Nobody has said yes yet</span>
+                                    </div>
+                                </div>
+                                <div x-show="nextSession.role === 'player' && (nextSession.campaign.character || nextSession.campaign.accepts_characters)">
+                                    <span class="lbl">You play</span>
+                                    <template x-if="nextSession.campaign.character">
+                                        <a class="next-char" :href="'/characters/' + encodeURIComponent(nextSession.campaign.character.id)" x-text="nextSession.campaign.character.name"></a>
+                                    </template>
+                                    <template x-if="!nextSession.campaign.character">
+                                        <a class="text-link" :href="gameUrl(nextSession) + '?character=1'">Choose your character</a>
+                                    </template>
+                                </div>
+                            </div>
+                            <div class="next-actions">
+                                <a class="submit-btn" :href="gameUrl(nextSession)">Open the game</a>
+                                <template x-for="p in prevFor(nextSession.campaign.id).filter((e) => e.page)" :key="p.session_id">
+                                    <a class="campaign-action-btn" :href="pageUrl(p)">Read last session</a>
+                                </template>
+                                <a class="text-link" href="/profile#calendar-sync">Add to my calendar app</a>
+                            </div>
+                        </article>
+                    </template>
                 </section>
 
                 <section x-show="agenda.awaiting.length > 0" aria-labelledby="awaitsHeading">
@@ -108,30 +239,90 @@
                     </div>
                 </section>
 
-                <section x-show="characterNudges.length > 0" aria-labelledby="characterHeading">
-                    <h2 id="characterHeading" class="section-header">Choose your character</h2>
-                    <div class="ledger" role="list">
-                        <template x-for="g in characterNudges" :key="g.id">
-                            <div class="ledger-row game-row-home" role="listitem">
-                                <div>
-                                    <a class="ledger-game" :href="'/games/' + encodeURIComponent(g.id)" x-text="g.title"></a>
-                                    <p class="ledger-meta" x-text="g.system"></p>
-                                </div>
-                                <a class="campaign-action-btn" :href="'/games/' + encodeURIComponent(g.id) + '?character=1'">Choose character</a>
+                <section x-show="prevList.length > 0" aria-labelledby="prevHeading">
+                    <h2 id="prevHeading" class="section-header">Previously</h2>
+                    <div class="prev-block">
+                        <template x-for="p in prevLead" :key="p.session_id">
+                            <div class="prev-entry">
+                                <p class="eyebrow" x-text="prevEyebrow(p, true)"></p>
+                                <template x-if="p.page">
+                                    <div>
+                                        <h3 class="prev-title" x-text="pageName(p)"></h3>
+                                        <p class="prev-excerpt" x-show="p.page.excerpt" x-text="p.page.excerpt"></p>
+                                        <div class="prev-more">
+                                            <a class="text-link" :href="pageUrl(p)">Read the whole entry</a>
+                                            <span class="meta" x-show="p.attendees.length > 0" x-text="'At the table: ' + listJoin(p.attendees)"></span>
+                                        </div>
+                                    </div>
+                                </template>
+                                <template x-if="!p.page">
+                                    <div>
+                                        <p class="prev-excerpt" x-text="'No write-up for Session ' + p.number + ' yet'"></p>
+                                        <button type="button" class="campaign-action-btn" x-show="p.can_write" :disabled="busy" @click="writeEntry(p)">Write it</button>
+                                    </div>
+                                </template>
                             </div>
+                        </template>
+                        <ul class="prev-other" x-show="prevOthers.length > 0" aria-label="Your other games">
+                            <template x-for="p in prevOthers" :key="p.session_id">
+                                <li>
+                                    <a class="prev-game" :href="'/games/' + encodeURIComponent(p.campaign_id)" x-text="p.title"></a>
+                                    <span x-text="prevOtherLine(p)"></span>
+                                    <span class="meta"><span x-text="shortDate(p)"></span><template x-if="p.page"><span> · <a :href="pageUrl(p)">Read</a></span></template></span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </section>
+
+                <section x-show="agenda.characters.length > 0 || characterNudges.length > 0" aria-labelledby="characterHeading">
+                    <h2 id="characterHeading" class="section-header">Your characters</h2>
+                    <div class="char-cards">
+                        <template x-for="c in agenda.characters" :key="c.id + '/' + c.campaign_id">
+                            <article class="char-card">
+                                <p class="char-sys" x-text="c.system"></p>
+                                <h3><a :href="'/characters/' + encodeURIComponent(c.id)" x-text="c.name"></a></h3>
+                                <p class="meta" x-text="'Playing in ' + c.campaign_title + ' · ' + statusWord(c.status)"></p>
+                            </article>
+                        </template>
+                        <template x-for="g in characterNudges" :key="g.id">
+                            <article class="char-card is-nudge">
+                                <p class="char-sys" x-text="g.system"></p>
+                                <h3>Choose your character</h3>
+                                <p class="meta" x-text="'You were accepted into ' + g.title"></p>
+                                <a class="text-link" :href="'/games/' + encodeURIComponent(g.id) + '?character=1'">Choose or make one</a>
+                            </article>
                         </template>
                     </div>
                 </section>
 
-                <section x-show="agenda.ahead.length > 0" aria-labelledby="aheadHeading">
+                <p class="home-status" x-show="!isNewcomer && agenda.awaiting.length === 0 && agenda.ahead.length === 0 && agenda.in_progress.length === 0 && !nextSession && characterNudges.length === 0">You're all caught up, and no sessions are scheduled.</p>
+            </div>
+
+            <aside class="home-side">
+                <section x-show="unread.length > 0" aria-labelledby="unreadHeading">
+                    <div class="home-section-head">
+                        <h2 id="unreadHeading" class="section-header">Unread</h2>
+                        <button type="button" class="text-link" @click.stop="openInbox()">Open the inbox</button>
+                    </div>
+                    <ul class="unread-list">
+                        <template x-for="n in unread" :key="n.id">
+                            <li>
+                                <a :href="n.url" x-text="notifText(n)"></a>
+                                <span class="meta" x-text="notifAgo(n)"></span>
+                            </li>
+                        </template>
+                    </ul>
+                    <p class="home-more" x-show="unreadCount > unread.length"><span x-text="(unreadCount - unread.length) + ' more in the inbox'"></span></p>
+                </section>
+
+                <section x-show="comingUp.length > 0" aria-labelledby="aheadHeading">
                     <h2 id="aheadHeading" class="section-header">Coming up</h2>
                     <div class="ledger" role="list">
-                        <template x-for="s in agenda.ahead" :key="s.id">
+                        <template x-for="s in comingUp" :key="s.id">
                             <div class="ledger-row agenda-row-home" role="listitem">
-                                <span class="ledger-date" x-text="shortDate(s)"></span>
-                                <span class="ledger-time" x-text="timeRange(s)"></span>
                                 <a class="ledger-game" :href="gameUrl(s)" x-text="s.campaign.title"></a>
-                                <span class="ledger-mine" :class="mineClass(s)" x-html="mineHtml(s)"></span>
+                                <p class="ledger-meta"><span x-text="shortDate(s) + (s.time ? ' · ' + s.time : '')"></span><template x-if="mineHtml(s)"><span> · <span class="ledger-mine" :class="mineClass(s)" x-html="mineHtml(s)"></span></span></template></p>
                             </div>
                         </template>
                     </div>
@@ -141,10 +332,6 @@
                     </p>
                 </section>
 
-                <p class="home-status" x-show="!isNewcomer && agenda.awaiting.length === 0 && agenda.ahead.length === 0 && agenda.in_progress.length === 0 && characterNudges.length === 0">You're all caught up, and no sessions are scheduled.</p>
-            </div>
-
-            <aside class="home-side">
                 <section x-show="agenda.games.length > 0" aria-labelledby="gamesHeading">
                     <h2 id="gamesHeading" class="section-header">Your games</h2>
                     <div class="ledger" role="list">
@@ -160,7 +347,24 @@
                     </div>
                     <p class="home-more">
                         <a class="text-link" href="/campaigns">All games</a>
-                        <span x-show="agenda.open_to_join_count > 0" x-text="agenda.open_to_join_count + ' open to join'"></span>
+                        <span x-show="agenda.open_to_join_count > 0 && openToJoinSide.length === 0" x-text="agenda.open_to_join_count + ' open to join'"></span>
+                    </p>
+                </section>
+
+                <section x-show="openToJoinSide.length > 0" aria-labelledby="openHeading">
+                    <h2 id="openHeading" class="section-header">Open to join</h2>
+                    <div class="open-list">
+                        <template x-for="g in openToJoinSide" :key="g.id">
+                            <article class="open-card">
+                                <p class="char-sys" x-text="g.system"></p>
+                                <h3><a :href="'/games/' + encodeURIComponent(g.id)" x-text="g.title"></a></h3>
+                                <p class="meta" x-text="openMeta(g)"></p>
+                            </article>
+                        </template>
+                    </div>
+                    <p class="home-more">
+                        <a class="text-link" href="/campaigns">All games</a>
+                        <span x-text="agenda.open_to_join_count + ' open to join'"></span>
                     </p>
                 </section>
 
@@ -171,8 +375,8 @@
 
     <div class="message" :class="messageType" x-show="messageVisible" role="status" x-text="messageText"></div>
 
-    <script src="/static/notifications.js?v=19"></script>
+    <script src="/static/notifications.js?v=20"></script>
     <script src="/campaigns.js?v=69"></script>
-    <script src="dashboard.js?v=6"></script>
+    <script src="dashboard.js?v=7"></script>
 </body>
 </html>

@@ -150,6 +150,7 @@
                 if (n.read_at) return;
                 n.read_at = new Date().toISOString();
                 this.unread = Math.max(0, this.unread - 1);
+                window.dispatchEvent(new CustomEvent('notifications:read'));
             },
 
             async markAllRead() {
@@ -157,6 +158,7 @@
                     const response = await fetch('/api/notifications/read-all', { method: 'POST' });
                     if (!response.ok) return;
                     this.unread = 0;
+                    window.dispatchEvent(new CustomEvent('notifications:read'));
                     if (this.unreadOnly) {
                         this.page = 0;
                         await this.load();

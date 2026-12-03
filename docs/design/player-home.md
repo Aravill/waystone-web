@@ -12,7 +12,7 @@ fed by `GET /api/agenda`). The organiser-side pages don't change.
 Desktop, two columns as today (`.home-columns`):
 
 - **Top, full width:** greeting and subtitle (as today), then the **Getting started** box
-  when shown, then **At the table now** when a session is in progress (today's green card).
+  when shown (also for a newcomer: there is no "What's here" box), then **At the table now** when a session is in progress (today's green card).
 - **Main column:** Your next session · Waiting for your reply · Previously · Your characters.
 - **Side column:** Unread · Coming up · Your games · Open to join · the Discord line.
 
@@ -81,8 +81,7 @@ is left out of this section, never a leak):
 
 - The game's latest **played** session (`journalSession` says played) and its journal page.
 - The first entry is shown in full: eyebrow "Game · Session N · Fri, Nov 28 · written by
-  Name", the page title, an excerpt (plain text, about 300 characters, built like
-  `codexExcerpt`, ending in "…" when cut), "Read the whole entry" (link to the page) and
+  Name", the journal name (the part after the date in the page title, else "Session 14"), an excerpt (plain text, about 300 characters, `**Key:** value` header lines skipped, ending in "…" when cut), "Read the whole entry" (link to the page) and
   "At the table: names".
 - If that session has no page: "No write-up for Session 14 yet", plus "Write it" for viewers
   with Edit on the codex (posts the existing `POST /api/campaigns/{id}/journal/{sid}` and
@@ -92,7 +91,7 @@ is left out of this section, never a leak):
 - Order: the next-session card's game first, then by latest played date, newest first.
 - Games without a codex, or with no played session, are left out.
 
-"Written by" is the author of the page's first revision.
+"Written by" is the page's author (`pages.author_id`). The game shown under "Catch up before you play" is left out of Previously.
 
 ### Your characters
 
@@ -106,7 +105,7 @@ A sheet summary strip is reserved for later (system sheets); it doesn't ship now
 ### Unread
 
 The 5 newest unread notifications (`GET /api/notifications?unread=1&limit=5`, the existing
-API), each linking to its `url` as the inbox does, with "Open the inbox". Left out when
+API), each linking to its `url` as the inbox does, with "Open the inbox" (opens the header inbox dropdown). Left out when
 nothing is unread. No new data; codex page changes aren't notifications and don't show.
 
 ### Coming up
@@ -120,7 +119,7 @@ Today's list, unchanged.
 
 ### Open to join
 
-Up to 2 games the viewer isn't in, with sign-ups open, in the Games page's Open to join
+Up to 2 games the viewer isn't in, with sign-ups open (the viewer's own pending sign-ups are left out), in the Games page's Open to join
 order: system, title (link), "♛ DM · type · N seats left" (seats only when the game has a
 player count). Then "All games · N open to join". Left out when there are none, or when the
 full Getting started box already shows them.
@@ -151,8 +150,8 @@ pattern; `models.User.HomeStepsHidden bool` (`json:"-"`). Per `CLAUDE.md`, updat
 - `characters`: `[{id, name, system, status, campaign_id, campaign_title}]`.
 - `open_to_join`: up to 3 games `{id, title, system, type, dm_name, seats_left}` (3 for the
   full Getting started box, the side shows 2), next to the existing `open_to_join_count`.
-- Each agenda campaign gets `discord_channel_url` (`''` when none) and, for players, the
-  viewer's `character` `{id, name}` if assigned.
+- Each agenda campaign gets `discord_channel_url` (`''` when none), `discord_channel_name`, `accepts_characters` and, for players, the
+  viewer's `character` `{id, name}` if assigned; each agenda session gets its `number` (computed, never stored).
 
 `POST /api/profile/home-steps/hide` → 200 `{ok: true}`, sets the flag.
 
