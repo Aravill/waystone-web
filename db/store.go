@@ -132,6 +132,7 @@ type Store interface {
 	// the codex migration then moves into pages.
 	SaveJournalRevision(campaignID, sessionID, entryID string, baseRevision int, rev models.JournalRevision, keepRevisions int) (models.JournalSaveResult, error)
 	GetJournalPages(campaignID string) (map[string]models.JournalPage, error)
+	GetJournalPagesBySessionIDs(sessionIDs []string) (map[string]models.JournalPage, error)
 	GetJournalPageID(sessionID string) (string, error)
 	CountLegacyJournal(campaignID string) (int, error)
 	EnsureJournalFolder(campaignID, codexID, userID string) (folderID, template string, err error)

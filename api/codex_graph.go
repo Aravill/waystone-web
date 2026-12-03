@@ -22,7 +22,10 @@ var (
 
 // graphExcerpt is the first lines of a page as plain text (mirrors codexPlainExcerpt in codex.js):
 // headings dropped, links shown as their label, images and Markdown marks removed.
-func graphExcerpt(body string) string {
+func graphExcerpt(body string) string { return plainExcerpt(body, graphExcerptChars) }
+
+// plainExcerpt is graphExcerpt cut at max characters.
+func plainExcerpt(body string, max int) string {
 	var lines []string
 	for _, l := range strings.Split(body, "\n") {
 		l = strings.TrimSpace(l)
@@ -42,8 +45,8 @@ func graphExcerpt(body string) string {
 	})
 	text = graphMdLink.ReplaceAllString(text, "$1")
 	text = strings.Join(strings.Fields(graphMarkup.Replace(text)), " ")
-	if r := []rune(text); len(r) > graphExcerptChars {
-		return strings.TrimSpace(string(r[:graphExcerptChars])) + "…"
+	if r := []rune(text); len(r) > max {
+		return strings.TrimSpace(string(r[:max])) + "…"
 	}
 	return text
 }

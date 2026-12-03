@@ -294,6 +294,43 @@ func (s *SQLiteStore) GetJournalPages(campaignID string) (map[string]models.Jour
 	return result, people.Err()
 }
 
+// GetJournalPagesBySessionIDs returns the journal pages of the given sessions, keyed by session id,
+// each with the first 1200 characters of its newest body. Contributors are not loaded.
+func (s *SQLiteStore) GetJournalPagesBySessionIDs(sessionIDs []string) (map[string]models.JournalPage, error) {
+	result := map[string]models.JournalPage{}
+	args := make([]interface{}, 0, len(sessionIDs))
+	for _, id := range sessionIDs {
+		if id != "" {
+			args = append(args, id)
+		}
+	}
+	if len(args) == 0 {
+		return result, nil
+	}
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+	rows, err := s.db.Query(`
+		SELECT p.id, p.title, p.codex_id, p.session_id, p.author_id, r.created_at, substr(r.body, 1, 1200),
+		       (SELECT COUNT(*) FROM page_revisions WHERE page_id = p.id)
+		FROM pages p
+		JOIN page_revisions r ON r.page_id = p.id
+		  AND r.number = (SELECT MAX(number) FROM page_revisions WHERE page_id = p.id)
+		WHERE p.session_id IN (` + strings.TrimSuffix(strings.Repeat("?,", len(args)), ",") + `)`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var j models.JournalPage
+		if err := rows.Scan(&j.PageID, &j.Title, &j.CodexID, &j.SessionID, &j.AuthorID, &j.UpdatedAt, &j.ExcerptSource, &j.Revisions); err != nil {
+			return nil, err
+		}
+		j.AmenderIDs = []string{}
+		result[j.SessionID] = j
+	}
+	return result, rows.Err()
+}
+
 // CountLegacyJournal counts a campaign's entries still in the legacy journal tables: written for
 // a session that exists and waiting for the game to get a codex.
 func (s *SQLiteStore) CountLegacyJournal(campaignID string) (int, error) {

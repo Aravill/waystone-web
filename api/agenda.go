@@ -5,6 +5,7 @@ import (
 	"sort"
 	"time"
 	"waystone-web/db"
+	"waystone-web/discord"
 	"waystone-web/models"
 )
 
@@ -17,6 +18,7 @@ type agendaItem struct {
 	StartAt  string                 `json:"start_at"` // RFC3339 instant
 	EndAt    string                 `json:"end_at"`
 	EndTime  string                 `json:"end_time"` // HH:MM in the session's own timezone
+	Number   int                    `json:"number,omitempty"` // the session's number in its game, counting the played ones
 }
 
 // agendaPoll is one open poll the viewer is a player in: its upcoming dates, each with the viewer's
@@ -30,7 +32,9 @@ type agendaPoll struct {
 }
 
 // HandleAgenda returns what Home shows: sessions in progress, sessions awaiting the viewer's
-// reply, the road ahead, the viewer's games and how many games are open to join (GET /api/agenda).
+// reply, the road ahead, the viewer's games, how many games are open to join and the player-first
+// extras (getting started steps, the last session of each game, characters, games to join).
+// GET /api/agenda.
 func HandleAgenda(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -53,6 +57,13 @@ func HandleAgenda(w http.ResponseWriter, r *http.Request) {
 	pollOrder := []string{}
 	games := []map[string]interface{}{}
 	openToJoin := 0
+	openGames, pendingGames := []map[string]interface{}{}, []map[string]interface{}{}
+	members := []homeMember{}
+	if discordEnabled() {
+		if settings, err := db.GetDiscordSettings(); err == nil {
+			v.discordGuild = settings.GuildID
+		}
+	}
 
 	for _, campaign := range campaigns {
 		campaign := campaign
@@ -70,8 +81,13 @@ func HandleAgenda(w http.ResponseWriter, r *http.Request) {
 			obj := v.enrich(campaign)
 			obj["role"] = role
 			games = append(games, obj)
-		} else if live && (campaign.SignUpsOpen || v.signups[campaign.ID].Status == models.SignupPending) {
+		} else if pending := v.signups[campaign.ID].Status == models.SignupPending; live && (campaign.SignUpsOpen || pending) {
 			openToJoin++ // the same games the Games page lists under Open to join
+			if pending {
+				pendingGames = append(pendingGames, map[string]interface{}{"campaign_id": campaign.ID, "title": campaign.Title, "dm_name": v.userName(campaign.DM)})
+			} else {
+				openGames = append(openGames, v.openToJoinCard(campaign))
+			}
 		}
 
 		if !live {
@@ -82,7 +98,11 @@ func HandleAgenda(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			role = "follower"
+		} else {
+			members = append(members, homeMember{campaign, role})
 		}
+		campaignObj := agendaCampaign(v, campaign, role)
+		confirmed := 0
 
 		sessions, err := upcomingSessions(&campaign, v)
 		if err != nil {
@@ -104,11 +124,15 @@ func HandleAgenda(w http.ResponseWriter, r *http.Request) {
 			}
 			item := agendaItem{
 				upcomingSession: session,
-				Campaign:        agendaCampaign(v, campaign),
+				Campaign:        campaignObj,
 				Role:            role,
 				StartAt:         start.UTC().Format(time.RFC3339),
 				EndAt:           end.UTC().Format(time.RFC3339),
 				EndTime:         end.In(start.Location()).Format("15:04"),
+			}
+			if session.Status == models.SessionConfirmed {
+				confirmed++
+				item.Number = v.sessions[campaign.ID].playedCount + confirmed
 			}
 			switch {
 			case session.Status == models.SessionConfirmed && !start.After(now):
@@ -154,6 +178,22 @@ func HandleAgenda(w http.ResponseWriter, r *http.Request) {
 	}
 	sort.SliceStable(awaiting, func(a, b int) bool { return awaiting[a].StartAt < awaiting[b].StartAt })
 	byStart(ahead)
+	// The games Previously shows first: the one in progress, then the one with the next session.
+	leadIDs, nextCampaignID := []string{}, ""
+	for _, item := range inProgress {
+		if item.Role == "dm" || item.Role == "player" {
+			leadIDs = append(leadIDs, item.CampaignID)
+		}
+	}
+	for _, item := range ahead {
+		if item.Role == "dm" || item.Role == "player" {
+			nextCampaignID = item.CampaignID
+			break
+		}
+	}
+	if nextCampaignID != "" {
+		leadIDs = append(leadIDs, nextCampaignID)
+	}
 	if len(ahead) > 12 {
 		ahead = ahead[:12]
 	}
@@ -161,7 +201,16 @@ func HandleAgenda(w http.ResponseWriter, r *http.Request) {
 		return agendaStatusRank(games[a]["status"]) < agendaStatusRank(games[b]["status"])
 	})
 
+	previously, err := homePreviously(v, members, leadIDs)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to retrieve journal entries")
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"steps":              homeSteps(v, len(games), pendingGames),
+		"previously":         previously,
+		"characters":         homeCharacters(v, members),
+		"open_to_join":       sortOpenToJoin(openGames),
 		"in_progress":        inProgress,
 		"awaiting":           awaiting,
 		"ahead":              ahead,
@@ -171,13 +220,25 @@ func HandleAgenda(w http.ResponseWriter, r *http.Request) {
 }
 
 // agendaCampaign is the slice of a game an agenda row needs.
-func agendaCampaign(v *campaignViewer, campaign models.Campaign) map[string]interface{} {
+// For a player it carries the viewer's own character, and for a game with a Discord channel its name
+// and link.
+func agendaCampaign(v *campaignViewer, campaign models.Campaign, role string) map[string]interface{} {
 	obj := map[string]interface{}{
-		"id":     campaign.ID,
-		"title":  campaign.Title,
-		"status": campaign.Status,
-		"type":   campaign.Type,
-		"dm":     campaign.DM,
+		"id":                   campaign.ID,
+		"title":                campaign.Title,
+		"status":               campaign.Status,
+		"type":                 campaign.Type,
+		"dm":                   campaign.DM,
+		"accepts_characters":   campaignSystemID(v.systems, &campaign) != "",
+		"discord_channel_name": "",
+		"discord_channel_url":  "",
+	}
+	if discordEnabled() && v.discordGuild != "" && campaign.DiscordChannelID != "" {
+		obj["discord_channel_name"] = campaign.DiscordChannelName
+		obj["discord_channel_url"] = discord.ChannelURL(v.discordGuild, campaign.DiscordChannelID)
+	}
+	if mine, ok := v.characters[campaign.ID]; ok && role == "player" && mine.CharacterName != "" {
+		obj["character"] = map[string]interface{}{"id": mine.CharacterID, "name": mine.CharacterName}
 	}
 	if dm, ok := v.users[campaign.DM]; ok && dm != nil {
 		obj["dm_user"] = userDisplayObject(dm)
