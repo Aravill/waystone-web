@@ -14,6 +14,12 @@ func GetJournalPages(campaignID string) (map[string]models.JournalPage, error) {
 	return GetStore().GetJournalPages(campaignID)
 }
 
+// GetJournalPagesBySessionIDs returns the journal pages of the given sessions keyed by session id
+// (Home's Previously), with a longer excerpt source and no contributors.
+func GetJournalPagesBySessionIDs(sessionIDs []string) (map[string]models.JournalPage, error) {
+	return GetStore().GetJournalPagesBySessionIDs(sessionIDs)
+}
+
 // GetJournalPageID returns the id of a session's journal page, or "".
 func GetJournalPageID(sessionID string) (string, error) {
 	return GetStore().GetJournalPageID(sessionID)

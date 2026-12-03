@@ -407,6 +407,11 @@ const (
 	EventCanceled  = 4
 )
 
+// ChannelURL is the link that opens a channel in Discord.
+func ChannelURL(guildID, channelID string) string {
+	return "https://discord.com/channels/" + guildID + "/" + channelID
+}
+
 func eventsPath(guildID string) string {
 	return "/guilds/" + url.PathEscape(guildID) + "/scheduled-events"
 }

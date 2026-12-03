@@ -71,6 +71,7 @@ func (s *SQLiteStore) initSchema() error {
 		avatar_type TEXT NOT NULL DEFAULT '',
 		avatar_version INTEGER NOT NULL DEFAULT 0,
 		session_version INTEGER NOT NULL DEFAULT 0,
+		home_steps_hidden INTEGER NOT NULL DEFAULT 0,
 		created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 		updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 	);
@@ -705,6 +706,7 @@ func (s *SQLiteStore) initSchema() error {
 		{"avatar_version", "INTEGER NOT NULL DEFAULT 0"},
 		{"needs_profile_setup", "INTEGER NOT NULL DEFAULT 0"},
 		{"session_version", "INTEGER NOT NULL DEFAULT 0"},
+		{"home_steps_hidden", "INTEGER NOT NULL DEFAULT 0"},
 	} {
 		if !userCols[col.name] {
 			if _, err := s.db.Exec(`ALTER TABLE users ADD COLUMN ` + col.name + ` ` + col.def); err != nil {
@@ -949,10 +951,14 @@ func (s *SQLiteStore) SaveUser(user models.User) error {
 	if user.Deleted {
 		deletedInt = 1
 	}
+	homeStepsInt := 0
+	if user.HomeStepsHidden {
+		homeStepsInt = 1
+	}
 
 	query := `
-	INSERT INTO users (id, username, password_hash, must_change_password, needs_profile_setup, name, nickname, roles, blocked, deleted, session_version, created_at, updated_at)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	INSERT INTO users (id, username, password_hash, must_change_password, needs_profile_setup, name, nickname, roles, blocked, deleted, session_version, home_steps_hidden, created_at, updated_at)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	ON CONFLICT(id) DO UPDATE SET
 		username = excluded.username,
 		password_hash = excluded.password_hash,
@@ -964,6 +970,7 @@ func (s *SQLiteStore) SaveUser(user models.User) error {
 		blocked = excluded.blocked,
 		deleted = excluded.deleted,
 		session_version = MAX(session_version, excluded.session_version),
+		home_steps_hidden = MAX(home_steps_hidden, excluded.home_steps_hidden),
 		updated_at = excluded.updated_at
 	`
 
@@ -980,6 +987,7 @@ func (s *SQLiteStore) SaveUser(user models.User) error {
 		blockedInt,
 		deletedInt,
 		user.SessionVersion,
+		homeStepsInt,
 		user.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 		user.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	)
@@ -991,7 +999,7 @@ func (s *SQLiteStore) GetAllUsers() ([]models.User, error) {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
 
-	rows, err := s.db.Query("SELECT id, username, password_hash, must_change_password, needs_profile_setup, name, nickname, roles, blocked, deleted, avatar_type, avatar_version, session_version, created_at, updated_at FROM users ORDER BY id")
+	rows, err := s.db.Query("SELECT id, username, password_hash, must_change_password, needs_profile_setup, name, nickname, roles, blocked, deleted, avatar_type, avatar_version, session_version, home_steps_hidden, created_at, updated_at FROM users ORDER BY id")
 	if err != nil {
 		return nil, err
 	}
@@ -1001,7 +1009,7 @@ func (s *SQLiteStore) GetAllUsers() ([]models.User, error) {
 	for rows.Next() {
 		var user models.User
 		var rolesJSON string
-		var blockedInt, mustChangeInt, needsSetupInt, deletedInt int
+		var blockedInt, mustChangeInt, needsSetupInt, deletedInt, homeStepsInt int
 		var createdAtStr, updatedAtStr string
 
 		err := rows.Scan(
@@ -1018,6 +1026,7 @@ func (s *SQLiteStore) GetAllUsers() ([]models.User, error) {
 			&user.AvatarType,
 			&user.AvatarVersion,
 			&user.SessionVersion,
+			&homeStepsInt,
 			&createdAtStr,
 			&updatedAtStr,
 		)
@@ -1033,6 +1042,7 @@ func (s *SQLiteStore) GetAllUsers() ([]models.User, error) {
 		user.Deleted = deletedInt != 0
 		user.MustChangePassword = mustChangeInt != 0
 		user.NeedsProfileSetup = needsSetupInt != 0
+		user.HomeStepsHidden = homeStepsInt != 0
 
 		// Parse timestamps
 		if createdAtStr != "" {
@@ -1066,10 +1076,10 @@ func (s *SQLiteStore) GetUserByUsername(username string) (*models.User, error) {
 
 	var user models.User
 	var rolesJSON string
-	var blockedInt, mustChangeInt, needsSetupInt, deletedInt int
+	var blockedInt, mustChangeInt, needsSetupInt, deletedInt, homeStepsInt int
 	var createdAtStr, updatedAtStr string
 
-	query := `SELECT id, username, password_hash, must_change_password, needs_profile_setup, name, nickname, roles, blocked, deleted, avatar_type, avatar_version, session_version, created_at, updated_at FROM users WHERE username = ?`
+	query := `SELECT id, username, password_hash, must_change_password, needs_profile_setup, name, nickname, roles, blocked, deleted, avatar_type, avatar_version, session_version, home_steps_hidden, created_at, updated_at FROM users WHERE username = ?`
 	err := s.db.QueryRow(query, username).Scan(
 		&user.ID,
 		&user.Username,
@@ -1084,6 +1094,7 @@ func (s *SQLiteStore) GetUserByUsername(username string) (*models.User, error) {
 		&user.AvatarType,
 		&user.AvatarVersion,
 		&user.SessionVersion,
+		&homeStepsInt,
 		&createdAtStr,
 		&updatedAtStr,
 	)
@@ -1103,6 +1114,7 @@ func (s *SQLiteStore) GetUserByUsername(username string) (*models.User, error) {
 	user.Deleted = deletedInt != 0
 	user.MustChangePassword = mustChangeInt != 0
 	user.NeedsProfileSetup = needsSetupInt != 0
+	user.HomeStepsHidden = homeStepsInt != 0
 
 	// Parse timestamps
 	if createdAtStr != "" {
@@ -1129,10 +1141,10 @@ func (s *SQLiteStore) GetUserByID(id string) (*models.User, error) {
 
 	var user models.User
 	var rolesJSON string
-	var blockedInt, mustChangeInt, needsSetupInt, deletedInt int
+	var blockedInt, mustChangeInt, needsSetupInt, deletedInt, homeStepsInt int
 	var createdAtStr, updatedAtStr string
 
-	query := `SELECT id, username, password_hash, must_change_password, needs_profile_setup, name, nickname, roles, blocked, deleted, avatar_type, avatar_version, session_version, created_at, updated_at FROM users WHERE id = ?`
+	query := `SELECT id, username, password_hash, must_change_password, needs_profile_setup, name, nickname, roles, blocked, deleted, avatar_type, avatar_version, session_version, home_steps_hidden, created_at, updated_at FROM users WHERE id = ?`
 	err := s.db.QueryRow(query, id).Scan(
 		&user.ID,
 		&user.Username,
@@ -1147,6 +1159,7 @@ func (s *SQLiteStore) GetUserByID(id string) (*models.User, error) {
 		&user.AvatarType,
 		&user.AvatarVersion,
 		&user.SessionVersion,
+		&homeStepsInt,
 		&createdAtStr,
 		&updatedAtStr,
 	)
@@ -1166,6 +1179,7 @@ func (s *SQLiteStore) GetUserByID(id string) (*models.User, error) {
 	user.Deleted = deletedInt != 0
 	user.MustChangePassword = mustChangeInt != 0
 	user.NeedsProfileSetup = needsSetupInt != 0
+	user.HomeStepsHidden = homeStepsInt != 0
 
 	// Parse timestamps
 	if createdAtStr != "" {
@@ -1231,6 +1245,15 @@ func (s *SQLiteStore) CompleteProfileSetup(id string) error {
 		return ErrUserNotFound
 	}
 	return nil
+}
+
+// HideHomeSteps sets the flag that keeps Home's Getting started box away for good.
+func (s *SQLiteStore) HideHomeSteps(id string) error {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	_, err := s.db.Exec(`UPDATE users SET home_steps_hidden = 1 WHERE id = ? AND deleted = 0`, id)
+	return err
 }
 
 func (s *SQLiteStore) SetUserAvatar(id string, data []byte, contentType string) error {

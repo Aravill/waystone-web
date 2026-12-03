@@ -22,7 +22,7 @@ type JournalPage struct {
 	SessionID     string
 	AuthorID      string
 	UpdatedAt     string // when the newest revision was saved
-	ExcerptSource string // the first 600 characters of the newest body
+	ExcerptSource string // the first 600 characters of the newest body (1200 for Home)
 	Revisions     int    // revisions still kept
 	AmenderIDs    []string
 }

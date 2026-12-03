@@ -153,6 +153,7 @@ type campaignViewer struct {
 	codices        map[string]string                     // codex id -> name, for the game label
 	codexRights    *codexRights                          // the viewer's Codices rights, for the label's link
 	discordEvents  map[string]models.DiscordGameEvents   // Discord event settings, for the game page's line
+	discordGuild   string                                // the Discord server id, set only by the agenda (channel links)
 }
 
 // loadCampaignViewer fetches the per-viewer data for campaigns. It returns an

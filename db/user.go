@@ -93,6 +93,11 @@ func CompleteProfileSetup(id string) error {
 	return GetStore().CompleteProfileSetup(id)
 }
 
+// HideHomeSteps keeps Home's Getting started box hidden for good
+func HideHomeSteps(id string) error {
+	return GetStore().HideHomeSteps(id)
+}
+
 // SetUserAvatar stores a user's avatar; empty data removes it
 func SetUserAvatar(id string, data []byte, contentType string) error {
 	return GetStore().SetUserAvatar(id, data, contentType)

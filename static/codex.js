@@ -596,7 +596,7 @@ const codexPeekCache = {};
 
 // A few plain lines from the start of a page, for the link preview card.
 function codexPlainExcerpt(body, max = 220) {
-    const text = String(body || '').split('\n').map((l) => l.trim()).filter((l) => l && l !== '---' && !/^#{1,6}\s/.test(l) && !/^\{\{list(?:[ \t][^{}]*)?\}\}$/.test(l)).map((l) => l.replace(/^([-*+]|\d+\.(?!\s\d{1,2}\.\s\d{4}\b)|>)\s+/, '')).join(' ')
+    const text = String(body || '').split('\n').map((l) => l.trim()).filter((l) => l && l !== '---' && !/^#{1,6}\s/.test(l) && !/^\{\{list(?:[ \t][^{}]*)?\}\}$/.test(l) && !/^([-*+]|\d+\.|>)(\s+\[[ xX]\])?$/.test(l)).map((l) => l.replace(/^([-*+]|\d+\.(?!\s\d{1,2}\.\s\d{4}\b)|>)\s+/, '')).join(' ')
         .replace(CODEX_IMAGE_RE, '')
         .replace(CODEX_LINK_RE, (m, t, label) => label || t)
         .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')

@@ -425,6 +425,24 @@ func HandleProfileSetupComplete(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "success", "message": "profile setup complete"})
 }
 
+// HandleProfileHomeStepsHide hides Home's Getting started box for the session user for good.
+func HandleProfileHomeStepsHide(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	userID, ok := sessionUserID(w, r)
+	if !ok {
+		return
+	}
+	if err := db.HideHomeSteps(userID); err != nil {
+		log.Printf("error hiding home steps: %v", err)
+		writeJSONError(w, http.StatusInternalServerError, "failed to hide the steps")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
 // completeProfileSetup clears the first-login setup flag after the user edits their profile.
 // Errors are logged, never returned: the edit itself already succeeded.
 func completeProfileSetup(userID string) {

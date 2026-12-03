@@ -78,6 +78,7 @@ func RegisterRoutes() {
 	http.Handle("/api/notifications/", middleware.AuthMiddleware(http.HandlerFunc(HandleNotificationRoutes)))
 	http.Handle("/api/profile", middleware.AuthMiddleware(http.HandlerFunc(HandleProfile)))
 	http.Handle("/api/profile/setup-complete", middleware.AuthMiddleware(http.HandlerFunc(HandleProfileSetupComplete)))
+	http.Handle("/api/profile/home-steps/hide", middleware.AuthMiddleware(http.HandlerFunc(HandleProfileHomeStepsHide)))
 	http.Handle("/api/profile/calendar", middleware.AuthMiddleware(http.HandlerFunc(HandleCalendarToken)))
 	http.Handle("/api/jukebox/live", middleware.AuthMiddleware(http.HandlerFunc(HandleJukeboxLive)))
 

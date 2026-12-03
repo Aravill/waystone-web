@@ -17,16 +17,21 @@ var (
 	graphHeadingRe = regexp.MustCompile(`^#{1,6}\s`)
 	graphLiveRe    = regexp.MustCompile(`^{{list(?:[ 	][^{}]*)?}}$`)
 	graphListRe    = regexp.MustCompile(`^([-*+]|\d+\.|>)\s+`)
-	graphMarkup    = strings.NewReplacer("*", "", "_", "", "`", "")
+	// graphBareList is a list item, task or quote with nothing in it (an empty template line).
+	graphBareList = regexp.MustCompile(`^([-*+]|\d+\.|>)(\s+\[[ xX]\])?$`)
+	graphMarkup   = strings.NewReplacer("*", "", "_", "", "`", "")
 )
 
 // graphExcerpt is the first lines of a page as plain text (mirrors codexPlainExcerpt in codex.js):
 // headings dropped, links shown as their label, images and Markdown marks removed.
-func graphExcerpt(body string) string {
+func graphExcerpt(body string) string { return plainExcerpt(body, graphExcerptChars) }
+
+// plainExcerpt is graphExcerpt cut at max characters.
+func plainExcerpt(body string, max int) string {
 	var lines []string
 	for _, l := range strings.Split(body, "\n") {
 		l = strings.TrimSpace(l)
-		if l == "" || l == "---" || graphHeadingRe.MatchString(l) || graphLiveRe.MatchString(l) {
+		if l == "" || l == "---" || graphHeadingRe.MatchString(l) || graphLiveRe.MatchString(l) || graphBareList.MatchString(l) {
 			continue
 		}
 		lines = append(lines, graphListRe.ReplaceAllString(l, ""))
@@ -42,8 +47,8 @@ func graphExcerpt(body string) string {
 	})
 	text = graphMdLink.ReplaceAllString(text, "$1")
 	text = strings.Join(strings.Fields(graphMarkup.Replace(text)), " ")
-	if r := []rune(text); len(r) > graphExcerptChars {
-		return strings.TrimSpace(string(r[:graphExcerptChars])) + "…"
+	if r := []rune(text); len(r) > max {
+		return strings.TrimSpace(string(r[:max])) + "…"
 	}
 	return text
 }

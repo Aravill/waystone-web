@@ -21,6 +21,7 @@ type User struct {
 	AvatarType         string    `json:"-"` // "" = no avatar
 	AvatarVersion      int       `json:"-"`
 	SessionVersion     int       `json:"-"` // bumped to revoke all existing session cookies
+	HomeStepsHidden    bool      `json:"-"` // Home's Getting started box is hidden for good
 }
 
 // DisplayName returns nickname, then name, then username ("Deleted user" once anonymized).

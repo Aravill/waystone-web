@@ -1,4 +1,4 @@
-/* Home page. Spec: STYLE_GUIDE.md "Home". Mock-up: docs/design/mockups/ux-home-games.dc.html */
+/* Home page. Spec: STYLE_GUIDE.md "Home" and docs/design/player-home.md. Mock-up: docs/design/mockups/home-player.html */
 [x-cloak] { display: none !important; }
 
 .home-status {
@@ -6,35 +6,9 @@
     color: var(--muted);
 }
 
-/* Short note on what Waystone is for, shown only to someone with no games yet */
-.home-intro {
-    max-width: 40rem;
-    color: var(--ink);
-}
-
-.home-welcome {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
-}
-
-/* Text-weight link that reads as the way in */
-.btn-link-primary {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding: 0 1rem;
-    background: var(--ink);
-    color: var(--bg);
-    border: 1px solid var(--ink);
-    font-size: 0.90625rem;
-    font-weight: 500;
-    text-decoration: none;
-}
-
-.btn-link-primary:hover {
-    opacity: 0.85;
+.home-start,
+.home-now {
+    margin-top: 1.75rem;
 }
 
 .home-columns {
@@ -59,10 +33,6 @@
 
 /* Session in progress: the one filled block on the page. --bg on --verdigris is 5.9:1 in
    parchment and 7.7:1 in candlelight; "● In session" says it without colour. */
-.home-now {
-    margin-top: 1.75rem;
-}
-
 .now-card {
     display: flex;
     flex-direction: column;
@@ -76,12 +46,18 @@
     margin-top: 1rem;
 }
 
-.now-open {
-    align-self: flex-start;
+.now-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.now-open,
+.now-discord {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
-    margin-top: 0.5rem;
     padding: 0 1.25rem;
     background: var(--bg);
     color: var(--verdigris) !important;
@@ -91,6 +67,18 @@
 
 .now-open:hover {
     opacity: 0.85;
+}
+
+/* Secondary on the green card: an outline in --bg */
+.now-card .now-discord {
+    border: 1px solid var(--bg);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.now-card .now-discord:hover {
+    background: var(--bg);
+    color: var(--verdigris);
 }
 
 .ledger-mine.reply-none { color: var(--muted); }
@@ -231,13 +219,10 @@
     color: var(--muted);
 }
 
-/* Ledger rows: date, time, game, status, your reply */
+/* Coming up rows: the game, then "date · time · your reply" (the side column is narrow) */
 .agenda-row-home {
-    grid-template-columns: 7.375rem 8.375rem minmax(0, 1fr) 7.75rem;
-}
-
-.ledger-date {
-    font-weight: 600;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.125rem;
 }
 
 .ledger-time,
@@ -335,12 +320,541 @@
         font-size: 1.5rem;
     }
 
-    .agenda-row-home {
-        grid-template-columns: 7rem minmax(0, 1fr) auto;
-        gap: 0.25rem 0.625rem;
+}
+
+/* Getting started: a box of three steps, full for a newcomer and one row for anyone in a game */
+.home-start {
+    padding: 0.875rem 1.125rem;
+    border: 1px solid var(--line);
+}
+
+.home-start-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+}
+
+.home-columns .home-start-head h2,
+.home-start-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.3125rem;
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+.home-start-count {
+    margin-right: auto;
+    color: var(--muted);
+    font-size: 0.90625rem;
+}
+
+.home-hide {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--rubric);
+    font: inherit;
+    font-size: 0.90625rem;
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+    cursor: pointer;
+}
+
+.home-start-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    margin-top: 0.25rem;
+    font-size: 0.9375rem;
+}
+
+.home-start-row .is-done {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.home-start-row .is-todo {
+    font-weight: 500;
+}
+
+.home-steps {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--ink);
+}
+
+.home-steps li {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.home-steps li:last-child {
+    border-bottom: 0;
+    padding-bottom: 0.25rem;
+}
+
+.home-step-n {
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    line-height: 1;
+}
+
+.home-step-n .reply-glyph {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.home-steps .is-done .home-step-n {
+    color: var(--verdigris);
+}
+
+.home-steps .is-current .home-step-n {
+    color: var(--rubric);
+}
+
+.home-steps h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.4375rem;
+    font-weight: 400;
+    line-height: 1.15;
+}
+
+.home-steps .is-done h3 {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.home-steps li p {
+    margin: 0.25rem 0 0;
+    max-width: 60ch;
+    color: var(--muted);
+    font-size: 0.9375rem;
+}
+
+.home-steps li p.home-waiting {
+    color: var(--ink);
+}
+
+.home-open-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.open-card,
+.char-card {
+    display: grid;
+    gap: 0.25rem;
+    align-content: start;
+    min-width: 0;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--line);
+}
+
+.open-card h3,
+.char-card h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.3125rem;
+    font-weight: 400;
+    line-height: 1.15;
+}
+
+.char-card h3 {
+    font-size: 1.4375rem;
+}
+
+.open-card h3 a,
+.char-card h3 a {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.open-card h3 a:hover,
+.char-card h3 a:hover,
+.open-card h3 a:focus-visible,
+.char-card h3 a:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+}
+
+.open-card p,
+.char-card p {
+    margin: 0;
+}
+
+.open-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.char-sys {
+    color: var(--muted);
+    font-size: 0.90625rem;
+    font-style: italic;
+}
+
+.meta {
+    color: var(--muted);
+    font-size: 0.90625rem;
+}
+
+.char-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 1rem;
+}
+
+.char-card.is-nudge {
+    border: 1px dashed var(--rubric);
+}
+
+.char-card.is-nudge h3 {
+    color: var(--rubric);
+}
+
+.char-card .text-link {
+    justify-self: start;
+}
+
+/* Your next session: the page's lead */
+.next-card {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1.25rem 1.5rem 1.375rem;
+    border: 1px solid var(--ink);
+}
+
+.next-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.25rem;
+}
+
+.next-info {
+    min-width: 0;
+}
+
+.next-info p {
+    margin: 0;
+}
+
+/* The red-letter date. The day number is in the text face: the display face's numerals read badly. */
+.next-day {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    width: 4.5rem;
+    padding: 0.375rem 0 0.5rem;
+    border: 1px solid var(--rubric);
+    color: var(--rubric);
+    line-height: 1.1;
+    text-align: center;
+}
+
+.next-day span {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.next-day b {
+    margin: 0.125rem 0;
+    font-size: 2.375rem;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.role-chip {
+    display: inline-block;
+    margin-bottom: 0.25rem;
+    padding: 1px 0.5rem;
+    border: 1px solid var(--ink);
+    font-size: 0.84375rem;
+}
+
+.role-chip.is-dm::before {
+    content: "♛ ";
+    color: var(--rubric);
+}
+
+.next-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.next-title a {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.next-title a:hover,
+.next-title a:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+}
+
+.next-when .soon {
+    color: var(--muted);
+}
+
+.next-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--line);
+}
+
+.next-grid > div {
+    display: grid;
+    gap: 0.25rem;
+    align-content: start;
+    min-width: 0;
+}
+
+.lbl {
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.next-reply {
+    font-weight: 500;
+}
+
+.next-reply.reply-accepted { color: var(--verdigris); }
+.next-reply.reply-tentative { color: var(--ochre); }
+.next-reply.is-you,
+.next-reply.reply-none { color: var(--rubric); }
+
+.next-reply .reply-glyph {
+    width: 0.9375rem;
+    height: 0.9375rem;
+}
+
+.next-char {
+    color: var(--ink);
+    font-weight: 500;
+}
+
+.company {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.company-p {
+    position: relative;
+    display: inline-flex;
+}
+
+.company-mark {
+    position: absolute;
+    right: -0.25rem;
+    bottom: -0.375rem;
+    padding: 0 1px;
+    background: var(--bg);
+    font-size: 0.75rem;
+    font-style: normal;
+    line-height: 1;
+}
+
+.company-mark.is-yes { color: var(--verdigris); }
+.company-mark.is-maybe { color: var(--ochre); }
+
+.next-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.next-actions .submit-btn {
+    width: auto;
+    padding-inline: 1.25rem;
+}
+
+/* Previously: the last session's write-up, set off by a double rule */
+.prev-block {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.prev-entry {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.25rem 0 0.25rem 1.25rem;
+    border-left: 3px double var(--ink);
+}
+
+.prev-entry p,
+.prev-entry h3,
+.prev-entry h4 {
+    margin: 0;
+}
+
+.eyebrow {
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.prev-title {
+    font-family: var(--font-display);
+    font-size: 1.4375rem;
+    font-weight: 400;
+    line-height: 1.15;
+}
+
+.prev-excerpt {
+    max-width: 62ch;
+}
+
+.prev-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.25rem;
+}
+
+.prev-entry .campaign-action-btn {
+    justify-self: start;
+}
+
+.prev-other {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+}
+
+.prev-other li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9375rem;
+}
+
+.prev-other .prev-game {
+    color: var(--ink);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.prev-other .meta {
+    margin-left: auto;
+}
+
+/* Unread */
+.home-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.home-section-head h2 {
+    margin-bottom: 0.75rem;
+}
+
+.unread-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--ink);
+}
+
+.unread-list li {
+    display: grid;
+    gap: 0.125rem;
+    padding: 0.625rem 0.125rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9375rem;
+}
+
+.unread-list a {
+    color: var(--ink);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.unread-list a:hover,
+.unread-list a:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+}
+
+/* Catch up before you play: the Previously entry under the green card */
+.now-group + .now-group {
+    margin-top: 1rem;
+}
+
+.home-catchup {
+    margin-top: 1.25rem;
+}
+
+.home-catchup-head {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-display);
+    font-size: 1.5625rem;
+    font-weight: 400;
+    line-height: 1.2;
+}
+
+.home-catchup-head::before {
+    content: "§ ";
+    color: var(--rubric);
+}
+
+/* Narrow screens (after the base rules above, so they win) */
+@media (max-width: 900px) {
+    .next-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .next-title {
+        font-size: 1.625rem;
     }
 
-    .agenda-row-home .ledger-time {
-        display: none;
+    .next-card {
+        padding: 1rem;
+    }
+
+    .next-day {
+        width: 3.75rem;
+    }
+
+    .next-day b {
+        font-size: 1.875rem;
+    }
+
+    .home-steps li {
+        grid-template-columns: 1.5rem minmax(0, 1fr);
+        gap: 0.5rem;
+    }
+
+    .prev-other .meta {
+        margin-left: 0;
     }
 }
