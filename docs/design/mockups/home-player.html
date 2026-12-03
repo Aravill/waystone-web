@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waystone Home, player first</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Condensed:wght@600&family=IM+Fell+English+SC&family=UnifrakturMaguntia&display=swap">
+<style>
+/* Player-first Home mock-up. Tokens are STYLE_GUIDE.md's (Parchment / Candlelight).
+   Three states: a regular week, game night, a new player. Blue .tag labels are review notes and never ship. */
+:root, [data-theme="light"] {
+    --bg: #F2EAD8; --folio: #E6DBC2; --ink: #2B241C; --muted: #6B5E4B;
+    --line: rgba(43, 36, 28, 0.4); --ctl: rgba(43, 36, 28, 0.64);
+    --rubric: #8E2A1E; --verdigris: #355E52; --ochre: #7A5A12;
+    --font-text: 'Inter', system-ui, sans-serif;
+    --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    --font-title: 'IM Fell English SC', serif;
+    --font-black: 'UnifrakturMaguntia', serif;
+    color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #16120E; --folio: #2A231B; --ink: #E8DCC4; --muted: #A8997F;
+        --line: rgba(232, 220, 196, 0.3); --ctl: rgba(232, 220, 196, 0.5);
+        --rubric: #D9735C; --verdigris: #7FB09E; --ochre: #D4A94A;
+        color-scheme: dark;
+    }
+}
+:root[data-theme="dark"] {
+    --bg: #16120E; --folio: #2A231B; --ink: #E8DCC4; --muted: #A8997F;
+    --line: rgba(232, 220, 196, 0.3); --ctl: rgba(232, 220, 196, 0.5);
+    --rubric: #D9735C; --verdigris: #7FB09E; --ochre: #D4A94A;
+    color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-text); }
+button { font: inherit; color: inherit; }
+a { color: var(--rubric); text-underline-offset: 4px; }
+
+/* ---------- mock-up chrome ---------- */
+.bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+    padding: 10px 16px; background: #2b2b2b; color: #eee; font: 13px/1.4 Inter, system-ui, sans-serif; }
+.bar strong { font-weight: 600; margin-right: auto; }
+.seg { display: inline-flex; border: 1px solid #555; }
+.seg button { background: none; border: 0; color: #ddd; padding: 5px 10px; font-size: 13px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: #eee; color: #222; }
+.doc { max-width: 80rem; margin: 0 auto; padding: 32px 16px 80px; }
+.doc > h1 { font: 44px/1.1 var(--font-display); margin-bottom: 8px; }
+.lede { color: var(--muted); max-width: 76ch; margin-bottom: 20px; }
+.doc h2.sec { font: 25px/1.2 var(--font-display); margin: 48px 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
+.doc h2.sec::before { content: "§ "; color: var(--rubric); }
+.notes { display: grid; gap: 8px; padding-left: 1.25rem; font-size: 15px; max-width: 80ch; margin-top: 14px; }
+.notes b { font-weight: 600; }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 6px; background: #2f5fb3; color: #fff; font: 12px/1.5 Inter, system-ui, sans-serif; vertical-align: 2px; }
+
+.stage { border: 1px solid var(--line); margin: 0 auto; transition: max-width .2s; }
+.stage.phone { max-width: 390px; }
+
+/* ---------- app header ---------- */
+.hdr { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; padding: 14px 24px; border-bottom: 3px double var(--ink); }
+.logo { font: 34px/1 var(--font-black); color: var(--ink); text-decoration: none; }
+.nav { display: flex; gap: 20px; }
+.nav a { font: 21px/1.3 var(--font-title); color: var(--muted); text-decoration: none; padding-bottom: 2px; }
+.nav a.on { color: var(--ink); border-bottom: 2px solid var(--rubric); }
+.hdr-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.inbox { position: relative; font-size: 20px; }
+.inbox b { position: absolute; top: -6px; right: -10px; min-width: 19px; height: 19px; border-radius: 50%; background: var(--rubric); color: var(--bg); font-size: 13px; font-weight: 500; display: grid; place-items: center; }
+.me { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.av { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--ink); font: 18px/1 var(--font-display); color: var(--ink); background: var(--bg); flex: none; }
+.av.sm { width: 28px; height: 28px; font-size: 16px; }
+
+/* ---------- page ---------- */
+.page { padding: 28px 24px 40px; }
+.page-title { font: 44px/1.1 var(--font-title); font-weight: 400; }
+.page-title .dc { font: 56px/1 var(--font-black); color: var(--rubric); }
+.subtitle { color: var(--muted); margin-top: 4px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 21.25rem; gap: 2.5rem; margin-top: 1.75rem; }
+.main, .side { display: flex; flex-direction: column; gap: 2rem; min-width: 0; }
+h2.sh { font: 25px/1.2 var(--font-display); font-weight: 400; margin-bottom: .75rem; }
+h2.sh::before { content: "§ "; color: var(--rubric); }
+.eyebrow { font-size: 14px; color: var(--muted); }
+.meta { font-size: 14.5px; color: var(--muted); }
+.btn { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--ctl); background: none; font-size: 14.5px; font-weight: 500; color: var(--ink); text-decoration: none; cursor: pointer; }
+.btn.pri { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tl { color: var(--rubric); font-size: 14.5px; }
+.ok { color: var(--verdigris); } .maybe { color: var(--ochre); } .you { color: var(--rubric); }
+
+/* the next session: the page's lead */
+.next { border: 1px solid var(--ink); padding: 1.25rem 1.5rem 1.375rem; display: grid; gap: .75rem; }
+.next-head { display: flex; gap: 1.25rem; align-items: flex-start; }
+.bigday { flex: none; width: 4.5rem; text-align: center; border: 1px solid var(--rubric); padding: .375rem 0 .5rem; line-height: 1.1; }
+.bigday span { display: block; font-size: 14px; color: var(--rubric); }
+.bigday b { display: block; font: 38px/1 var(--font-display); font-weight: 400; margin: 2px 0; }
+.next-title { font: 32px/1.1 var(--font-display); font-weight: 400; }
+.next-title a { color: var(--ink); text-decoration: none; }
+.next-when { font-size: 15px; }
+.next-when .soon { color: var(--muted); }
+.next-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); padding-top: .875rem; gap: 1rem; }
+.next-grid > div { display: grid; gap: .25rem; align-content: start; min-width: 0; }
+.lbl { font-size: 14px; color: var(--muted); }
+.company { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.company .p { position: relative; }
+.company .p i { position: absolute; right: -4px; bottom: -6px; font-style: normal; font-size: 12px; line-height: 1; background: var(--bg); padding: 0 1px; }
+.charline { font-weight: 500; }
+.charline a { color: var(--ink); }
+.next-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+
+/* reply cards (today's .rl) */
+.rl { display: flex; gap: 1rem; border: 1px solid var(--rubric); padding: .875rem 1rem; }
+.rl-day { flex: none; width: 3.5rem; text-align: center; line-height: 1.1; }
+.rl-day span { display: block; font-size: 13.5px; color: var(--rubric); }
+.rl-day b { display: block; font: 30px/1 var(--font-display); font-weight: 400; }
+.rl h3 { font: 23px/1.15 var(--font-display); font-weight: 400; }
+.rl h3 a { color: var(--ink); text-decoration: none; }
+.rl-date { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: .5rem; font-size: 14.5px; }
+.rl-date > b { font-weight: 600; min-width: 7.5rem; }
+.replies { display: inline-flex; gap: .375rem; }
+.replies button { min-height: 2.375rem; padding: 0 .875rem; border: 1px solid var(--ctl); background: none; font-size: 15px; font-weight: 500; cursor: pointer; }
+.replies .sel { background: var(--verdigris); border-color: var(--verdigris); color: var(--bg); }
+
+/* previously */
+.prev { border-left: 3px double var(--ink); padding: .25rem 0 .25rem 1.25rem; display: grid; gap: .5rem; }
+.prev h3 { font: 23px/1.15 var(--font-display); font-weight: 400; }
+.prev p.ex { max-width: 62ch; }
+.prev .more { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; align-items: center; }
+.prev-other { list-style: none; border-top: 1px solid var(--line); margin-top: .5rem; }
+.prev-other li { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.prev-other li .g { font-weight: 500; }
+.prev-other li .meta { margin-left: auto; }
+
+/* characters */
+.chars { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; }
+.char { border: 1px solid var(--line); padding: 1rem 1.125rem; display: grid; gap: .375rem; align-content: start; }
+.char h3 { font: 23px/1.15 var(--font-display); font-weight: 400; }
+.char h3 a { color: var(--ink); text-decoration: none; }
+.sys { font-size: 14.5px; font-style: italic; color: var(--muted); }
+.sheet { display: flex; flex-wrap: wrap; gap: .25rem .875rem; border-top: 1px dashed var(--line); padding-top: .5rem; margin-top: .25rem; font-size: 14px; color: var(--muted); }
+.sheet b { color: var(--ink); font-weight: 600; }
+.char.nudge { border: 1px dashed var(--rubric); }
+.char.nudge h3 { color: var(--rubric); }
+
+/* since you were last here */
+.feed { list-style: none; border-top: 1px solid var(--ink); }
+.feed li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: .75rem; padding: .625rem 0; border-bottom: 1px solid var(--line); font-size: 15px; align-items: baseline; }
+.feed .gl { color: var(--muted); text-align: center; }
+.feed a.t { color: var(--ink); font-weight: 500; text-decoration: none; }
+.feed a.t:hover { text-decoration: underline; }
+.feed .meta { white-space: nowrap; }
+.feed-head { display: flex; align-items: baseline; gap: 1rem; }
+.feed-head .tl { margin-left: auto; }
+
+/* side */
+.ledger { border-top: 1px solid var(--ink); }
+.lrow { display: flex; justify-content: space-between; gap: .75rem; align-items: center; padding: .625rem 0; border-bottom: 1px solid var(--line); }
+.lrow a { color: var(--ink); font-weight: 500; text-decoration: none; }
+.status { font-size: 13.5px; padding: 1px 8px; border: 1px solid currentColor; white-space: nowrap; }
+.status.ongoing { color: var(--verdigris); }
+.status.pitch { color: var(--rubric); border-style: dashed; }
+.open { border: 1px solid var(--line); padding: .875rem 1rem; display: grid; gap: .25rem; }
+.open + .open { margin-top: .75rem; }
+.open h3 { font: 21px/1.15 var(--font-display); font-weight: 400; }
+.open h3 a { color: var(--ink); text-decoration: none; }
+.fine { font-size: 14px; color: var(--muted); }
+
+/* game night */
+.now { background: var(--verdigris); color: var(--bg); padding: 1.25rem 1.5rem; display: grid; gap: .5rem; }
+.now a { color: var(--bg); }
+.now-marker { font-size: 14.5px; font-weight: 600; }
+.now-title { font: 32px/1.15 var(--font-display); font-weight: 400; }
+.now .av { border-color: var(--bg); color: var(--bg); background: transparent; }
+.now-row { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; font-size: 15px; }
+.now-btns { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
+.now-btns a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.125rem; background: var(--bg); color: var(--verdigris); font-weight: 500; font-size: 14.5px; text-decoration: none; }
+.now-btns a.ghost { background: none; color: var(--bg); border: 1px solid var(--bg); }
+
+/* role on the next-session card: you play / you run this */
+.role-chip { display: inline-block; font-size: 13.5px; padding: 1px 8px; border: 1px solid var(--ink); margin-bottom: 4px; }
+.role-chip.dm::before { content: "♛ "; color: var(--rubric); }
+
+/* getting-started box: everyone, until all three are ticked or it's hidden */
+.start { border: 1px solid var(--line); padding: .875rem 1.125rem; margin-top: 1.25rem; }
+.start-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; }
+.start-head h2 { font: 21px/1.2 var(--font-display); font-weight: 400; }
+.start-head .meta { margin-right: auto; }
+.start-head button { background: none; border: 0; color: var(--rubric); font-size: 14.5px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.start-row { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: .5rem; font-size: 15px; align-items: center; }
+.start-row .done { color: var(--muted); text-decoration: line-through; }
+.start-row .todo { font-weight: 500; }
+.start .steps { margin-top: .75rem; }
+
+/* new player */
+.steps { list-style: none; counter-reset: s; border-top: 1px solid var(--ink); }
+.steps li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .75rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.steps .n { font: 26px/1 var(--font-display); color: var(--muted); }
+.steps li.done .n { color: var(--verdigris); }
+.steps li.cur .n { color: var(--rubric); }
+.steps h3 { font: 23px/1.15 var(--font-display); font-weight: 400; }
+.steps li.done h3 { color: var(--muted); text-decoration: line-through; }
+.steps p { font-size: 15px; color: var(--muted); max-width: 60ch; }
+.opengrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .75rem; margin-top: .75rem; }
+.opengrid .open + .open { margin-top: 0; }
+
+/* states */
+.app[data-state="week"] [data-s]:not([data-s~="week"]),
+.app[data-state="night"] [data-s]:not([data-s~="night"]),
+.app[data-state="new"] [data-s]:not([data-s~="new"]) { display: none !important; }
+
+/* phone */
+.phone .hdr { padding: 10px 16px; gap: 8px 12px; }
+.phone .logo { font-size: 28px; }
+.phone .nav { order: 3; width: 100%; gap: 16px; }
+.phone .nav a { font-size: 19px; }
+.phone .me span:last-child { display: none; }
+.phone .page { padding: 20px 16px 32px; }
+.phone .page-title { font-size: 34px; }
+.phone .page-title .dc { font-size: 44px; }
+.phone .cols { grid-template-columns: 1fr; gap: 2rem; }
+.phone .next { padding: 1rem; }
+.phone .next-grid { grid-template-columns: 1fr; }
+.phone .next-title, .phone .now-title { font-size: 26px; }
+.phone .bigday { width: 3.75rem; }
+.phone .bigday b { font-size: 30px; }
+.phone .rl-date > b { min-width: 0; width: 100%; }
+.phone .feed li { grid-template-columns: 1.25rem minmax(0, 1fr); }
+.phone .feed li .meta { grid-column: 2; }
+@media (max-width: 900px) {
+    .cols { grid-template-columns: 1fr; }
+    .next-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="bar">
+    <strong>Home, player first: mock-up</strong>
+    <div class="seg" role="group" aria-label="State">
+        <button type="button" data-state="week" aria-pressed="true">A regular week</button>
+        <button type="button" data-state="night" aria-pressed="false">Game night</button>
+        <button type="button" data-state="new" aria-pressed="false">New player</button>
+    </div>
+    <div class="seg" role="group" aria-label="Width">
+        <button type="button" data-width="desk" aria-pressed="true">Desktop</button>
+        <button type="button" data-width="phone" aria-pressed="false">Phone</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+        <button type="button" data-theme="light" aria-pressed="true">Parchment</button>
+        <button type="button" data-theme="dark" aria-pressed="false">Candlelight</button>
+    </div>
+</div>
+
+<div class="doc">
+    <h1>Home, player first</h1>
+    <p class="lede">Home answers a player's questions in the order they ask them: when do I play next, am I in, who's coming,
+        who am I playing, and what happened last time. Everything else (what changed, open games) comes after.
+        Use the bar to switch between a regular week, game night and a brand-new player.</p>
+
+    <div class="stage" id="stage">
+    <div class="app" id="app" data-state="week">
+
+        <header class="hdr">
+            <a class="logo" href="#">Waystone</a>
+            <nav class="nav" aria-label="Main">
+                <a class="on" href="#">Home</a><a href="#">Games</a><a href="#">Characters</a><a href="#">Codices</a>
+            </nav>
+            <div class="hdr-right">
+                <span class="inbox" aria-label="Inbox, 3 unread">✉<b data-s="week">3</b><b data-s="night">1</b></span>
+                <span class="me"><span class="av" data-s="week night">R</span><span class="av" data-s="new">J</span><span data-s="week night">Roy</span><span data-s="new">Jana</span></span>
+            </div>
+        </header>
+
+        <main class="page">
+
+            <!-- ============ A REGULAR WEEK ============ -->
+            <h1 class="page-title" data-s="week"><span class="dc">W</span>elcome, Roy</h1>
+            <p class="subtitle" data-s="week">You play in 2 days. One poll is waiting for your reply.</p>
+
+            <section class="start" data-s="week" aria-labelledby="h-start">
+                <div class="start-head">
+                    <h2 id="h-start">Getting started</h2>
+                    <span class="meta">2 of 3 done</span>
+                    <button type="button">Hide for good</button>
+                </div>
+                <div class="start-row">
+                    <span class="todo">○ Link Discord, so Waystone can message you</span>
+                    <span class="done">✓ Find a game</span>
+                    <span class="done">✓ Choose a character</span>
+                    <a class="btn" href="#">Link Discord</a>
+                </div>
+            </section>
+
+            <div class="cols" data-s="week">
+                <div class="main">
+
+                    <section aria-labelledby="h-next">
+                        <h2 class="sh" id="h-next">Your next session</h2>
+                        <article class="next">
+                            <div class="next-head">
+                                <div class="bigday"><span>Dec</span><b>5</b><span>Fri</span></div>
+                                <div>
+                                    <span class="role-chip">You play</span> <span class="tag">as DM: “♛ You run this”, replies so far instead of your reply and character</span>
+                                    <h3 class="next-title"><a href="#">Curse of Strahd</a></h3>
+                                    <p class="next-when">Friday, Dec 5 · 19:00–23:00 CET <span class="soon">· in 2 days</span></p>
+                                    <p class="meta">♛ Michal · Session 15 · Discord <a href="#">#strahd</a></p>
+                                </div>
+                            </div>
+                            <div class="next-grid">
+                                <div>
+                                    <span class="lbl">Your reply</span>
+                                    <span class="ok">✓ You're coming</span>
+                                    <a class="tl" href="#">Change</a>
+                                </div>
+                                <div>
+                                    <span class="lbl">Who's coming · 3 of 4</span>
+                                    <div class="company">
+                                        <span class="p" title="Roy, coming"><span class="av sm">R</span><i class="ok">✓</i></span>
+                                        <span class="p" title="Testy, coming"><span class="av sm">T</span><i class="ok">✓</i></span>
+                                        <span class="p" title="Adam, coming"><span class="av sm">A</span><i class="ok">✓</i></span>
+                                        <span class="p" title="Simon, maybe"><span class="av sm">S</span><i class="maybe">?</i></span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <span class="lbl">You play</span>
+                                    <span class="charline"><a href="#">Kael Varn</a></span>
+                                    <span class="meta">Dhampir ranger, level 6</span>
+                                </div>
+                            </div>
+                            <div class="next-actions">
+                                <a class="btn pri" href="#">Open the game</a>
+                                <a class="btn" href="#">Read last session</a>
+                                <a class="tl" href="#">Add to my calendar app</a>
+                            </div>
+                        </article>
+                    </section>
+
+                    <section aria-labelledby="h-wait">
+                        <h2 class="sh" id="h-wait">Waiting for your reply</h2>
+                        <article class="rl">
+                            <div class="rl-day"><span>Dec</span><b>9</b><span>Tue</span></div>
+                            <div>
+                                <h3><a href="#">The Crows of Brennan Street</a></h3>
+                                <p class="meta">2 dates, proposed by ♛ Testy · 3 of 5 have replied</p>
+                                <div class="rl-date"><b>Tue, Dec 9</b><span class="meta">18:30–22:00</span>
+                                    <span class="replies"><button>Yes</button><button>Maybe</button><button>No</button></span></div>
+                                <div class="rl-date"><b>Thu, Dec 11</b><span class="meta">18:30–22:00</span>
+                                    <span class="replies"><button>Yes</button><button>Maybe</button><button>No</button></span></div>
+                            </div>
+                        </article>
+                    </section>
+
+                    <section aria-labelledby="h-prev">
+                        <h2 class="sh" id="h-prev">Previously</h2>
+                        <div class="prev">
+                            <p class="eyebrow">Curse of Strahd · Session 14 · Fri, Nov 28 · written by Testy</p>
+                            <h3>The Blue Water Inn</h3>
+                            <p class="ex">The company reached Vallaki at dusk, soaked and short one horse. Urwin Martikov let them in through
+                                the back of the Blue Water Inn and, over too much wine, told them about the Feast of St. Andral and the bones
+                                that went missing from the church…</p>
+                            <div class="more">
+                                <a class="tl" href="#">Read the whole entry</a>
+                                <span class="meta">At the table: Roy, Testy, Adam</span>
+                            </div>
+                            <ul class="prev-other" aria-label="Your other games">
+                                <li><span class="g">The Crows of Brennan Street</span><span>Session 3 · “A debt to the Ravenmaster”</span><span class="meta">Nov 25 · <a href="#">Read</a></span></li>
+                            </ul>
+                        </div>
+                    </section>
+
+                    <section aria-labelledby="h-chars">
+                        <h2 class="sh" id="h-chars">Your characters</h2>
+                        <div class="chars">
+                            <article class="char">
+                                <p class="sys">D&amp;D 5e</p>
+                                <h3><a href="#">Kael Varn</a></h3>
+                                <p class="meta">Playing in Curse of Strahd · Alive</p>
+                            </article>
+                            <article class="char">
+                                <p class="sys">Crows</p>
+                                <h3><a href="#">Mirela “Ash” Dvořák</a></h3>
+                                <p class="meta">Playing in The Crows of Brennan Street · Alive</p>
+                                <div class="sheet"><span>Stress <b>4</b>/9</span><span>Harm <b>1</b></span><span>Coin <b>3</b></span><span class="tag">later: with Crows sheets</span></div>
+                            </article>
+                            <article class="char nudge">
+                                <p class="sys">Blades in the Dark</p>
+                                <h3>Choose your character</h3>
+                                <p class="meta">You were accepted into Duskwall Nights.</p>
+                                <a class="tl" href="#">Choose or make one</a>
+                            </article>
+                        </div>
+                    </section>
+                </div>
+
+                <aside class="side">
+                    <section aria-labelledby="h-since">
+                        <div class="feed-head"><h2 class="sh" id="h-since">Unread</h2><a class="tl" href="#">Open the inbox</a></div>
+                        <ul class="feed">
+                            <li><span class="gl ok">✓</span><span><a class="t" href="#">Dec 5 is confirmed</a><br><span class="meta">Curse of Strahd</span></span><span class="meta">Sat</span></li>
+                            <li><span class="gl">✦</span><span><a class="t" href="#">Testy suggested 2 dates</a><br><span class="meta">The Crows of Brennan Street</span></span><span class="meta">Mon</span></li>
+                            <li><span class="gl">+</span><span><a class="t" href="#">You were accepted</a><br><span class="meta">Duskwall Nights</span></span><span class="meta">Tue</span></li>
+                        </ul>
+                    </section>
+
+                    <section aria-labelledby="h-ahead">
+                        <h2 class="sh" id="h-ahead">Coming up</h2>
+                        <div class="ledger">
+                            <div class="lrow"><div><a href="#">Curse of Strahd</a><p class="meta">Fri, Dec 12 · 19:00 · <span class="ok">✓ Yes</span></p></div></div>
+                            <div class="lrow"><div><a href="#">Duskwall Nights</a><p class="meta">Sat, Dec 13 · 16:00 · <span class="meta">No reply yet</span></p></div></div>
+                        </div>
+                        <p class="fine" style="margin-top:.5rem">Times in CET · <a href="#">Add to my calendar app</a></p>
+                    </section>
+
+                    <section aria-labelledby="h-games">
+                        <h2 class="sh" id="h-games">Your games</h2>
+                        <div class="ledger">
+                            <div class="lrow"><div><a href="#">Curse of Strahd</a><p class="meta">Player · weekly, Fridays</p></div><span class="status ongoing">Ongoing</span></div>
+                            <div class="lrow"><div><a href="#">The Crows of Brennan Street</a><p class="meta">Player · every other week</p></div><span class="status ongoing">Ongoing</span></div>
+                            <div class="lrow"><div><a href="#">Duskwall Nights</a><p class="meta">Player · starting soon</p></div><span class="status pitch">Pitch</span></div>
+                        </div>
+                    </section>
+
+                    <section aria-labelledby="h-open">
+                        <h2 class="sh" id="h-open">Open to join</h2>
+                        <article class="open"><p class="sys">Mothership</p><h3><a href="#">Dead Planet</a></h3><p class="meta">♛ Simon · one-shot, Dec 13 · 2 seats left</p></article>
+                        <article class="open"><p class="sys">Crows</p><h3><a href="#">Ash Over Kladno</a></h3><p class="meta">♛ Adam · campaign · 1 seat left</p></article>
+                        <p class="fine" style="margin-top:.75rem"><a href="#">All games</a> · 4 open to join</p>
+                    </section>
+                </aside>
+            </div>
+
+            <!-- ============ GAME NIGHT ============ -->
+            <h1 class="page-title" data-s="night"><span class="dc">G</span>ame night, Roy</h1>
+            <p class="subtitle" data-s="night">Curse of Strahd started 20 minutes ago.</p>
+
+            <div class="cols" data-s="night">
+                <div class="main">
+                    <section class="now" aria-labelledby="h-now">
+                        <p class="now-marker"><span aria-hidden="true">●</span> In session</p>
+                        <h2 class="now-title" id="h-now"><a href="#">Curse of Strahd</a></h2>
+                        <p class="now-row">Began 19:00 CET, ends 23:00 · 3h 40m left</p>
+                        <div class="now-row">
+                            <span>♛ Michal</span>
+                            <span class="company"><span class="av sm">R</span><span class="av sm">T</span><span class="av sm">A</span></span>
+                            <span>You play <b>Kael Varn</b></span>
+                        </div>
+                        <div class="now-btns">
+                            <a href="#">Open the game</a>
+                            <a class="ghost" href="#">Discord #strahd</a>
+                        </div>
+                    </section>
+
+                    <section aria-labelledby="h-prev2">
+                        <h2 class="sh" id="h-prev2">Catch up before you play</h2>
+                        <div class="prev">
+                            <p class="eyebrow">Session 14 · Fri, Nov 28 · written by Testy</p>
+                            <h3>The Blue Water Inn</h3>
+                            <p class="ex">The company reached Vallaki at dusk, soaked and short one horse. Urwin Martikov let them in through
+                                the back of the Blue Water Inn and, over too much wine, told them about the Feast of St. Andral and the bones
+                                that went missing from the church. Ismark wants to leave for Krezk at first light; Kael promised the
+                                Baron's guards he'd attend the festival…</p>
+                            <div class="more"><a class="tl" href="#">Read the whole entry</a><a class="tl" href="#">Session 13</a></div>
+                        </div>
+                    </section>
+
+                    <section aria-labelledby="h-kael">
+                        <h2 class="sh" id="h-kael">Kael Varn</h2>
+                        <article class="char">
+                            <p class="sys">D&amp;D 5e · Dhampir ranger, level 6</p>
+                            <p class="meta">Linked pages: <a href="#">Kael Varn</a> · <a href="#">House Varn</a> · <a href="#">Rahadin</a></p>
+                            <div class="sheet"><span>HP <b>38</b>/52</span><span>AC <b>15</b></span><span>Hunter's Mark</span><span class="tag">later: sheet summary, D&amp;D or Crows</span></div>
+                        </article>
+                    </section>
+                </div>
+
+                <aside class="side">
+                    <section aria-labelledby="h-later">
+                        <h2 class="sh" id="h-later">Coming up</h2>
+                        <div class="ledger">
+                            <div class="lrow"><div><a href="#">The Crows of Brennan Street</a><p class="meta">Tue, Dec 9 · <span class="you">Your reply?</span></p></div></div>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+
+            <!-- ============ NEW PLAYER ============ -->
+            <h1 class="page-title" data-s="new"><span class="dc">W</span>elcome, Jana</h1>
+            <p class="subtitle" data-s="new">Waystone is where the Waystone Discord organises its games. Three steps and you're at a table.</p>
+
+            <div class="cols" data-s="new">
+                <div class="main">
+                    <section class="start" style="margin-top:0" aria-labelledby="h-start2">
+                    <div class="start-head">
+                        <h2 id="h-start2">Getting started</h2>
+                        <span class="meta">1 of 3 done</span>
+                        <button type="button">Hide for good</button>
+                    </div>
+                    <ol class="steps">
+                        <li class="done"><span class="n">✓</span><div><h3>Link Discord</h3><p>Done. Waystone will message you on Discord when a game needs you.</p></div></li>
+                        <li class="cur"><span class="n">2</span><div>
+                            <h3>Find a game</h3>
+                            <p>Sign up for one that suits you. The game master accepts players, and you'll hear back on Discord.</p>
+                            <div class="opengrid">
+                                <article class="open"><p class="sys">Mothership</p><h3><a href="#">Dead Planet</a></h3><p class="meta">♛ Simon · one-shot, Sat Dec 13 · 2 seats</p><a class="tl" href="#">Sign up</a></article>
+                                <article class="open"><p class="sys">Crows</p><h3><a href="#">Ash Over Kladno</a></h3><p class="meta">♛ Adam · campaign, Wednesdays · 1 seat</p><a class="tl" href="#">Sign up</a></article>
+                                <article class="open"><p class="sys">D&amp;D 5e</p><h3><a href="#">The Sunless Citadel</a></h3><p class="meta">♛ Testy · short campaign · 3 seats</p><a class="tl" href="#">Sign up</a></article>
+                            </div>
+                        </div></li>
+                        <li><span class="n">3</span><div><h3>Choose a character</h3><p>Once you're in, pick or create a character for the game. You can bring them to other games in the same system later.</p></div></li>
+                    </ol>
+                    </section>
+                </div>
+                <aside class="side">
+                    <section aria-labelledby="h-what">
+                        <h2 class="sh" id="h-what">What's here</h2>
+                        <div class="ledger">
+                            <div class="lrow"><div><b style="font-weight:500">Games</b><p class="meta">Sign up, answer “when can you play?” polls, see who's coming.</p></div></div>
+                            <div class="lrow"><div><b style="font-weight:500">Characters</b><p class="meta">Your roster, and which game each one is in.</p></div></div>
+                            <div class="lrow"><div><b style="font-weight:500">Codices</b><p class="meta">The worlds' wikis and the session journals.</p></div></div>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+        </main>
+    </div>
+    </div>
+
+    <h2 class="sec">Decisions</h2>
+    <p class="lede" style="margin-top:12px">The rules behind this mock-up (who sees what, where the data comes from) are in
+        <code>docs/design/player-home.md</code>. Blue labels are review notes and never ship.</p>
+</div>
+
+<script>
+document.querySelectorAll('.bar .seg').forEach(seg => seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    if (b.dataset.state) document.getElementById('app').dataset.state = b.dataset.state;
+    if (b.dataset.width) document.getElementById('stage').classList.toggle('phone', b.dataset.width === 'phone');
+    if (b.dataset.theme) document.documentElement.dataset.theme = b.dataset.theme;
+}));
+</script>
+</body>
+</html>
