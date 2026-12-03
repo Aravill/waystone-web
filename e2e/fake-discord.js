@@ -15,6 +15,10 @@ const CHANNEL_HIDDEN = '700000000000000002';
 const messages = [];
 const events = [];
 const linkedUsers = new Set();
+// Discord logins: POST /_oauth_user {id, username?, global_name?, nick?, member?} sets who the next
+// authorize round trip signs in as (the code is the id); member: false keeps them out of the guild.
+const profiles = new Map();
+let nextOAuthUser = '';
 
 function send(res, status, body) {
   const data = body === undefined ? '' : JSON.stringify(body);
@@ -70,6 +74,20 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
   }
+  if (path === '/_oauth_user' && req.method === 'POST') {
+    const p = JSON.parse(body || '{}');
+    profiles.set(p.id, p);
+    nextOAuthUser = p.id;
+    return send(res, 200, { ok: true });
+  }
+  if (path === '/oauth2/authorize' && req.method === 'GET') {
+    if (!nextOAuthUser) return send(res, 400, { error: 'no _oauth_user set' });
+    const back = new URL(url.searchParams.get('redirect_uri'));
+    back.searchParams.set('code', nextOAuthUser);
+    back.searchParams.set('state', url.searchParams.get('state') || '');
+    res.writeHead(302, { Location: back.href });
+    return res.end();
+  }
   if (path === '/oauth2/token' && req.method === 'POST') {
     const code = new URLSearchParams(body).get('code') || '';
     return send(res, 200, { access_token: 'tok-' + code, token_type: 'Bearer' });
@@ -78,8 +96,9 @@ const server = http.createServer(async (req, res) => {
     if (auth.startsWith('Bot ')) return send(res, 200, { id: BOT_ID, username: 'waystone-bot' });
     if (auth.startsWith('Bearer tok-')) {
       const id = auth.slice('Bearer tok-'.length);
-      linkedUsers.add(id);
-      return send(res, 200, { id, username: 'player' + id.slice(-4), global_name: null });
+      const p = profiles.get(id);
+      if (!p || p.member !== false) linkedUsers.add(id);
+      return send(res, 200, { id, username: (p && p.username) || 'player' + id.slice(-4), global_name: (p && p.global_name) || null });
     }
     return send(res, 401, { code: 0, message: '401: Unauthorized' });
   }
@@ -90,7 +109,7 @@ const server = http.createServer(async (req, res) => {
     });
   }
   if ((m = path.match(/^\/guilds\/(\d+)\/members\/(\d+)$/)) && req.method === 'GET') {
-    if (m[2] === BOT_ID || linkedUsers.has(m[2])) return send(res, 200, { user: { id: m[2] }, roles: [] });
+    if (m[2] === BOT_ID || (linkedUsers.has(m[2]) && (profiles.get(m[2]) || {}).member !== false)) return send(res, 200, { user: { id: m[2] }, nick: (profiles.get(m[2]) || {}).nick ?? null, roles: [] });
     return send(res, 404, { code: 10007, message: 'Unknown Member' });
   }
   if ((m = path.match(/^\/guilds\/(\d+)\/channels$/)) && req.method === 'GET') {
