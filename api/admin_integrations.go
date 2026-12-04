@@ -17,8 +17,8 @@ func HandleAdminIntegrationsPage(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, "./static/admin-integrations.html")
 }
 
-// HandleAdminIntegrations serves GET /api/admin/integrations: each user's calendar link and
-// Discord link (null when they have none). Blocked users are left out: neither reaches them.
+// HandleAdminIntegrations serves GET /api/admin/integrations: each user's calendar link,
+// Discord link (null when they have none) and number of push devices. Blocked users are left out: neither reaches them.
 func HandleAdminIntegrations(w http.ResponseWriter, r *http.Request) {
 	if caller, err := getAdminCaller(r); err != nil || caller == nil {
 		adminForbidden(w)
@@ -47,6 +47,11 @@ func HandleAdminIntegrations(w http.ResponseWriter, r *http.Request) {
 		adminError(w, http.StatusInternalServerError, "failed to fetch Discord links")
 		return
 	}
+	pushes, err := db.CountPushSubscriptions()
+	if err != nil {
+		adminError(w, http.StatusInternalServerError, "failed to fetch push devices")
+		return
+	}
 	list := []map[string]interface{}{}
 	for _, u := range users {
 		if u.Deleted || u.Blocked {
@@ -54,7 +59,7 @@ func HandleAdminIntegrations(w http.ResponseWriter, r *http.Request) {
 		}
 		row := map[string]interface{}{
 			"id": u.ID, "username": u.Username, "display_name": u.DisplayName(),
-			"calendar": nil, "discord": nil,
+			"calendar": nil, "discord": nil, "push": pushes[u.ID],
 		}
 		if c, ok := calendars[u.ID]; ok {
 			row["calendar"] = map[string]string{"created_at": c.CreatedAt, "last_read_at": c.LastReadAt}
