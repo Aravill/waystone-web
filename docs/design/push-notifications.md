@@ -15,7 +15,7 @@ Waystone can be added to a phone's home screen and sends push notifications: the
 ## Keys
 
 - The server's VAPID key pair (it proves to the push services that pushes come from Waystone) is generated on first start and kept in `app_settings` (`push_vapid_public`, `push_vapid_private`). No env var. Backups carry it; a lost key breaks every subscription, and people simply turn push on again.
-- The VAPID contact (`sub`) is `PUBLIC_URL` when it is an `https://` URL, else `mailto:push@waystone.invalid` (dev only). No user's address is ever used.
+- The VAPID contact (`sub`) is `PUBLIC_URL` when it is an `https://` URL, else the address `push@waystone.invalid` (dev only; webpush-go adds the `mailto:`). No user's address is ever used.
 - Library: `github.com/SherClockHolmes/webpush-go` (with its `golang-jwt` dependency) does the encryption and the VAPID header.
 
 ## Data model
@@ -32,7 +32,7 @@ Waystone can be added to a phone's home screen and sends push notifications: the
 | `created_at`, `last_ok_at` | `last_ok_at` is the last accepted push, `''` before the first |
 
 - At most 20 devices per user; a 21st replaces the oldest.
-- `users.push_sessions`, `push_signups`, `push_characters` (ALTER-if-missing, default 1): the push toggles, one set per person for all their devices. Keep `SaveUser` and the `SELECT`/`Scan` sites in sync, and the seed.
+- `users.push_sessions`, `push_signups`, `push_characters` (ALTER-if-missing, default 1): the push toggles, one set per person for all their devices. They stay out of `models.User`, `SaveUser` and its `Scan` sites (only the push store methods read and write them), so every INSERT of a new user leaves them at the default 1, like the Discord `dm_*` toggles in `discord_links`.
 - `push_outbox (id, subscription_id, payload, attempts, next_attempt_at, created_at)`: one row per device per push.
 - Foreign keys are off, so cascades are by hand: removing a subscription deletes its outbox rows; blocking a user and `AnonymizeUser` delete the user's subscriptions and their rows.
 
@@ -83,7 +83,7 @@ All under `AuthMiddleware`, JSON:
 
 - `GET /api/push/key` → `{public_key}` (the VAPID public key, base64url).
 - `POST /api/push/subscriptions` `{endpoint, keys: {p256dh, auth}}` → 201 `{device}` (200 when the endpoint was already this user's); 400 `bad_endpoint` / `bad_keys`. Binds the device to the login.
-- `POST /api/push/status` `{endpoint}` → `{subscribed}`; when it is the caller's, it is (re)bound to the login, so a login that started after subscribing still stops it on logout.
+- `POST /api/push/status` `{endpoint}` → `{subscribed, id}` (`id` only when subscribed, so the page can mark This device and turn it off); when it is the caller's, it is (re)bound to the login, so a login that started after subscribing still stops it on logout.
 - `GET /api/push` → `{devices: [{id, label, created_at, last_ok_at}], toggles: {sessions, signups, characters}}`.
 - `DELETE /api/push/subscriptions/{id}` → 204 (own devices only, else 404).
 - `PUT /api/push/toggles` `{sessions, signups, characters}` → 200.
