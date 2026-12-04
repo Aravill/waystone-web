@@ -458,8 +458,11 @@
 
         // Asks permission, subscribes this browser and registers it; returns the device.
         async turnOn() {
-            const { public_key } = await pushJSON('GET', '/api/push/key');
+            // Ask first, straight from the tap: Safari refuses the prompt after an awaited request.
+            const keyRequest = pushJSON('GET', '/api/push/key');
+            keyRequest.catch(() => {});
             if ((await Notification.requestPermission()) !== 'granted') throw new Error(DENIED_HINT);
+            const { public_key } = await keyRequest;
             const reg = await pushRegistration;
             if (!reg) throw new Error('This browser could not start the notification service.');
             await navigator.serviceWorker.ready;
