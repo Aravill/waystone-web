@@ -28,22 +28,46 @@ func discordWhen(d map[string]string) string {
 	return mdEscape(strings.TrimSpace(d["date"] + " " + d["time"]))
 }
 
+// plainWhen renders a session start as "Fri, Dec 11, 19:00 CET" in the session's own time zone
+// (no zone name when the session has none); without a parseable start it falls back to the text.
+func plainWhen(d map[string]string) string {
+	s := models.CampaignSession{Date: d["date"], Time: d["time"], Timezone: d["timezone"]}
+	if start, ok := sessionStart(s); ok {
+		if s.Timezone == "" {
+			return start.Format("Mon, Jan 2, 15:04")
+		}
+		return start.Format("Mon, Jan 2, 15:04 MST")
+	}
+	return strings.TrimSpace(d["date"] + " " + d["time"])
+}
+
+// textStyle is how notificationText escapes user text and writes a session's start.
+type textStyle struct {
+	esc  func(string) string
+	when func(map[string]string) string
+}
+
+var (
+	discordStyle = textStyle{esc: mdEscape, when: discordWhen}
+	plainStyle   = textStyle{esc: func(s string) string { return s }, when: plainWhen}
+)
+
 // fmtDay is "Fri, Dec 11" from YYYY-MM-DD, like fmtDay in static/notifications.js.
-func fmtDay(ymd string) string {
+func fmtDay(ymd string, esc func(string) string) string {
 	t, err := time.Parse("2006-01-02", ymd)
 	if err != nil {
-		return mdEscape(ymd)
+		return esc(ymd)
 	}
 	return t.Format("Mon, Jan 2")
 }
 
-func dayList(dates string) string {
+func dayList(dates string, esc func(string) string) string {
 	if dates == "" {
 		return ""
 	}
 	parts := strings.Split(dates, ",")
 	for i, p := range parts {
-		parts[i] = fmtDay(p)
+		parts[i] = fmtDay(p, esc)
 	}
 	return strings.Join(parts, " · ")
 }
@@ -56,9 +80,11 @@ var mdReplacer = strings.NewReplacer(
 // mdEscape stops user text from turning into Discord markdown.
 func mdEscape(s string) string { return mdReplacer.Replace(s) }
 
-// discordText is the plain-text form of a notification for Discord. It mirrors message() in
+// notificationText is the one-sentence text of a notification, in the Discord style (Markdown
+// escaped, Discord timestamps) or the plain style (push). It mirrors message() in
 // static/notifications.js case by case: keep the two in step.
-func discordText(n models.Notification, actor string) string {
+func notificationText(n models.Notification, actor string, st textStyle) string {
+	mdEscape := st.esc
 	d := n.Data
 	if d == nil {
 		d = map[string]string{}
@@ -67,10 +93,10 @@ func discordText(n models.Notification, actor string) string {
 	if err != nil || count == 0 {
 		count = 1
 	}
-	days := dayList(d["dates"])
+	days := dayList(d["dates"], mdEscape)
 	actor = mdEscape(actor)
 	title := `"` + mdEscape(d["campaign_title"]) + `"`
-	when := discordWhen(d)
+	when := st.when(d)
 	switch string(n.Type) {
 	case "campaign_status":
 		return title + " moved from " + mdEscape(d["from_status"]) + " to " + mdEscape(d["to_status"])
@@ -105,7 +131,7 @@ func discordText(n models.Notification, actor string) string {
 		return actor + " cancelled the session for " + title + " on " + when
 	case "poll_reminder":
 		if count > 1 {
-			return "The poll for " + title + " still needs your reply. First date: " + fmtDay(d["date"])
+			return "The poll for " + title + " still needs your reply. First date: " + fmtDay(d["date"], mdEscape)
 		}
 		return "The session suggested for " + title + " on " + when + " still needs your reply"
 	case "poll_complete":

@@ -5,8 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Integrations - Waystone</title>
     <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+    <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=8"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=87">
+    <link rel="stylesheet" href="/static/styles.css?v=88">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
     <link rel="stylesheet" href="/static/admin.css?v=2">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
@@ -49,7 +52,7 @@
             :class="messageType === 'error' ? 'message error' : 'message success'"
             style="display: none;"></div>
 
-        <p class="form-hint" style="margin-bottom: 1rem;">Who uses their private calendar link and who linked Discord. Blocked users aren't listed: neither reaches them.</p>
+        <p class="form-hint" style="margin-bottom: 1rem;">Who uses their private calendar link and who linked Discord or turned on push. Blocked users aren't listed: neither reaches them.</p>
         <p class="form-hint" style="margin-bottom: 1rem;" x-show="loaded && !discordEnabled" x-cloak>Discord is off on this server, so no DMs are sent.</p>
 
         <section class="card" style="overflow-x: auto;">
@@ -59,6 +62,7 @@
                         <th>User</th>
                         <th>Calendar link <span x-show="loaded" x-text="'(' + calendarCount + ' of ' + users.length + ' in use)'"></span></th>
                         <th>Discord <span x-show="loaded" x-text="'(' + discordCount + ' of ' + users.length + ' linked)'"></span></th>
+                        <th>Push <span x-show="loaded" x-text="'(' + pushCount + ' of ' + users.length + ' with a device)'"></span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -76,18 +80,21 @@
                                 <span class="admin-tag" :class="'admin-tag--' + discordState(u).tone" x-text="discordState(u).label"></span>
                                 <div class="admin-tag admin-tag--muted" x-show="discordState(u).note" x-text="discordState(u).note"></div>
                             </td>
+                            <td>
+                                <span class="admin-tag" :class="u.push > 0 ? 'admin-tag--ok' : 'admin-tag--muted'" x-text="u.push > 0 ? '● ' + u.push + (u.push === 1 ? ' device' : ' devices') : '—'"></span>
+                            </td>
                         </tr>
                     </template>
                     <tr x-show="loaded && users.length === 0">
-                        <td colspan="3" class="admin-empty">no users found</td>
+                        <td colspan="4" class="admin-empty">no users found</td>
                     </tr>
                 </tbody>
             </table>
         </section>
     </main>
 
-    <script src="/static/notifications.js?v=20"></script>
+    <script src="/static/notifications.js?v=21"></script>
     <script src="/static/admin-tabs.js?v=1"></script>
-    <script src="/admin-integrations.js?v=1"></script>
+    <script src="/admin-integrations.js?v=2"></script>
 </body>
 </html>

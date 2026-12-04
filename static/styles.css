@@ -5110,3 +5110,32 @@ select option {
 .game-repeat .text-link {
     min-height: 2.25rem;
 }
+
+/* Push notifications block on Profile */
+.push-devices {
+    list-style: none;
+    margin: 0.75rem 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+}
+
+.push-device {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.push-device .form-hint {
+    margin: 0;
+}
+
+.push-device-mark {
+    margin-left: 0.5rem;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--rubric);
+}

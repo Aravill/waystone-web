@@ -5,8 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Waystone - Profile</title>
     <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+    <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=8"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=87">
+    <link rel="stylesheet" href="/static/styles.css?v=88">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
     <style>
@@ -195,6 +198,41 @@
                             </div>
                         </template>
                     </div>
+                    <div class="profile-subblock" id="push">
+                        <h3 class="profile-subheader">Push notifications</h3>
+                        <p class="form-hint">Get your Waystone notifications on this device, even when Waystone isn't open.</p>
+                        <template x-if="push.state === 'off'">
+                            <div class="profile-actions">
+                                <button type="button" class="campaign-link-button" :disabled="pushBusy" @click="turnOnPush()">Turn on for this device</button>
+                            </div>
+                        </template>
+                        <template x-if="push.state === 'on'">
+                            <div class="profile-actions">
+                                <span class="form-hint" style="align-self: center; margin: 0;">This device is on</span>
+                                <button type="button" class="text-link" :disabled="pushBusy" @click="turnOffPush()">Turn off</button>
+                            </div>
+                        </template>
+                        <p class="form-hint" id="pushHint" x-show="pushHint" x-text="pushHint"></p>
+                        <ul class="push-devices" x-show="pushDevices.length > 0">
+                            <template x-for="d in pushDevices" :key="d.id">
+                                <li class="push-device">
+                                    <div>
+                                        <strong x-text="d.label"></strong>
+                                        <span class="push-device-mark" x-show="d.id === push.id">This device</span>
+                                        <div class="form-hint" x-text="pushDeviceMeta(d)"></div>
+                                    </div>
+                                    <button type="button" class="text-link" @click="removePushDevice(d)">Remove</button>
+                                </li>
+                            </template>
+                        </ul>
+                        <p class="form-hint">Notify me about:</p>
+                        <label class="check-label"><input type="checkbox" id="pushSessions" x-model="pushToggles.sessions" @change="savePushToggles()"> Sessions &amp; polls</label>
+                        <label class="check-label"><input type="checkbox" id="pushSignups" x-model="pushToggles.signups" @change="savePushToggles()"> Sign-ups &amp; players</label>
+                        <label class="check-label"><input type="checkbox" id="pushCharacters" x-model="pushToggles.characters" @change="savePushToggles()"> Characters</label>
+                        <div class="profile-actions">
+                            <button type="button" class="campaign-link-button" :disabled="pushDevices.length === 0" @click="testPush()">Send test notification</button>
+                        </div>
+                    </div>
                     <div class="profile-subblock" id="discord" x-show="discordEnabled" x-cloak>
                         <h3 class="profile-subheader">Discord</h3>
                         <template x-if="discord && !discord.linked">
@@ -310,10 +348,10 @@
         </div>
     </div>
 
-    <script src="/static/notifications.js?v=20"></script>
+    <script src="/static/notifications.js?v=21"></script>
     <script src="/campaigns.js?v=69"></script>
     <script src="/static/characters.js?v=5"></script>
     <script src="/change-password.js?v=6"></script>
-    <script src="profile.js?v=17"></script>
+    <script src="profile.js?v=18"></script>
 </body>
 </html>

@@ -72,6 +72,9 @@ func (s *SQLiteStore) initSchema() error {
 		avatar_version INTEGER NOT NULL DEFAULT 0,
 		session_version INTEGER NOT NULL DEFAULT 0,
 		home_steps_hidden INTEGER NOT NULL DEFAULT 0,
+		push_sessions INTEGER NOT NULL DEFAULT 1,
+		push_signups INTEGER NOT NULL DEFAULT 1,
+		push_characters INTEGER NOT NULL DEFAULT 1,
 		created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 		updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 	);
@@ -507,6 +510,27 @@ func (s *SQLiteStore) initSchema() error {
 		created_at TEXT NOT NULL
 	);
 	CREATE INDEX IF NOT EXISTS idx_discord_outbox_due ON discord_outbox(status, next_attempt_at);
+	CREATE TABLE IF NOT EXISTS push_subscriptions (
+		id TEXT PRIMARY KEY,
+		user_id TEXT NOT NULL,
+		endpoint TEXT NOT NULL UNIQUE,
+		p256dh TEXT NOT NULL,
+		auth TEXT NOT NULL,
+		label TEXT NOT NULL DEFAULT '',
+		created_at TEXT NOT NULL,
+		last_ok_at TEXT NOT NULL DEFAULT ''
+	);
+	CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id);
+	CREATE TABLE IF NOT EXISTS push_outbox (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		subscription_id TEXT NOT NULL,
+		payload TEXT NOT NULL,
+		attempts INTEGER NOT NULL DEFAULT 0,
+		next_attempt_at TEXT NOT NULL,
+		created_at TEXT NOT NULL
+	);
+	CREATE INDEX IF NOT EXISTS idx_push_outbox_due ON push_outbox(next_attempt_at);
+	CREATE INDEX IF NOT EXISTS idx_push_outbox_sub ON push_outbox(subscription_id);
 	CREATE INDEX IF NOT EXISTS idx_timeline_events_page ON timeline_events(page_id, year, month, day);
 	CREATE INDEX IF NOT EXISTS idx_timeline_events_linked ON timeline_events(linked_page_id);
 	CREATE INDEX IF NOT EXISTS idx_pages_codex ON pages(codex_id);
@@ -707,6 +731,9 @@ func (s *SQLiteStore) initSchema() error {
 		{"needs_profile_setup", "INTEGER NOT NULL DEFAULT 0"},
 		{"session_version", "INTEGER NOT NULL DEFAULT 0"},
 		{"home_steps_hidden", "INTEGER NOT NULL DEFAULT 0"},
+		{"push_sessions", "INTEGER NOT NULL DEFAULT 1"},
+		{"push_signups", "INTEGER NOT NULL DEFAULT 1"},
+		{"push_characters", "INTEGER NOT NULL DEFAULT 1"},
 	} {
 		if !userCols[col.name] {
 			if _, err := s.db.Exec(`ALTER TABLE users ADD COLUMN ` + col.name + ` ` + col.def); err != nil {
@@ -1325,12 +1352,15 @@ func (s *SQLiteStore) AnonymizeUser(id string) error {
 		return ErrUserNotFound
 	}
 
-	for _, table := range []string{"campaign_signups", "campaign_follows", "calendar_tokens", "password_invites", "notifications", "user_rights", "codex_access", "codex_notes", "discord_links"} {
+	for _, table := range []string{"campaign_signups", "campaign_follows", "calendar_tokens", "password_invites", "notifications", "user_rights", "codex_access", "codex_notes", "discord_links", "push_subscriptions"} {
 		if _, err := tx.Exec(`DELETE FROM `+table+` WHERE user_id = ?`, id); err != nil {
 			return err
 		}
 	}
 	if _, err := tx.Exec(`DELETE FROM discord_outbox WHERE kind = 'dm' AND target = ?`, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM push_outbox WHERE subscription_id NOT IN (SELECT id FROM push_subscriptions)`); err != nil {
 		return err
 	}
 	// Characters stay (owner shows as "Deleted user"); the user leaves every game, so end the assignments.
@@ -1366,6 +1396,12 @@ func (s *SQLiteStore) SetUserBlocked(id string, blocked bool) error {
 	// A pending invite dies with the block and stays dead after unblocking.
 	if blocked {
 		if _, err := tx.Exec(`DELETE FROM password_invites WHERE user_id = ?`, id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`DELETE FROM push_outbox WHERE subscription_id IN (SELECT id FROM push_subscriptions WHERE user_id = ?)`, id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`DELETE FROM push_subscriptions WHERE user_id = ?`, id); err != nil {
 			return err
 		}
 	}

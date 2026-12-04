@@ -48,6 +48,10 @@ window.adminIntegrationsPage = function () {
             return this.users.filter(u => u.discord).length;
         },
 
+        get pushCount() {
+            return this.users.filter(u => u.push > 0).length;
+        },
+
         calendarState(u) {
             if (!u.calendar) return { label: '—', tone: 'muted', note: '' };
             const read = u.calendar.last_read_at;
