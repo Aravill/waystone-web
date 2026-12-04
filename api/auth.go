@@ -255,6 +255,17 @@ func HandleLogout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Logging out stops push on the device this login subscribed.
+	if id := middleware.GetSessionValue(r, "push_sub"); id != "" {
+		if sess, err := middleware.GetSession(r); err == nil {
+			if uid, _ := sess["user_id"].(string); uid != "" {
+				if _, err := db.DeletePushSubscription(id, uid); err != nil {
+					log.Printf("logout: remove push device: %v", err)
+				}
+			}
+		}
+	}
+
 	if err := middleware.ClearSession(w, r); err != nil {
 		log.Printf("failed to clear session: %v", err)
 		http.Error(w, "failed to logout", http.StatusInternalServerError)

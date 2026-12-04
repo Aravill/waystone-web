@@ -65,6 +65,8 @@ func RegisterRoutes() {
 	http.Handle("/api/campaigns/", middleware.AuthMiddleware(http.HandlerFunc(HandleCampaignRoutes)))
 	http.Handle("/api/codices", middleware.AuthMiddleware(codexGate(http.HandlerFunc(HandleCodexRoutes))))
 	http.Handle("/api/codices/", middleware.AuthMiddleware(codexGate(http.HandlerFunc(HandleCodexRoutes))))
+	http.Handle("/api/push", middleware.AuthMiddleware(http.HandlerFunc(HandlePushRoutes)))
+	http.Handle("/api/push/", middleware.AuthMiddleware(http.HandlerFunc(HandlePushRoutes)))
 	http.Handle("/api/characters", middleware.AuthMiddleware(http.HandlerFunc(HandleCharacters)))
 	http.Handle("/api/characters/", middleware.AuthMiddleware(http.HandlerFunc(HandleCharacterRoutes)))
 	http.Handle("/api/version", middleware.AuthMiddleware(http.HandlerFunc(HandleVersion)))

@@ -91,6 +91,11 @@ type pushPayload struct {
 	Tag   string `json:"tag"`
 }
 
+func pushPayloadJSON(p pushPayload) string {
+	b, _ := json.Marshal(p)
+	return string(b)
+}
+
 // queuePush mirrors a just-written batch of inbox notifications into the push outbox, one push per
 // device of each recipient whose toggle for the type's group is on. The text is rendered once.
 func queuePush(actorID string, typ models.NotificationType, batch []models.Notification) {
@@ -132,9 +137,9 @@ func queuePush(actorID string, typ models.NotificationType, batch []models.Notif
 		if !on {
 			continue
 		}
-		payload, _ := json.Marshal(pushPayload{Title: title, Body: body, URL: notificationURL(n), Tag: n.ID})
+		payload := pushPayloadJSON(pushPayload{Title: title, Body: body, URL: notificationURL(n), Tag: n.ID})
 		for _, sid := range t.SubscriptionIDs {
-			rows = append(rows, models.PushOutboxRow{SubscriptionID: sid, Payload: string(payload), NextAttemptAt: now, CreatedAt: now})
+			rows = append(rows, models.PushOutboxRow{SubscriptionID: sid, Payload: payload, NextAttemptAt: now, CreatedAt: now})
 		}
 	}
 	if len(rows) == 0 {
