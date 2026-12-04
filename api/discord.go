@@ -102,6 +102,16 @@ func discordGroup(typ models.NotificationType) string {
 	return ""
 }
 
+// actorName is the display name of the user behind a notification, "Someone" without one.
+func actorName(actorID string) string {
+	if actorID != "" {
+		if u, err := db.GetUserByID(actorID); err == nil && u != nil {
+			return u.DisplayName()
+		}
+	}
+	return "Someone"
+}
+
 // queueDiscordDMs mirrors a just-written batch of inbox notifications into the outbox, one DM per
 // recipient who linked Discord and has the type's group on. The text is rendered once; the link is
 // each recipient's own, so opening it marks their notification read.
@@ -122,13 +132,7 @@ func queueDiscordDMs(actorID string, typ models.NotificationType, batch []models
 	if len(links) == 0 {
 		return
 	}
-	actor := "Someone"
-	if actorID != "" {
-		if u, err := db.GetUserByID(actorID); err == nil && u != nil {
-			actor = u.DisplayName()
-		}
-	}
-	text := discordText(batch[0], actor)
+	text := notificationText(batch[0], actorName(actorID), discordStyle)
 	_, label := notificationTarget(batch[0])
 	now := time.Now().UTC().Format(time.RFC3339)
 	var rows []models.DiscordOutboxRow
