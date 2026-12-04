@@ -1,11 +1,15 @@
 package api
 
 import (
+	"encoding/json"
 	"fmt"
+	"log"
 	"net/url"
 	"os"
 	"strings"
+	"time"
 	"waystone-web/db"
+	"waystone-web/models"
 
 	"github.com/SherClockHolmes/webpush-go"
 )
@@ -77,4 +81,68 @@ func wakePush() {
 	case pushWake <- struct{}{}:
 	default:
 	}
+}
+
+// pushPayload is what the service worker shows; url is the recipient's own link.
+type pushPayload struct {
+	Title string `json:"title"`
+	Body  string `json:"body"`
+	URL   string `json:"url"`
+	Tag   string `json:"tag"`
+}
+
+// queuePush mirrors a just-written batch of inbox notifications into the push outbox, one push per
+// device of each recipient whose toggle for the type's group is on. The text is rendered once.
+func queuePush(actorID string, typ models.NotificationType, batch []models.Notification) {
+	group := discordGroup(typ)
+	if group == "" || len(batch) == 0 {
+		return
+	}
+	ids := make([]string, 0, len(batch))
+	for _, n := range batch {
+		ids = append(ids, n.UserID)
+	}
+	targets, err := db.GetPushTargets(ids)
+	if err != nil {
+		log.Printf("push %s: %v", typ, err)
+		return
+	}
+	if len(targets) == 0 {
+		return
+	}
+	body := notificationText(batch[0], actorName(actorID), plainStyle)
+	if r := []rune(body); len(r) > 1000 {
+		body = string(r[:1000])
+	}
+	title := batch[0].Data["campaign_title"]
+	if title == "" {
+		title = "Waystone"
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	var rows []models.PushOutboxRow
+	for _, n := range batch {
+		t, ok := targets[n.UserID]
+		if !ok {
+			continue
+		}
+		on := group == "always" ||
+			(group == "sessions" && t.Toggles.Sessions) ||
+			(group == "signups" && t.Toggles.Signups) ||
+			(group == "characters" && t.Toggles.Characters)
+		if !on {
+			continue
+		}
+		payload, _ := json.Marshal(pushPayload{Title: title, Body: body, URL: notificationURL(n), Tag: n.ID})
+		for _, sid := range t.SubscriptionIDs {
+			rows = append(rows, models.PushOutboxRow{SubscriptionID: sid, Payload: string(payload), NextAttemptAt: now, CreatedAt: now})
+		}
+	}
+	if len(rows) == 0 {
+		return
+	}
+	if err := db.EnqueuePush(rows); err != nil {
+		log.Printf("push %s: %v", typ, err)
+		return
+	}
+	wakePush()
 }

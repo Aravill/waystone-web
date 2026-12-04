@@ -26,7 +26,8 @@ func campaignFollowerIDs(c *models.Campaign) []string {
 // Errors are logged, never returned: notifications must not fail the main action.
 // campaign may be nil for notifications that belong to no game.
 // It returns how many notifications were written (0 when there was nobody to tell, -1 when the
-// write failed). After the inbox rows it queues Discord DMs for recipients who linked Discord.
+// write failed). After the inbox rows it queues Discord DMs for recipients who linked Discord and pushes for
+// recipients with a subscribed device.
 func notify(actorID string, recipients []string, typ models.NotificationType, campaign *models.Campaign, sessionID string, data map[string]string) int {
 	now := time.Now().UTC().Format(time.RFC3339)
 	seen := map[string]bool{}
@@ -63,6 +64,7 @@ func notify(actorID string, recipients []string, typ models.NotificationType, ca
 		return -1
 	}
 	queueDiscordDMs(actorID, typ, batch)
+	queuePush(actorID, typ, batch)
 	return len(batch)
 }
 
