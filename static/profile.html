@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=8"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=88">
+    <link rel="stylesheet" href="/static/styles.css?v=89">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
     <style>
@@ -42,6 +42,10 @@
     </div>
 
     <div class="container">
+        <nav class="page-tabs" aria-label="Profile sections" x-show="isSelf" x-cloak>
+            <a href="/profile" aria-current="page">Profile</a>
+            <a href="/profile/notifications">Notifications</a>
+        </nav>
         <h1 class="page-title"><span class="drop-cap">P</span>rofile</h1>
         <div class="profile-page">
             <div class="profile-setup-banner" x-show="isSelf && needsProfileSetup" x-cloak>
@@ -172,15 +176,14 @@
                 </div>
             </div>
 
-            <div class="profile-section" id="integrations" x-show="isSelf">
+            <div class="profile-section" id="calendar-sync" x-show="isSelf">
                 <h2 class="section-header">
-                    <button type="button" class="profile-toggle" @click="integrationsOpen = !integrationsOpen" :aria-expanded="integrationsOpen" aria-controls="integrationsPanel">
-                        Integrations <span class="profile-toggle-caret" :class="{ 'is-open': integrationsOpen }" aria-hidden="true">▸</span>
+                    <button type="button" class="profile-toggle" @click="calendarOpen = !calendarOpen" :aria-expanded="calendarOpen" aria-controls="calendarPanel">
+                        Calendar Sync <span class="profile-toggle-caret" :class="{ 'is-open': calendarOpen }" aria-hidden="true">▸</span>
                     </button>
                 </h2>
-                <div id="integrationsPanel" x-show="integrationsOpen" x-cloak>
-                    <div class="profile-subblock" id="calendar-sync">
-                        <h3 class="profile-subheader">Calendar Sync</h3>
+                <div id="calendarPanel" x-show="calendarOpen" x-cloak>
+                    <div class="profile-subblock">
                         <p class="form-hint">Subscribe in Google Calendar or any calendar app. Google refreshes subscriptions every few hours (up to ~24h). Anyone with this link can see your sessions.</p>
                         <template x-if="!calendarToken">
                             <div class="profile-actions">
@@ -195,76 +198,6 @@
                                     <a :href="googleCalendarUrl" target="_blank" rel="noopener" class="campaign-link-button">Add to Google Calendar</a>
                                     <button type="button" class="danger-btn" @click="enableOrRegenerateCalendar()">Regenerate Link</button>
                                 </div>
-                            </div>
-                        </template>
-                    </div>
-                    <div class="profile-subblock" id="push">
-                        <h3 class="profile-subheader">Push notifications</h3>
-                        <p class="form-hint">Get your Waystone notifications on this device, even when Waystone isn't open.</p>
-                        <template x-if="push.state === 'off'">
-                            <div class="profile-actions">
-                                <button type="button" class="campaign-link-button" :disabled="pushBusy" @click="turnOnPush()">Turn on for this device</button>
-                            </div>
-                        </template>
-                        <template x-if="push.state === 'on'">
-                            <div class="profile-actions">
-                                <span class="form-hint" style="align-self: center; margin: 0;">This device is on</span>
-                                <button type="button" class="text-link" :disabled="pushBusy" @click="turnOffPush()">Turn off</button>
-                            </div>
-                        </template>
-                        <p class="form-hint" id="pushHint" x-show="pushHint" x-text="pushHint"></p>
-                        <ul class="push-devices" x-show="pushDevices.length > 0">
-                            <template x-for="d in pushDevices" :key="d.id">
-                                <li class="push-device">
-                                    <div>
-                                        <strong x-text="d.label"></strong>
-                                        <span class="push-device-mark" x-show="d.id === push.id">This device</span>
-                                        <div class="form-hint" x-text="pushDeviceMeta(d)"></div>
-                                    </div>
-                                    <button type="button" class="text-link" @click="removePushDevice(d)">Remove</button>
-                                </li>
-                            </template>
-                        </ul>
-                        <p class="form-hint">Notify me about:</p>
-                        <label class="check-label"><input type="checkbox" id="pushSessions" x-model="pushToggles.sessions" @change="savePushToggles()"> Sessions &amp; polls</label>
-                        <label class="check-label"><input type="checkbox" id="pushSignups" x-model="pushToggles.signups" @change="savePushToggles()"> Sign-ups &amp; players</label>
-                        <label class="check-label"><input type="checkbox" id="pushCharacters" x-model="pushToggles.characters" @change="savePushToggles()"> Characters</label>
-                        <div class="profile-actions">
-                            <button type="button" class="campaign-link-button" :disabled="pushDevices.length === 0" @click="testPush()">Send test notification</button>
-                        </div>
-                    </div>
-                    <div class="profile-subblock" id="discord" x-show="discordEnabled" x-cloak>
-                        <h3 class="profile-subheader">Discord</h3>
-                        <template x-if="discord && !discord.linked">
-                            <div>
-                                <p class="form-hint">Get your Waystone notifications as Discord direct messages.</p>
-                                <div class="profile-actions" x-show="discord.can_link">
-                                    <a class="campaign-link-button" href="/auth/discord/start">Connect Discord</a>
-                                </div>
-                                <p class="form-hint" x-show="!discord.can_link">An admin needs to finish the Discord setup.</p>
-                            </div>
-                        </template>
-                        <template x-if="discord && discord.linked">
-                            <div>
-                                <p>Connected as <strong x-text="'@' + discord.username"></strong></p>
-                                <p class="form-hint" x-show="discord.in_guild === true">You are in the server.</p>
-                                <p class="form-hint" x-show="discord.in_guild === false">
-                                    Join the server to get DMs.
-                                    <template x-if="discord.invite_url"><a class="text-link" :href="discord.invite_url" target="_blank" rel="noopener">Join the server</a></template>
-                                </p>
-                                <p class="form-hint" x-show="discord.dm_error" id="discordDmError">
-                                    Discord can't reach you: rejoin the server or allow DMs from server members.
-                                    <span x-show="discord.dm_error_at" x-text="'(' + discordErrorTime + ')'"></span>
-                                </p>
-                                <p class="form-hint">Send me a DM about:</p>
-                                <label class="check-label"><input type="checkbox" id="discordSessions" x-model="discord.toggles.sessions" @change="saveDiscordToggles()"> Sessions &amp; polls</label>
-                                <label class="check-label"><input type="checkbox" id="discordSignups" x-model="discord.toggles.signups" @change="saveDiscordToggles()"> Sign-ups &amp; players</label>
-                                <label class="check-label"><input type="checkbox" id="discordCharacters" x-model="discord.toggles.characters" @change="saveDiscordToggles()"> Characters</label>
-                                <div class="profile-actions">
-                                    <button type="button" class="campaign-link-button" @click="testDiscord()">Send test DM</button>
-                                    <button type="button" class="danger-btn" @click="disconnectDiscord()">Disconnect</button>
-                                </div>
-                                <p class="form-hint" x-show="!hasPassword">Set a password before you disconnect (Account Management).</p>
                             </div>
                         </template>
                     </div>
@@ -310,27 +243,6 @@
         </div>
     </div>
 
-    <!-- Copy from Discord Modal: opens once, right after linking -->
-    <div id="discordImportModal" class="modal confirm-modal" :class="{ 'modal-open': discordOffer }" @click.self="closeDiscordOffer()" @keydown.escape.window="closeDiscordOffer()" role="dialog" aria-modal="true" aria-labelledby="discordImportTitle">
-        <div class="modal-content confirm-modal-content">
-            <div class="modal-header">
-                <h2 id="discordImportTitle">Use your Discord details?</h2>
-                <button type="button" class="modal-close" @click="closeDiscordOffer()" aria-label="Close">&times;</button>
-            </div>
-            <form @submit.prevent="importDiscord()" class="modal-form">
-                <p class="confirm-modal-message">Discord is connected. Pick what to copy to your Waystone profile.</p>
-                <div>
-                    <label class="check-label"><input type="checkbox" x-model="discordImport.name"> <span x-text="'Display name (' + (discord?.username || '') + ')'"></span></label>
-                    <label class="check-label"><input type="checkbox" x-model="discordImport.avatar"> Profile picture</label>
-                </div>
-                <div class="modal-actions">
-                    <button type="submit" class="submit-btn" x-ref="discordImportBtn" :disabled="discordImporting || (!discordImport.name && !discordImport.avatar)">Use them</button>
-                    <button type="button" class="btn-cancel" :disabled="discordImporting" @click="closeDiscordOffer()">No thanks</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- Confirm Modal -->
     <div id="confirmModal" class="modal confirm-modal" :class="{ 'modal-open': confirmDialog.open }" @click.self="closeConfirm(false)" @keydown.escape.window="confirmDialog.open && closeConfirm(false)" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
         <div class="modal-content confirm-modal-content">
@@ -352,6 +264,6 @@
     <script src="/campaigns.js?v=69"></script>
     <script src="/static/characters.js?v=5"></script>
     <script src="/change-password.js?v=6"></script>
-    <script src="profile.js?v=18"></script>
+    <script src="profile.js?v=19"></script>
 </body>
 </html>

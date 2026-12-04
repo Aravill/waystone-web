@@ -17,7 +17,7 @@ const discordStateKey = "discord_state"
 func discordRedirectURI() string { return discordConf().publicURL + "/auth/discord/callback" }
 
 func profileDiscordRedirect(w http.ResponseWriter, r *http.Request, result string) {
-	http.Redirect(w, r, "/profile?discord="+result+"#integrations", http.StatusSeeOther)
+	http.Redirect(w, r, "/profile/notifications?discord="+result, http.StatusSeeOther)
 }
 
 // HandleDiscordStart (GET /auth/discord/start) sends the signed-in user to Discord to approve

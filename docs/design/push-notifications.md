@@ -56,14 +56,19 @@ Waystone can be added to a phone's home screen and sends push notifications: the
 - `url` is `notificationURL(n)` (the recipient's own link from `notificationTarget`), so opening it marks the notification read through `notif=`, as the inbox and DMs do.
 - The service worker shows the notification with the app icon and badge. A tap focuses an open Waystone window and navigates it to `url`, or opens a new one.
 
-## Profile
+## Profile › Notifications
 
-Profile › Integrations gets a **Push notifications** block (always shown, not tied to Discord):
+Notification settings have their own page, `/profile/notifications`, reached by the tabs **Profile | Notifications** above the Profile title (shown only on your own profile; `static/profile-notifications.*`). Profile keeps Calendar Sync. The page has three sections:
+
+- **Where they reach you:** a grid in the style of the access-rights grid. The rows are the three groups (Sessions & polls, Sign-ups & players, Characters, each with a short line on what it covers, plus **Admin alerts** for admins). The columns are **Inbox** (always "Always": everything lands there), **Discord** (only when Discord is on; greyed until linked) and **Push** (one set per person for all devices). Each cell is an On/Off chip (`role="switch"`) that saves at once through the existing `PUT /api/profile/discord` and `PUT /api/push/toggles`.
+- **Push on your devices:** the block below.
+- **Discord:** connect, "Connected as", server membership, DM error, **Send test DM**, **Disconnect**. The OAuth callback returns here (`/profile/notifications?discord=...`), so the "Use your Discord details?" dialog opens on this page and goes to Profile after copying. The test DM's button and the test push open this page.
+
+The push block (always shown, not tied to Discord):
 
 - **Turn on for this device:** asks the browser's permission, subscribes and posts it. When the permission was refused it says how to allow notifications for the site in the browser settings. On iPhone outside the home screen it shows the Add to Home Screen hint instead of the button.
 - **This device is on** with **Turn off** when the browser's subscription is known to the server.
 - **Devices:** label and date added (and "last reached" from `last_ok_at`), each with **Remove**. Removing this device also unsubscribes it in the browser.
-- The three checkboxes: Sessions & polls, Sign-ups & players, Characters (saved at once, like the Discord ones).
 - **Send test notification:** one push to every device now, no inbox entry; 409 `no_devices` when there are none.
 
 ## Home nudge

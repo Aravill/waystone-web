@@ -5139,3 +5139,129 @@ select option {
     letter-spacing: 0.04em;
     color: var(--rubric);
 }
+
+/* Tabs above a page title: the admin pages, Profile | Notifications */
+.admin-tabs, .page-tabs {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+}
+.admin-tabs a, .page-tabs a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 2.75rem;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s, border-color 0.15s;
+}
+.admin-tabs a:hover, .page-tabs a:hover { color: var(--ink); }
+.admin-tabs a[aria-current="page"], .page-tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--rubric); font-weight: 500; }
+.admin-tabs a:focus-visible, .page-tabs a:focus-visible { outline-offset: -2px; }
+/* All five fit a 375px phone */
+@media (max-width: 480px) { .admin-tabs, .page-tabs { gap: 0.75rem; font-size: 0.8125rem; } }
+
+/* Profile › Notifications: groups by channel, chips like the access grid */
+.notif-grid-wrap {
+    max-width: 44rem;
+    overflow-x: auto;
+    margin: 0.5rem 0;
+}
+
+.notif-grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.notif-grid th,
+.notif-grid td {
+    padding: 0.625rem 0.5rem;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.notif-grid thead th {
+    color: var(--muted);
+    border-bottom: 1px solid var(--ink);
+    font-weight: 500;
+}
+
+.notif-grid tbody tr {
+    border-bottom: 1px solid var(--line);
+}
+
+.notif-grid tbody th {
+    text-align: left;
+    font-weight: 500;
+}
+
+.notif-grid td {
+    width: 5.5rem;
+}
+
+.notif-grid-note {
+    display: block;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+.notif-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 4.25rem;
+    min-height: 2.5rem;
+    margin: 0;
+    padding: 0 0.75rem;
+    border: 1px dashed var(--muted);
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.notif-chip[aria-checked="true"] {
+    border: 1px solid var(--verdigris);
+    background: var(--verdigris);
+    color: var(--bg);
+    font-weight: 600;
+}
+
+.notif-chip:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.notif-chip:focus-visible {
+    outline: 2px solid var(--rubric);
+    outline-offset: 2px;
+}
+
+.notif-chip.is-always {
+    border: 1px solid var(--line);
+    background: var(--folio);
+    cursor: default;
+}
+
+@media (max-width: 480px) {
+    .notif-grid th,
+    .notif-grid td {
+        padding: 0.5rem 0.25rem;
+    }
+
+    .notif-grid td {
+        width: 4rem;
+    }
+
+    .notif-chip {
+        min-width: 3.5rem;
+        padding: 0 0.5rem;
+    }
+}

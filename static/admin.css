@@ -1,30 +1,5 @@
 /* Shared by the admin pages (/admin/...). */
 
-/* Section tabs: links, one page each. They scroll sideways on narrow phones. */
-.admin-tabs {
-    display: flex;
-    gap: 1.5rem;
-    margin-bottom: 1.5rem;
-    border-bottom: 1px solid var(--line);
-    overflow-x: auto;
-}
-.admin-tabs a {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    min-height: 2.75rem;
-    border-bottom: 2px solid transparent;
-    color: var(--muted);
-    text-decoration: none;
-    white-space: nowrap;
-    transition: color 0.15s, border-color 0.15s;
-}
-.admin-tabs a:hover { color: var(--ink); }
-.admin-tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--rubric); font-weight: 500; }
-.admin-tabs a:focus-visible { outline-offset: -2px; }
-/* All five fit a 375px phone */
-@media (max-width: 480px) { .admin-tabs { gap: 0.75rem; font-size: 0.8125rem; } }
-
 [x-cloak] { display: none !important; }
 /* Action buttons: secondary by default (label.action-btn is hit by the global label rule) */
 .action-btn {
