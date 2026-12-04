@@ -49,7 +49,10 @@ Waystone posts game announcements into a Discord channel per game and mirrors ea
 
 ## Rules
 
-### Linking (Profile)
+### Linking (Profile › Notifications)
+
+The Discord settings now live on `/profile/notifications`; the toggles are the Discord column of its grid (see `push-notifications.md`).
+
 - The Profile section *Discord* reads "Connect Discord" when not linked, which starts OAuth (scope `identify`). A random `state` is kept in the session for CSRF. The callback stores the link and returns to Profile.
 - If the Discord account is already linked to another Waystone user, linking is refused with "This Discord account is linked to another Waystone account." Nothing moves.
 - When linked, Profile shows "Connected as @name", **Disconnect**, the three toggles and **Send test DM**.
