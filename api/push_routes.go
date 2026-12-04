@@ -182,7 +182,7 @@ func postPushTest(w http.ResponseWriter, userID string) {
 	now := time.Now().UTC().Format(time.RFC3339)
 	rows := make([]models.PushOutboxRow, 0, len(subs))
 	for _, s := range subs {
-		payload := pushPayloadJSON(pushPayload{Title: "Waystone", Body: "Test notification from Waystone. Push works.", URL: "/profile", Tag: "test-" + db.GenerateUUID()})
+		payload := pushPayloadJSON(pushPayload{Title: "Waystone", Body: "Test notification from Waystone. Push works.", URL: "/profile/notifications", Tag: "test-" + db.GenerateUUID()})
 		rows = append(rows, models.PushOutboxRow{SubscriptionID: s.ID, Payload: payload, NextAttemptAt: now, CreatedAt: now})
 	}
 	if err := db.EnqueuePush(rows); err != nil {

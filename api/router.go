@@ -178,6 +178,7 @@ func RegisterRoutes() {
 	http.Handle("/api/profile/discord/test", middleware.AuthMiddleware(http.HandlerFunc(HandleProfileDiscordTest)))
 	http.Handle("/api/profile/discord/import", middleware.AuthMiddleware(http.HandlerFunc(HandleProfileDiscordImport)))
 	http.Handle("/profile", middleware.AuthMiddleware(http.HandlerFunc(ServePageWithFallback("profile.html"))))
+	http.Handle("/profile/notifications", middleware.AuthMiddleware(http.HandlerFunc(ServePageWithFallback("profile-notifications.html"))))
 	http.Handle("/change-password", middleware.AuthMiddleware(http.HandlerFunc(ServePageWithFallback("change-password.html"))))
 
 	// Admin page
