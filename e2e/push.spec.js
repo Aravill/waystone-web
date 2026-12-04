@@ -146,7 +146,7 @@ test('logging out removes the device that login subscribed', async () => {
   }
 });
 
-test('Profile lists the devices and removes one', async ({ page }) => {
+test('Notifications page sets push toggles, lists the devices and removes one', async ({ page }) => {
   // Headless Chromium reports notifications as denied and ignores grantPermissions; pretend the user
   // has not been asked yet, so the block offers Turn on.
   await page.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "default" }));
@@ -154,7 +154,15 @@ test('Profile lists the devices and removes one', async ({ page }) => {
   try {
     await pushDevice(page.request, CHROME_ANDROID);
     await page.goto('/profile');
-    await page.getByRole('button', { name: /Integrations/ }).click();
+    await page.getByRole('navigation', { name: 'Profile sections' }).getByRole('link', { name: 'Notifications' }).click();
+    await expect(page).toHaveURL(/\/profile\/notifications$/);
+    const chip = page.getByRole('switch', { name: 'Characters as push' });
+    await expect(chip).toHaveAttribute('aria-checked', 'true');
+    const saved = page.waitForResponse((r) => r.url().endsWith('/api/push/toggles') && r.ok());
+    await chip.click();
+    await saved;
+    await expect(chip).toHaveAttribute('aria-checked', 'false');
+    expect((await (await page.request.get('/api/push')).json()).toggles.characters).toBe(false);
     const block = page.locator('#push');
     await expect(block.getByText('Chrome on Android')).toBeVisible();
     await expect(block.getByRole('button', { name: 'Turn on for this device' })).toBeVisible();
@@ -162,6 +170,7 @@ test('Profile lists the devices and removes one', async ({ page }) => {
     await expect(block.getByText('Chrome on Android')).toHaveCount(0);
     expect(await devicesOf(page.request)).toHaveLength(0);
   } finally {
+    await page.request.put('/api/push/toggles', { data: { sessions: true, signups: true, characters: true } });
     await clearDevices(page.request);
     await fetch(`${FAKE}/_pushes`, { method: 'DELETE' });
   }
