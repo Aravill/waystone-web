@@ -26,6 +26,7 @@ services:
       - DISCORD_CLIENT_SECRET=${DISCORD_CLIENT_SECRET:-}
       - PUBLIC_URL=${PUBLIC_URL:-}
       - DISCORD_API_BASE=${DISCORD_API_BASE:-}
+      - PUSH_TEST_ENDPOINT=${PUSH_TEST_ENDPOINT:-}
     restart: unless-stopped
     volumes:
       - waystone-data:/root/data

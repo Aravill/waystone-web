@@ -25,12 +25,17 @@ func main() {
 	}
 	defer db.Close()
 
+	if err := api.InitPushKeys(); err != nil {
+		log.Fatalf("Failed to set up push keys: %v", err)
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	db.StartBackups(ctx)
 	api.StartSessionStartNotifier(ctx)
 	api.StartDiscordSender(ctx)
+	api.StartPushSender(ctx)
 
 	port := os.Getenv("PORT")
 	if port == "" {
