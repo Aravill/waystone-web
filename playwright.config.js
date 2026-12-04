@@ -31,6 +31,11 @@ module.exports = defineConfig({
       reuseExistingServer: false,
     },
     {
+      command: 'node e2e/fake-push.js',
+      url: `http://localhost:${env.PUSH_PORT}/_health`,
+      reuseExistingServer: false,
+    },
+    {
     command: 'node e2e/serve.js',
     url: `http://localhost:${env.PORT}/login.html`,
     reuseExistingServer: false,
@@ -48,6 +53,7 @@ module.exports = defineConfig({
       DISCORD_CLIENT_SECRET: 'e2e-secret',
       PUBLIC_URL: `http://localhost:${env.PORT}`,
       DISCORD_API_BASE: `http://localhost:${env.DISCORD_PORT}`,
+      PUSH_TEST_ENDPOINT: `http://127.0.0.1:${env.PUSH_PORT}/`,
     },
     },
   ],
