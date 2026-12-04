@@ -47,6 +47,18 @@ func RegisterRoutes() {
 	http.HandleFunc("/auth/logout", HandleLogout)
 	http.HandleFunc("/auth/current-user", HandleGetCurrentUser)
 
+	// Public web app files: the manifest and the push service worker (served from the root so its
+	// scope covers the whole site)
+	http.HandleFunc("/manifest.webmanifest", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/manifest+json")
+		http.ServeFile(w, r, "./static/manifest.webmanifest")
+	})
+	http.HandleFunc("/sw.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFile(w, r, "./static/sw.js")
+	})
+
 	// Public calendar feed (authenticated by the unguessable token in the URL)
 	http.HandleFunc("/calendar/", HandleCalendarFeed)
 
