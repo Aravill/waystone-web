@@ -22,6 +22,9 @@ window.dashboardPage = function () {
         messageText: '',
         messageType: '',
         _messageTimer: null,
+        pushNudge: '', // '' (hidden) | 'off' | 'ios'
+        pushBusy: false,
+        pushIosHint: window.waystonePush ? window.waystonePush.IOS_HINT : '',
 
         async init() {
             try {
@@ -39,6 +42,7 @@ window.dashboardPage = function () {
                 return;
             }
             this.loadUnread();
+            this.loadPushNudge();
             await this.loadAgenda();
             // A session can start or end while the page is open: refresh every minute while visible,
             // when a notification arrives and when the tab comes back.
@@ -334,6 +338,35 @@ window.dashboardPage = function () {
             } finally {
                 this.busy = false;
             }
+        },
+
+        // The nudge shows when this browser could get push and isn't subscribed; "Not now" hides it here only.
+        async loadPushNudge() {
+            try {
+                if (!window.waystonePush || localStorage.getItem('waystone-push-nudge') === 'hidden') return;
+                const { state } = await window.waystonePush.state();
+                this.pushNudge = state === 'off' || state === 'ios' ? state : '';
+            } catch (error) {
+                console.error('Push check failed:', error);
+            }
+        },
+
+        async pushTurnOn() {
+            this.pushBusy = true;
+            try {
+                await window.waystonePush.turnOn();
+                this.pushNudge = '';
+                this.showMessage('Push is on for this device.', 'success');
+            } catch (error) {
+                this.showMessage(error.message || 'Could not turn on push.', 'error');
+            } finally {
+                this.pushBusy = false;
+            }
+        },
+
+        pushNotNow() {
+            try { localStorage.setItem('waystone-push-nudge', 'hidden'); } catch (error) { /* private mode: hidden until reload */ }
+            this.pushNudge = '';
         },
 
         async hideSteps() {

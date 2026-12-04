@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=8"></script>
     <link rel="stylesheet" href="/static/styles.css?v=88">
-    <link rel="stylesheet" href="dashboard.css?v=16">
+    <link rel="stylesheet" href="dashboard.css?v=17">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
@@ -95,6 +95,20 @@
                     </template>
                 </div>
             </template>
+        </section>
+
+        <!-- Push nudge: shown on a browser that could get push but isn't subscribed -->
+        <section class="home-push" x-show="pushNudge" x-cloak aria-labelledby="pushHeading">
+            <div class="home-start-head">
+                <h2 id="pushHeading">Get notified on this device</h2>
+                <span class="home-start-count"></span>
+                <button type="button" class="home-hide" @click="pushNotNow()">Not now</button>
+            </div>
+            <p class="home-push-text" x-show="pushNudge === 'ios'" x-text="pushIosHint"></p>
+            <div class="home-start-row" x-show="pushNudge === 'off'">
+                <span>Get your Waystone notifications on this device, even when Waystone isn't open.</span>
+                <button type="button" class="campaign-action-btn" :disabled="pushBusy" @click="pushTurnOn()">Turn on</button>
+            </div>
         </section>
 
         <!-- Session in progress: the one filled block on the page -->
@@ -380,6 +394,6 @@
 
     <script src="/static/notifications.js?v=21"></script>
     <script src="/campaigns.js?v=69"></script>
-    <script src="dashboard.js?v=7"></script>
+    <script src="dashboard.js?v=8"></script>
 </body>
 </html>
