@@ -402,6 +402,93 @@
         };
     };
 
+    // ---- Web push: the service worker and the helper the Profile block and the Home card use ----
+    const IOS_HINT = 'To get notifications on iPhone, tap Share, then Add to Home Screen, and open Waystone from there.';
+    const DENIED_HINT = "Notifications are blocked for this site. Allow them in your browser's site settings, then try again.";
+    const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const pushRegistration = 'serviceWorker' in navigator
+        ? navigator.serviceWorker.register('/sw.js').catch((error) => { console.error('Service worker failed:', error); return null; })
+        : Promise.resolve(null);
+
+    function urlBase64ToBytes(b64) {
+        const s = (b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+        return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+    }
+
+    async function pushJSON(method, url, body) {
+        const res = await fetch(url, {
+            method,
+            headers: body ? { 'Content-Type': 'application/json' } : undefined,
+            body: body ? JSON.stringify(body) : undefined,
+        });
+        if (!res.ok) throw new Error('request failed');
+        return res.status === 204 ? null : res.json();
+    }
+
+    async function browserSubscription() {
+        const reg = await pushRegistration;
+        if (!reg) return null;
+        await navigator.serviceWorker.ready;
+        return reg.pushManager.getSubscription();
+    }
+
+    window.waystonePush = {
+        IOS_HINT,
+        DENIED_HINT,
+        supported: pushSupported,
+
+        // iPhone and iPad Safari only get push from the home screen.
+        iosNeedsInstall() {
+            const ua = navigator.userAgent;
+            const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+            return ios && !standalone;
+        },
+
+        // 'ios' | 'unsupported' | 'denied' | 'off' | 'on' (id: this device's id on the server when on)
+        async state() {
+            if (this.iosNeedsInstall()) return { state: 'ios', id: '' };
+            if (!pushSupported()) return { state: 'unsupported', id: '' };
+            if (Notification.permission === 'denied') return { state: 'denied', id: '' };
+            const sub = await browserSubscription();
+            if (!sub) return { state: 'off', id: '' };
+            const data = await pushJSON('POST', '/api/push/status', { endpoint: sub.endpoint });
+            return data.subscribed ? { state: 'on', id: data.id } : { state: 'off', id: '' };
+        },
+
+        // Asks permission, subscribes this browser and registers it; returns the device.
+        async turnOn() {
+            const { public_key } = await pushJSON('GET', '/api/push/key');
+            if ((await Notification.requestPermission()) !== 'granted') throw new Error(DENIED_HINT);
+            const reg = await pushRegistration;
+            if (!reg) throw new Error('This browser could not start the notification service.');
+            await navigator.serviceWorker.ready;
+            const key = urlBase64ToBytes(public_key);
+            let sub = await reg.pushManager.getSubscription();
+            if (sub) {
+                const have = sub.options && sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+                if (!have || have.length !== key.length || have.some((b, i) => b !== key[i])) {
+                    await sub.unsubscribe();
+                    sub = null;
+                }
+            }
+            if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+            const data = await pushJSON('POST', '/api/push/subscriptions', sub.toJSON());
+            return data.device;
+        },
+
+        // Removes the device on the server, then the browser's own subscription.
+        async turnOff(id) {
+            await pushJSON('DELETE', '/api/push/subscriptions/' + encodeURIComponent(id));
+            await this.unsubscribeBrowser();
+        },
+
+        async unsubscribeBrowser() {
+            const sub = await browserSubscription();
+            if (sub) await sub.unsubscribe();
+        },
+    };
+
     const header = document.querySelector('.header-right');
     if (header) header.insertAdjacentHTML('afterbegin', JUKEBOX_TEMPLATE + TEMPLATE);
 })();
