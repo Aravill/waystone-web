@@ -68,6 +68,22 @@ type Store interface {
 	UpdateDiscordOutbox(id int64, status string, attempts int, nextAttemptAt, lastError string) error
 	PruneDiscordOutbox(failedBefore string) error
 	GetDiscordOutboxSummary(limit int) (queued int, failures []models.DiscordOutboxRow, err error)
+	GetPushVAPIDKeys() (pub, priv string, err error)
+	InitPushVAPIDKeys(pub, priv string) (string, string, error)
+	SavePushSubscription(sub models.PushSubscription) (saved models.PushSubscription, created bool, err error)
+	GetPushSubscriptionByEndpoint(endpoint string) (*models.PushSubscription, error)
+	GetPushSubscriptions(userID string) ([]models.PushSubscription, error)
+	DeletePushSubscription(id, userID string) (bool, error)
+	CountPushSubscriptions() (map[string]int, error)
+	GetPushToggles(userID string) (models.PushToggles, error)
+	SetPushToggles(userID string, t models.PushToggles) error
+	GetPushTargets(userIDs []string) (map[string]models.PushTarget, error)
+	EnqueuePush(rows []models.PushOutboxRow) error
+	NextPushOutbox(now string) (*models.PushOutboxRow, error)
+	PushDelivered(outboxID int64, subscriptionID, at string) error
+	RetryPushOutbox(id int64, attempts int, nextAttemptAt string) error
+	DeletePushOutbox(id int64) error
+	PrunePushOutbox(createdBefore string) error
 	GetDiscordGameEvents(campaignID string) (models.DiscordGameEvents, error)
 	GetAllDiscordGameEvents() (map[string]models.DiscordGameEvents, error)
 	SetDiscordGameEvents(campaignID string, on bool, voiceID, voiceName string) error
