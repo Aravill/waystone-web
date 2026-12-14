@@ -406,6 +406,39 @@ test.describe('Codices folder default templates', () => {
   });
 });
 
+test.describe('Codices link spaces', () => {
+  test('spaces inside [[ ]] are ignored; an empty [[ ]] is no link', async ({ page }) => {
+    const editor = await apiAs('roy');
+    const codex = (await (await editor.get('/api/codices')).json()).codices.find((c) => c.can_edit);
+    const made = [];
+    try {
+      const target = await editor.post('/api/codices/pages', { data: { title: 'E2E Spaced Ford', codex_id: codex.id } });
+      expect(target.status(), 'create target').toBe(201);
+      const targetId = (await target.json()).page.id;
+      made.push(targetId);
+      const res = await editor.post('/api/codices/pages', { data: { title: 'E2E Spaced Linker', codex_id: codex.id, body: 'Cross at [[ E2E Spaced Ford]] or [[ E2E Spaced Ford | the ford ]]. Who: [[ ]]' } });
+      expect(res.status(), 'create linker').toBe(201);
+      const linker = (await res.json()).page;
+      made.push(linker.id);
+
+      const data = await (await editor.get(`/api/codices/pages/${linker.id}`)).json();
+      expect(data.links.map((l) => [l.text, l.page && l.page.id])).toEqual([['E2E Spaced Ford', targetId]]);
+      const wanted = (await (await editor.get(`/api/codices/c/${codex.id}`)).json()).wanted || [];
+      expect(wanted.filter((w) => /spaced|^\s*$/i.test(w.text))).toEqual([]);
+
+      await loginAs(page, 'roy');
+      await page.goto(`/codices/p/${linker.id}/e2e-spaced-linker`);
+      const body = page.locator('.codex-text');
+      await expect(body.locator('a.wikilink')).toHaveText(['E2E Spaced Ford', 'the ford']);
+      await expect(body.locator(`a.wikilink[data-pid="${targetId}"]`)).toHaveCount(2);
+      await expect(body.locator('.wikilink--missing')).toHaveCount(0);
+    } finally {
+      for (const id of made.reverse()) await editor.delete(`/api/codices/pages/${id}`);
+      await editor.dispose();
+    }
+  });
+});
+
 // The nodes the graph screen draws while meta pages are hidden (mirrors withoutMeta in codex-graph.js).
 function withoutMeta(graph) {
   const drop = new Set(graph.nodes.filter((n) => n.meta).map((n) => n.id));

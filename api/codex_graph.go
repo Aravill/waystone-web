@@ -41,10 +41,10 @@ func plainExcerpt(body string, max int) string {
 	text = graphImageRe.ReplaceAllString(text, "")
 	text = graphLinkRe.ReplaceAllStringFunc(text, func(m string) string {
 		sub := graphLinkRe.FindStringSubmatch(m)
-		if sub[2] != "" {
-			return sub[2]
+		if label := strings.TrimSpace(sub[2]); label != "" {
+			return label
 		}
-		return sub[1]
+		return strings.TrimSpace(sub[1])
 	})
 	text = graphMdLink.ReplaceAllString(text, "$1")
 	text = strings.Join(strings.Fields(graphMarkup.Replace(text)), " ")

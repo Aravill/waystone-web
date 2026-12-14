@@ -333,7 +333,7 @@ function codexMarkdown(body, lookup, canCreate = true, images = null, lists = nu
         const file = !asPic && files ? files(name) : null;
         return file || (!asPic && CODEX_FILE_EXT_RE.test(name)) ? `\u0005 ${pics.length - 1} \u0005` : `\u0002 ${pics.length - 1} \u0002`;
     }).replace(CODEX_LINK_RE, (m, t, label) => {
-        found.push({ text: t.trim(), label: label && label.replace(/[\u0002\u0005] \d+ [\u0002\u0005]/g, '') });
+        found.push({ text: t.trim(), label: label && label.replace(/[\u0002\u0005] \d+ [\u0002\u0005]/g, '').trim() });
         return `\u0001 ${found.length - 1} \u0001`;
     }).replace(CODEX_USER_RE, (m, name, id) => {
         found.push({ user: id, text: name });
@@ -364,6 +364,7 @@ function codexMarkdown(body, lookup, canCreate = true, images = null, lists = nu
             return `<a class="cx-user" href="/profile?user_id=${encodeURIComponent(l.user)}">@${escapeHtml(u.display_name)}</a>`;
         }
         const shown = escapeHtml(l.label || l.text);
+        if (!l.text) return shown; // an empty [[ ]] (templates leave them to fill in) is no link, as in ParseWikiLinks
         if (!lookup) return `<span class="wikilink wikilink--plain">${shown}</span>`;
         const target = lookup(l.text);
         if (target) return `<a class="wikilink" href="${codexPageUrl(target)}" data-pid="${escapeHtml(target.id)}">${shown}</a>`;
@@ -427,7 +428,7 @@ function codexHelpLangStart() {
 function codexTemplateOutline(body) {
     const fields = [];
     const sections = [];
-    const plain = (s) => s.replace(/\[\[([^\[\]|]*)\|([^\[\]]*)\]\]/g, '$2').replace(/\[\[([^\[\]]*)\]\]/g, '$1').replace(/[*_`]/g, '').trim();
+    const plain = (s) => s.replace(/\[\[([^\[\]|]*)\|([^\[\]]*)\]\]/g, (m, t, l) => l.trim() || t.trim()).replace(/\[\[([^\[\]]*)\]\]/g, (m, t) => t.trim()).replace(/[*_`]/g, '').trim();
     let fence = false;
     for (const line of String(body || '').split('\n')) {
         if (/^[ \t]{0,3}(```|~~~)/.test(line)) fence = !fence;
@@ -631,7 +632,7 @@ const codexPeekCache = {};
 function codexPlainExcerpt(body, max = 220) {
     const text = String(body || '').split('\n').map((l) => l.trim()).filter((l) => l && l !== '---' && !/^#{1,6}\s/.test(l) && !/^\{\{list(?:[ \t][^{}]*)?\}\}$/.test(l) && !/^([-*+]|\d+\.|>)(\s+\[[ xX]\])?$/.test(l)).map((l) => l.replace(/^([-*+]|\d+\.(?!\s\d{1,2}\.\s\d{4}\b)|>)\s+/, '')).join(' ')
         .replace(CODEX_IMAGE_RE, '')
-        .replace(CODEX_LINK_RE, (m, t, label) => label || t)
+        .replace(CODEX_LINK_RE, (m, t, label) => (label || '').trim() || t.trim())
         .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
         .replace(/[*_`]/g, '')
         .replace(/\s+/g, ' ').trim();
