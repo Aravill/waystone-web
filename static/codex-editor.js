@@ -23,13 +23,14 @@
     const USER_RE = /(@\[[^\[\]\n]{1,100}\])(\([\w-]{1,64}\))/g;
     const norm = (s) => String(s || '').trim().split(/\s+/).join(' ').toLowerCase();
 
-    // createCodexEditor(el, { doc, titles, users, onChange, onNotice, slash }) mounts the editor in el and resolves to
+    // createCodexEditor(el, { doc, titles, users, headings, onChange, onNotice, slash }) mounts the editor in el and resolves to
     // { view, linkSelection }. doc is the text, or a function returning it (read after the library has loaded, so
     // text typed meanwhile in the fallback box is kept). titles() returns [{ title, aliases }] for this codex;
-    // users() returns [{ id, username, display_name, label }] for the @ list; onChange(text) gets every edit;
+    // users() returns [{ id, username, display_name, label }] for the @ list; headings(page, doc) resolves to the
+    // heading texts offered after "[[page#" (page '' is this page, whose text is doc); onChange(text) gets every edit;
     // onNotice(text) hears why Ctrl+K did nothing. slash() returns the / menu items
     // [{ label, detail, section, keys, text, cursor }]; text replaces the "/word", cursor is the caret offset in it (default: its end).
-    window.createCodexEditor = async function (el, { doc, titles, users, onChange, onNotice, slash }) {
+    window.createCodexEditor = async function (el, { doc, titles, users, headings, onChange, onNotice, slash }) {
         await loadScriptOnce('/static/vendor/codemirror.bundle.js?v=1');
         const { EditorView, EditorState, keymap, Decoration, ViewPlugin, MatchDecorator, placeholder, drawSelection,
             history, defaultKeymap, historyKeymap, markdown, autocompletion, completionKeymap,
@@ -58,7 +59,7 @@
             decoration: (m) => {
                 if (m[0][0] === '!') return Decoration.mark({ class: 'cm-imgref' });
                 if (m[2] === '') return null; // [[Title|]] has no label, so it is no link
-                const k = norm(m[1]); // an empty [[ ]] is a slot to fill in, not a missing page
+                const k = norm(m[1].split('#')[0]); // an empty [[ ]] is a slot to fill in, [[#Heading]] is this page
                 return Decoration.mark({ class: 'cm-wikilink' + (!k || known().has(k) ? '' : ' cm-wikilink--missing') });
             }
         });
@@ -96,9 +97,20 @@
 
         // After "[[": titles insert "Title]]", aliases insert "Title|alias]]". Spaces right after "[[" are
         // ignored (links are trimmed), so "[[ Kar" still offers "Karrow Ford" and the space is replaced too.
+        // After "[[Title#" (or "[[#" for this page): that page's # / ## / ### headings, inserting "Heading]]".
         const complete = (ctx) => {
             const m = ctx.matchBefore(/\[\[[^\[\]\n|]*/);
             if (!m || (m.from > 0 && ctx.state.doc.sliceString(m.from - 1, m.from) === '!')) return null;
+            const hash = m.text.indexOf('#');
+            if (hash >= 0) {
+                if (!headings) return null;
+                const at = m.text.slice(hash + 1).match(/^\s*/)[0].length;
+                return Promise.resolve(headings(m.text.slice(2, hash).trim(), ctx.state.doc.toString())).then((list) => (list && list.length ? {
+                    from: m.from + hash + 1 + at,
+                    options: [...new Set(list)].map((h) => ({ label: h, detail: 'heading', apply: h + ']]' })),
+                    validFor: /^(?!\s)[^\[\]\n|]*$/
+                } : null), () => null);
+            }
             const lead = m.text.slice(2).match(/^\s*/)[0].length;
             const put = (text) => !lead ? text : (v, c, from, to) => v.dispatch({
                 changes: { from: from - lead, to, insert: text }, selection: { anchor: from - lead + text.length }, userEvent: 'input.complete', scrollIntoView: true
@@ -109,7 +121,7 @@
                 for (const a of p.aliases || []) options.push({ label: a, detail: '→ ' + p.title, apply: put(p.title + '|' + a + ']]') });
             }
             // A space typed right after "[[" re-runs this (validFor fails), so lead is counted again.
-            return { from: m.from + 2 + lead, options, validFor: /^(?!\s)[^\[\]\n|]*$/ };
+            return { from: m.from + 2 + lead, options, validFor: /^(?!\s)[^\[\]\n|#]*$/ }; // a # re-runs this for the headings
         };
 
         // The / menu: "/" at a line start or after whitespace, then up to 20 word characters, filtered on the
@@ -155,8 +167,8 @@
                 if (onNotice) onNotice('Select the words to link first.');
                 return true;
             }
-            if (/[\n\[\]|]/.test(text) || text.length > 120) {
-                if (onNotice) onNotice('Select up to 120 characters on one line, without [ ] or |.');
+            if (/[\n\[\]#|]/.test(text) || text.length > 120) {
+                if (onNotice) onNotice('Select up to 120 characters on one line, without [ ] # or |.');
                 return true;
             }
             const from = sel.from + raw.indexOf(text);

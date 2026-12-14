@@ -90,6 +90,25 @@ function diffHtml(segs) {
 // Mirrors wikiLinkRe in db/codex_links.go.
 const CODEX_LINK_RE = /\[\[([^\[\]\n|]{1,200})(?:\|([^\[\]\n]{1,200}))?\]\]/g;
 
+// A link's target split at the first #: [[Page#Heading]] links to a heading, [[#Heading]] to one on the same
+// page. Only the page part decides which page (mirrors ParseWikiLinks in db/codex_links.go).
+function codexLinkParts(target) {
+    const s = String(target || '');
+    const i = s.indexOf('#');
+    return i < 0 ? { page: s.trim(), section: '' } : { page: s.slice(0, i).trim(), section: s.slice(i + 1).trim() };
+}
+// What a link shows without a label: "Page › Heading", "Heading" on the same page, else the page
+// (mirrors linkShown in api/codex_graph.go).
+function codexLinkShown(target, label) {
+    if (label && label.trim()) return label.trim();
+    const { page, section } = codexLinkParts(target);
+    return section ? (page ? `${page} › ${section}` : section) : page;
+}
+// The id the page view gives a heading (buildToc): the first heading with that text; later ones add -2, -3.
+function codexSectionId(heading) {
+    return 'sec-' + codexSlug(heading);
+}
+
 // @[Name](userId): a mention of a user. The id is the reference; the name is only what it was when written.
 const CODEX_USER_RE = /@\[([^\[\]\n]{1,100})\]\(([\w-]{1,64})\)/g;
 
@@ -178,7 +197,7 @@ const codexNorm = (s) => String(s || '').trim().split(/\s+/).join(' ').toLowerCa
 // Link targets in savedBody that name no page (lookup(title) is falsy) and were no targets in initialBody;
 // ![[picture]] embeds are not links. Deduped by name, at most 20.
 function codexNewMissing(initialBody, savedBody, lookup) {
-    const targets = (body) => [...String(body).matchAll(CODEX_LINK_RE)].filter((m) => body[m.index - 1] !== '!').map((m) => m[1].trim());
+    const targets = (body) => [...String(body).matchAll(CODEX_LINK_RE)].filter((m) => body[m.index - 1] !== '!').map((m) => codexLinkParts(m[1]).page);
     const before = new Set(targets(initialBody).map(codexNorm));
     const seen = new Set();
     const out = [];
@@ -333,7 +352,8 @@ function codexMarkdown(body, lookup, canCreate = true, images = null, lists = nu
         const file = !asPic && files ? files(name) : null;
         return file || (!asPic && CODEX_FILE_EXT_RE.test(name)) ? `\u0005 ${pics.length - 1} \u0005` : `\u0002 ${pics.length - 1} \u0002`;
     }).replace(CODEX_LINK_RE, (m, t, label) => {
-        found.push({ text: t.trim(), label: label && label.replace(/[\u0002\u0005] \d+ [\u0002\u0005]/g, '').trim() });
+        const { page, section } = codexLinkParts(t);
+        found.push({ text: page, section, label: label && label.replace(/[\u0002\u0005] \d+ [\u0002\u0005]/g, '').trim() });
         return `\u0001 ${found.length - 1} \u0001`;
     }).replace(CODEX_USER_RE, (m, name, id) => {
         found.push({ user: id, text: name });
@@ -363,11 +383,14 @@ function codexMarkdown(body, lookup, canCreate = true, images = null, lists = nu
             if (!u) return escapeHtml('@' + l.text);
             return `<a class="cx-user" href="/profile?user_id=${encodeURIComponent(l.user)}">@${escapeHtml(u.display_name)}</a>`;
         }
-        const shown = escapeHtml(l.label || l.text);
-        if (!l.text) return shown; // an empty [[ ]] (templates leave them to fill in) is no link, as in ParseWikiLinks
+        const shown = escapeHtml(l.label || codexLinkShown(l.text + (l.section ? '#' + l.section : '')));
+        if (!l.text && !l.section) return shown; // an empty [[ ]] (templates leave them to fill in) is no link, as in ParseWikiLinks
         if (!lookup) return `<span class="wikilink wikilink--plain">${shown}</span>`;
+        const hash = l.section ? '#' + encodeURIComponent(codexSectionId(l.section)) : '';
+        const sec = l.section ? ` data-section="${escapeHtml(l.section)}"` : '';
+        if (!l.text) return `<a class="wikilink wikilink--here" href="${hash}"${sec}>${shown}</a>`; // [[#Heading]]: this page
         const target = lookup(l.text);
-        if (target) return `<a class="wikilink" href="${codexPageUrl(target)}" data-pid="${escapeHtml(target.id)}">${shown}</a>`;
+        if (target) return `<a class="wikilink" href="${codexPageUrl(target)}${hash}" data-pid="${escapeHtml(target.id)}"${sec}>${shown}</a>`;
         return `<a class="wikilink wikilink--missing" href="#" data-text="${escapeHtml(l.text)}" title="No page yet.${canCreate ? ' Click to create.' : ''}">${shown}</a>`;
     });
 }
@@ -428,7 +451,7 @@ function codexHelpLangStart() {
 function codexTemplateOutline(body) {
     const fields = [];
     const sections = [];
-    const plain = (s) => s.replace(/\[\[([^\[\]|]*)\|([^\[\]]*)\]\]/g, (m, t, l) => l.trim() || t.trim()).replace(/\[\[([^\[\]]*)\]\]/g, (m, t) => t.trim()).replace(/[*_`]/g, '').trim();
+    const plain = (s) => s.replace(/\[\[([^\[\]|]*)(?:\|([^\[\]]*))?\]\]/g, (m, t, l) => codexLinkShown(t, l)).replace(/[*_`]/g, '').trim();
     let fence = false;
     for (const line of String(body || '').split('\n')) {
         if (/^[ \t]{0,3}(```|~~~)/.test(line)) fence = !fence;
@@ -632,7 +655,7 @@ const codexPeekCache = {};
 function codexPlainExcerpt(body, max = 220) {
     const text = String(body || '').split('\n').map((l) => l.trim()).filter((l) => l && l !== '---' && !/^#{1,6}\s/.test(l) && !/^\{\{list(?:[ \t][^{}]*)?\}\}$/.test(l) && !/^([-*+]|\d+\.|>)(\s+\[[ xX]\])?$/.test(l)).map((l) => l.replace(/^([-*+]|\d+\.(?!\s\d{1,2}\.\s\d{4}\b)|>)\s+/, '')).join(' ')
         .replace(CODEX_IMAGE_RE, '')
-        .replace(CODEX_LINK_RE, (m, t, label) => (label || '').trim() || t.trim())
+        .replace(CODEX_LINK_RE, (m, t, label) => codexLinkShown(t, label))
         .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
         .replace(/[*_`]/g, '')
         .replace(/\s+/g, ' ').trim();
@@ -1558,7 +1581,7 @@ window.codexPage = function () {
             const key = Object.keys(texts).find((k) => q.has(k));
             if (!key) return;
             this.showMessage(texts[key](), key === 'unchanged' ? 'info' : 'success');
-            history.replaceState(null, '', location.pathname);
+            history.replaceState(null, '', location.pathname + location.hash);
         },
 
         // ---- Links in the page body ----
@@ -1624,7 +1647,15 @@ window.codexPage = function () {
                 return { id, text: h.textContent.trim(), depth: (h.classList.contains('md-h1') ? 1 : h.tagName === 'H3' ? 2 : 3) - top };
             });
             this.updateToc();
-            if (!this.tocHashDone && this.toc.length) {
+            // [[#Heading]] links to a heading this page doesn't have: still a link, with a hint.
+            for (const a of body.querySelectorAll('a.wikilink--here')) {
+                const gone = !this.toc.some((x) => x.id === codexSectionId(a.dataset.section));
+                a.classList.toggle('wikilink--nosection', gone);
+                if (gone) a.title = 'Section not found';
+            }
+            // Arriving at #sec-…, from the contents or a [[Page#Heading]] link: scroll to that heading once the
+            // page is in, or say it isn't there (the page then stays at the top).
+            if (!this.tocHashDone && this.page) {
                 this.tocHashDone = true;
                 let hash = location.hash.slice(1);
                 try {
@@ -1634,6 +1665,7 @@ window.codexPage = function () {
                 }
                 const t = this.toc.find((x) => x.id === hash);
                 if (t) document.getElementById(t.id)?.scrollIntoView({ block: 'start' });
+                else if (hash.startsWith('sec-')) this.showMessage('Section not found on this page.', 'info');
             }
         },
         updateToc() {
@@ -2244,9 +2276,11 @@ window.codexPage = function () {
                 ? { title: a.dataset.text, where: '', text: 'No page yet.' + (this.canEdit ? ' Click to create.' : '') }
                 : await this.peekInfo(a.dataset.pid);
             if (!info || this.peekFor !== a) return;
+            const sec = a.dataset.section && !a.classList.contains('wikilink--missing') ? a.dataset.section : '';
+            const shown = sec ? { title: `${info.title} › ${sec}`, text: info.headings.map(codexSectionId).includes(codexSectionId(sec)) ? info.text : 'Section not found: the link opens the top of the page.' } : {};
             const r = a.getBoundingClientRect();
             const x = Math.max(8, Math.min(r.left, window.innerWidth - Math.min(300, window.innerWidth - 16) - 8));
-            this.peek = { open: true, x, y: r.bottom + 6, ...info };
+            this.peek = { open: true, x, y: r.bottom + 6, ...info, ...shown };
             this.$nextTick(() => {
                 const h = document.querySelector('.cx-peek')?.offsetHeight || 0;
                 if (r.bottom + 6 + h > window.innerHeight - 8 && r.top - h - 6 > 8) this.peek.y = r.top - h - 6;
@@ -2259,7 +2293,7 @@ window.codexPage = function () {
                     if (response.status === 404) return null; // gone: cached, so it isn't asked again
                     if (!response.ok || !data.page) throw new Error('request failed');
                     const p = data.page;
-                    return { title: p.title, where: [p.codex.name, ...(p.folder_path || []).map((f) => f.name)].join(' › '), text: codexPlainExcerpt(p.body) || 'This page is empty.' };
+                    return { title: p.title, where: [p.codex.name, ...(p.folder_path || []).map((f) => f.name)].join(' › '), text: codexPlainExcerpt(p.body) || 'This page is empty.', headings: codexTemplateOutline(p.body).sections };
                 }).catch((error) => {
                     console.error('Failed to load the preview:', error);
                     delete codexPeekCache[id]; // a passing failure: try again on the next hover
@@ -3800,6 +3834,12 @@ window.codexPage = function () {
                     doc: () => this.draft.body,
                     titles: () => this.titles,
                     users: () => this.users || [],
+                    // After "[[Page#": that page's headings; "[[#" and this page's own title read the text being written.
+                    headings: (name, text) => {
+                        const t = name ? this.titleLookup(name) : null;
+                        if (!name || (t && this.page && t.id === this.page.id)) return codexTemplateOutline(text).sections;
+                        return t ? this.peekInfo(t.id).then((i) => (i ? i.headings : [])) : [];
+                    },
                     onChange: (value) => { this.draft.body = value; this.queueDraft(); },
                     onNotice: (text) => this.showMessage(text, 'info'),
                     slash: () => codexSlashItems(templates, today, language)

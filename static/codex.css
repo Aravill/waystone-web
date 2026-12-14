@@ -39,6 +39,11 @@ button.wikilink--missing {
     cursor: pointer;
 }
 
+/* [[#Heading]] whose heading this page doesn't have: still a link, dotted, with a "Section not found" title */
+.codex-page .game-text a.wikilink--nosection {
+    text-decoration-style: dotted;
+}
+
 button.wikilink {
     padding: 0;
     background: none;
