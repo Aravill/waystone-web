@@ -100,6 +100,49 @@ test.describe('Codices access rights', () => {
 // A 1x1 PNG.
 const TINY_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
+/** An opaque RGB PNG of noise, like a photo saved as PNG: it shrinks a lot as a JPEG. */
+function noisyPng(width, height) {
+  const zlib = require('node:zlib');
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => {
+    let c = 0xffffffff;
+    for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const sum = Buffer.alloc(4);
+    sum.writeUInt32BE(crc(body));
+    return Buffer.concat([len, body, sum]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // RGB
+  const raw = Buffer.alloc((width * 3 + 1) * height);
+  let seed = 1;
+  for (let y = 0; y < height; y++) {
+    const row = y * (width * 3 + 1);
+    for (let i = 1; i <= width * 3; i++) {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      raw[row + i] = (i / 12 + y / 3 + (seed >> 16) % 48) & 0xff;
+    }
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', zlib.deflateSync(raw, { level: 1 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
 test.describe('Codices pictures and tags', () => {
   let editor;
   let codex;
@@ -151,6 +194,21 @@ test.describe('Codices pictures and tags', () => {
     expect((await viewer.get(img.url)).status()).toBe(200);
     expect((await viewer.delete(`/api/codices/pages/${pageId}/pictures/${img.id}`)).status()).toBe(403);
     await viewer.dispose();
+  });
+
+  test('a large PNG photo is stored as a smaller JPEG scaled to 2560 px, under its uploaded name', async () => {
+    const png = noisyPng(3000, 400);
+    const res = await editor.post(`/api/codices/pages/${pageId}/pictures`, {
+      data: png, headers: { 'Content-Type': 'image/png', 'X-File-Name': 'big%20photo.png' },
+    });
+    expect(res.status()).toBe(201);
+    const { image } = await res.json();
+    expect(image.name).toBe('big photo.png');
+    expect(image.url).toMatch(/\.jpg$/);
+    expect([image.width, image.height]).toEqual([2560, 341]);
+    const file = await editor.get(image.url);
+    expect(file.headers()['content-type']).toBe('image/jpeg');
+    expect((await file.body()).length).toBeLessThan(png.length / 2);
   });
 
   test('tags: add them on a page, click one to list its pages', async ({ page }) => {
