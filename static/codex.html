@@ -11,7 +11,7 @@
     <script src="/static/theme.js?v=8"></script>
     <link rel="stylesheet" href="/static/styles.css?v=89">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
-    <link rel="stylesheet" href="/static/codex.css?v=55">
+    <link rel="stylesheet" href="/static/codex.css?v=56">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -952,11 +952,19 @@
                                             <p class="cx-tpl-grouplabel" x-text="g.label"></p>
                                             <div class="cx-tpl-cards">
                                                 <template x-for="t in g.items" :key="t.id">
-                                                    <button type="button" class="cx-tpl-card" role="radio" :aria-checked="t.id === tplSelected.id ? 'true' : 'false'" :tabindex="t.id === tplSelected.id ? 0 : -1" @click="pickTpl(t.id)">
-                                                        <em class="cx-tpl-def" x-show="t.id === npDefault.id">Folder default</em>
-                                                        <strong x-text="t.name"></strong>
-                                                        <span x-text="t.description"></span>
-                                                    </button>
+                                                    <div class="cx-tpl-item" @mouseenter="tplTipPlace($el)" @focusin="tplTipPlace($el)">
+                                                        <button type="button" class="cx-tpl-card" role="radio" :aria-checked="t.id === tplSelected.id ? 'true' : 'false'" :tabindex="t.id === tplSelected.id ? 0 : -1" :aria-describedby="tplTipId(t)" @click="pickTpl(t.id)">
+                                                            <em class="cx-tpl-def" x-show="t.id === npDefault.id">Folder default</em>
+                                                            <strong x-text="t.name"></strong>
+                                                            <span x-text="t.description"></span>
+                                                        </button>
+                                                        <div class="cx-tpl-tip" role="tooltip" :id="tplTipId(t)" x-data="{ get tip() { return tplTip(t); } }">
+                                                            <template x-if="tip.note"><p x-text="tip.note"></p></template>
+                                                            <template x-if="tip.fields"><p><b>Fields:</b> <span x-text="tip.fields"></span></p></template>
+                                                            <template x-if="tip.sections"><p><b>Sections:</b> <span x-text="tip.sections"></span></p></template>
+                                                            <template x-if="tip.tags"><p><b>Adds tags:</b> <span x-text="tip.tags"></span></p></template>
+                                                        </div>
+                                                    </div>
                                                 </template>
                                             </div>
                                         </div>
@@ -1404,6 +1412,6 @@
     <script src="/static/codex-pins.js?v=1"></script>
     <script src="/static/codex-map.js?v=2"></script>
     <script src="/static/codex-map-page.js?v=2"></script>
-    <script src="/static/codex.js?v=50"></script>
+    <script src="/static/codex.js?v=51"></script>
 </body>
 </html>

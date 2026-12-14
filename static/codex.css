@@ -3097,6 +3097,86 @@ html:has(dialog.cx-lightbox[open]) {
     outline-offset: 2px;
 }
 
+/* A card's tooltip: the template's fields, sections and tags. Hover or keyboard focus shows it under
+   the card (above it when the dialog's footer is in the way); it never takes the pointer, so the
+   card it covers can still be hovered. Without hover (touch) the chosen card's outline sits under it. */
+.cx-tpl-item {
+    position: relative;
+    display: grid;
+}
+
+.cx-tpl-tip {
+    display: none;
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    left: 0;
+    z-index: 3;
+    width: max(100%, 18rem);
+    max-width: calc(100vw - 2rem);
+    padding: 0.375rem 0.625rem;
+    background: var(--bg);
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    pointer-events: none;
+}
+
+.cx-tpl-item:nth-of-type(even) .cx-tpl-tip {
+    left: auto;
+    right: 0;
+}
+
+.cx-tpl-item--up .cx-tpl-tip {
+    top: auto;
+    bottom: calc(100% + 0.375rem);
+}
+
+.cx-tpl-item:hover .cx-tpl-tip,
+.cx-tpl-card:focus-visible + .cx-tpl-tip {
+    display: block;
+}
+
+.cx-tpl-tip p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.cx-tpl-tip p + p {
+    margin-top: 0.25rem;
+}
+
+.cx-tpl-tip b {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+@media (hover: none) {
+    .cx-tpl-cards {
+        grid-auto-flow: row dense;
+    }
+
+    .cx-tpl-item {
+        display: contents;
+    }
+
+    .cx-tpl-item:hover .cx-tpl-tip,
+    .cx-tpl-card:focus-visible + .cx-tpl-tip {
+        display: none;
+    }
+
+    .cx-tpl-card[aria-checked="true"] + .cx-tpl-tip {
+        display: block;
+        position: static;
+        z-index: auto; /* a grid item takes z-index even when static: keep it under the sticky footer */
+        grid-column: 1 / -1;
+        width: auto;
+        max-width: none;
+        background: var(--folio);
+        border-color: var(--line);
+    }
+}
+
 .cx-tpl-preview {
     min-height: 18rem;
     max-height: 50vh;
