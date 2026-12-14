@@ -333,13 +333,14 @@ type TimelineCalendar struct {
 }
 
 // GraphPage is one page of a codex for the graph: the start of its newest revision's body (for
-// the excerpt) and its tag names.
+// the excerpt), its tag names and its session (set on a campaign journal entry).
 type GraphPage struct {
-	ID       string
-	Title    string
-	FolderID string
-	Body     string
-	Tags     []string
+	ID        string
+	Title     string
+	FolderID  string
+	SessionID string
+	Body      string
+	Tags      []string
 }
 
 // GraphLink is one stored [[link]] between two pages of a codex; ToPageID is "" when the target

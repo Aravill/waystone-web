@@ -3547,6 +3547,10 @@ html:has(dialog.cx-lightbox[open]) {
     color: var(--ink);
 }
 
+.gv-settings label.ck[hidden] {
+    display: none;
+}
+
 .gv-settings label.ck input {
     width: 1rem;
     height: 1rem;

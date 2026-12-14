@@ -12,14 +12,16 @@ import (
 // wikiLinkRe matches [[Title]] and [[Title|label]]. Mirrored in static/codex.js.
 var wikiLinkRe = regexp.MustCompile(`\[\[([^\[\]\n|]{1,200})(?:\|([^\[\]\n]{1,200}))?\]\]`)
 
-// ParsedLink is one [[...]] in a body. Start/End cover the whole match, TextStart/TextEnd just the title part.
+// ParsedLink is one [[...]] in a body. Start/End cover the whole match, TextStart/TextEnd just the title part
+// (with any spaces around it). Text and Label are trimmed, so [[ Title | label ]] is [[Title|label]].
 type ParsedLink struct {
 	Text, Label        string
 	Start, End         int
 	TextStart, TextEnd int
 }
 
-// ParseWikiLinks lists the [[links]] in a body; ![[...]] image embeds are not links.
+// ParseWikiLinks lists the [[links]] in a body; ![[...]] image embeds are not links, and neither is a link
+// whose title is only whitespace (the templates' empty [[ ]]).
 func ParseWikiLinks(body string) []ParsedLink {
 	var out []ParsedLink
 	for _, m := range wikiLinkRe.FindAllStringSubmatchIndex(body, -1) {
@@ -28,7 +30,7 @@ func ParseWikiLinks(body string) []ParsedLink {
 		}
 		l := ParsedLink{Start: m[0], End: m[1], TextStart: m[2], TextEnd: m[3], Text: strings.TrimSpace(body[m[2]:m[3]])}
 		if m[4] >= 0 {
-			l.Label = body[m[4]:m[5]]
+			l.Label = strings.TrimSpace(body[m[4]:m[5]])
 		}
 		if l.Text != "" {
 			out = append(out, l)

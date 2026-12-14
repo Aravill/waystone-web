@@ -11,7 +11,7 @@
     <script src="/static/theme.js?v=8"></script>
     <link rel="stylesheet" href="/static/styles.css?v=89">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
-    <link rel="stylesheet" href="/static/codex.css?v=56">
+    <link rel="stylesheet" href="/static/codex.css?v=57">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -234,6 +234,7 @@
                                 <label>Highlight a tag<select id="gvTag"><option value="">None</option></select></label>
                                 <label class="ck"><input type="checkbox" id="gvMissing" checked> Pages not written yet</label>
                                 <label class="ck"><input type="checkbox" id="gvOrphans" checked> Pages with no links</label>
+                                <label class="ck" id="gvMetaRow" title="Campaign journal entries and pages tagged meta" hidden><input type="checkbox" id="gvMeta"> Journal and meta pages <span class="muted" id="gvMetaCount"></span></label>
                                 <label class="ck"><input type="checkbox" id="gvLabels" checked> Always show titles</label>
                             </details>
                             <div class="gv-card" id="gvCard" role="dialog" aria-labelledby="gvCardTitle" hidden>
@@ -1404,14 +1405,14 @@
     </div>
 
     <script src="/static/notifications.js?v=21"></script>
-    <script src="/campaigns.js?v=70"></script>
-    <script src="/static/codex-editor.js?v=8"></script>
-    <script src="/static/codex-graph.js?v=4"></script>
-    <script src="/static/codex-help.js?v=11"></script>
+    <script src="/campaigns.js?v=71"></script>
+    <script src="/static/codex-editor.js?v=9"></script>
+    <script src="/static/codex-graph.js?v=5"></script>
+    <script src="/static/codex-help.js?v=12"></script>
     <script src="/static/codex-books.js?v=1"></script>
     <script src="/static/codex-pins.js?v=1"></script>
     <script src="/static/codex-map.js?v=2"></script>
     <script src="/static/codex-map-page.js?v=2"></script>
-    <script src="/static/codex.js?v=51"></script>
+    <script src="/static/codex.js?v=53"></script>
 </body>
 </html>

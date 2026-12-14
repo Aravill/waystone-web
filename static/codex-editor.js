@@ -58,7 +58,8 @@
             decoration: (m) => {
                 if (m[0][0] === '!') return Decoration.mark({ class: 'cm-imgref' });
                 if (m[2] === '') return null; // [[Title|]] has no label, so it is no link
-                return Decoration.mark({ class: 'cm-wikilink' + (known().has(norm(m[1])) ? '' : ' cm-wikilink--missing') });
+                const k = norm(m[1]); // an empty [[ ]] is a slot to fill in, not a missing page
+                return Decoration.mark({ class: 'cm-wikilink' + (!k || known().has(k) ? '' : ' cm-wikilink--missing') });
             }
         });
         const wikilinks = ViewPlugin.fromClass(class {
@@ -93,16 +94,22 @@
             return options.length ? { from: m.from, options, filter: false } : null;
         };
 
-        // After "[[": titles insert "Title]]", aliases insert "Title|alias]]".
+        // After "[[": titles insert "Title]]", aliases insert "Title|alias]]". Spaces right after "[[" are
+        // ignored (links are trimmed), so "[[ Kar" still offers "Karrow Ford" and the space is replaced too.
         const complete = (ctx) => {
             const m = ctx.matchBefore(/\[\[[^\[\]\n|]*/);
             if (!m || (m.from > 0 && ctx.state.doc.sliceString(m.from - 1, m.from) === '!')) return null;
+            const lead = m.text.slice(2).match(/^\s*/)[0].length;
+            const put = (text) => !lead ? text : (v, c, from, to) => v.dispatch({
+                changes: { from: from - lead, to, insert: text }, selection: { anchor: from - lead + text.length }, userEvent: 'input.complete', scrollIntoView: true
+            });
             const options = [];
             for (const p of titles()) {
-                options.push({ label: p.title, detail: p.kind === 'map' ? 'map' : '', apply: p.title + ']]' });
-                for (const a of p.aliases || []) options.push({ label: a, detail: '→ ' + p.title, apply: p.title + '|' + a + ']]' });
+                options.push({ label: p.title, detail: p.kind === 'map' ? 'map' : '', apply: put(p.title + ']]') });
+                for (const a of p.aliases || []) options.push({ label: a, detail: '→ ' + p.title, apply: put(p.title + '|' + a + ']]') });
             }
-            return { from: m.from + 2, options, validFor: /^[^\[\]\n|]*$/ };
+            // A space typed right after "[[" re-runs this (validFor fails), so lead is counted again.
+            return { from: m.from + 2 + lead, options, validFor: /^(?!\s)[^\[\]\n|]*$/ };
         };
 
         // The / menu: "/" at a line start or after whitespace, then up to 20 word characters, filtered on the
