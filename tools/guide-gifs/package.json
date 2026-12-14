@@ -1,0 +1,9 @@
+{
+  "name": "waystone-guide-gifs",
+  "private": true,
+  "description": "Records the writing guide's GIFs; see scenes.js.",
+  "dependencies": {
+    "gifenc": "1.0.3",
+    "pngjs": "7.0.0"
+  }
+}

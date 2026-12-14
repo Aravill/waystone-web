@@ -21,10 +21,18 @@ const CODEX_HELP = [
     {
         id: 'links',
         title: 'Linking pages',
-        intro: '<p>Put a page\'s title or alias in double brackets to link to it. Links reach only the pages of the same codex, ignore capital letters and need the title on one line (no <code>[</code>, <code>]</code> or <code>|</code> inside it). A link to a page that does not exist yet is drawn dashed: click it to create the page, or find it under Wanted pages. Linked pages show the link in their "Linked from" box.</p>' +
+        intro: '<p>A codex is a small wiki: its pages point at each other, and the codex keeps track of what points where. Put a page\'s title or alias in double brackets to link to it. Links reach only the pages of the same codex, ignore capital letters and need the title on one line (no <code>[</code>, <code>]</code> or <code>|</code> inside it).</p>' +
             '<ul><li>Type <code>[[</code> in the editor and pick a page from the suggestions.</li>' +
             '<li>Select some words and press Ctrl+K (Cmd+K on a Mac) or the Link button. They become a link to the page of that title, or to a new page of that name.</li>' +
-            '<li>After you save a page with links to pages that do not exist, a dialog offers to create them in one go.</li></ul>',
+            '<li>A link to a page that does not exist yet is drawn dashed. Click it to create the page, or find it under Wanted pages. After you save a page with such links, a dialog offers to create them in one go.</li></ul>' +
+            '<p>Every link also works backwards. A page lists the pages that link to it in its "Linked from" box, draws them in its Local graph, and offers to link plain mentions of its title under "Mentioned, not linked". Hover a link to see the start of its page without leaving yours. Graph view shows the whole codex.</p>' +
+            '<p>Rename a page from its More menu and the links to it in this codex are rewritten to the new title. Aliases (also in More) are other names a page answers to, like "the Stag" for The Gilded Stag: <code>[[the Stag]]</code> then leads there too.</p>',
+        demos: [
+            { src: '/static/img/guide/wiki-link-type.gif', width: 932, height: 400, alt: 'Typing [[Gil in the editor shows The Gilded Stag as a suggestion; Enter completes the link and the preview shows it.', caption: 'Type [[ and a few letters, then pick a page with Enter.' },
+            { src: '/static/img/guide/wiki-link-selection.gif', width: 932, height: 400, alt: 'The words Mara Voss are selected and the Link button turns them into a link. Then Drowned Bell is selected and Ctrl+K makes it a dashed link to a page that does not exist yet.', caption: 'Select words, then press Link or Ctrl+K. A name with no page yet gives a dashed link.' },
+            { src: '/static/img/guide/wiki-missing-pages.gif', width: 1180, height: 610, alt: 'A page is saved with a link to The Drowned Bell. A dialog offers to create it with a folder and a template; after Save and create the new page shows in the page tree and the link is solid.', caption: 'Save a page with links to missing pages and create them in one go.' },
+            { src: '/static/img/guide/wiki-follow-link.gif', width: 932, height: 560, alt: 'Clicking the Stag on Brindle\'s page opens The Gilded Stag; further down, its Local graph and Linked from box show Brindle the Innkeeper.', caption: 'Follow a link, and the page you land on knows who links to it.' }
+        ],
         examples: [
             { src: 'The [[Old Mill]] stands by the river.', note: 'A link to a page' },
             { src: 'Ask at [[The Gilded Stag|the inn]] about the [[Old Mill|mill]].', note: 'After a bar, the text shown instead of the title' },
@@ -98,6 +106,34 @@ const CODEX_HELP = [
         title: 'The / menu',
         intro: '<p>While writing, type <code>/</code> at the start of a line or after a space to open a menu of snippets, then keep typing to narrow it down and press Enter. The Insert / button above the editor opens the same menu. Below are the snippets, with what each puts in the page. The menu also offers today\'s date and, for every template that has <code>##</code> headings, "{template name} headings", which inserts just those headings. The menu is always in English; in a Czech codex the text it inserts is Czech.</p>',
         snippets: true,
+        examples: []
+    },
+    {
+        id: 'timelines',
+        title: 'Timeline pages',
+        intro: '<p>A timeline is a page of dated events, newest at the top, under a short intro. Choose Timeline as the type in the New page dialog; the type can\'t be changed later. Edit writes the intro as on any page, and the events are added on the page itself.</p>' +
+            '<ul><li><b>Add event</b> asks for a date and either a page or a title. Link a page and the event takes its title and shows the start of its text, so renaming the page renames the event. Leave the page out and write a title for an event that needs no page of its own, or tick "Create a page for it" to make one from the Event template (in a top-level Events folder if there is one).</li>' +
+            '<li>The year is required, the month and day are optional. Events in the same year are grouped under it, and long gaps are marked ("85 years earlier").</li>' +
+            '<li>Each event has an Edit link to change its date, link or title, or delete it. Events save at once and are not part of the page\'s History.</li>' +
+            '<li><b>Calendar…</b> in the More menu names the months and the era, for a world with its own calendar: with months Thaw, Seedfall, Highsun, Harvest, Mists… and the era AR, the 3rd day of the 5th month of 1187 reads "3 Mists 1187 AR". A year before the era is written as a negative number, such as -40, and is shown with the "before era" name.</li>' +
+            '<li>The Jump to box lists the timeline\'s years. A page linked from an event shows an "On the timeline" box that leads back to it.</li></ul>',
+        demos: [
+            { src: '/static/img/guide/timeline-add-event.gif', width: 932, height: 760, alt: 'Add event opens a dialog; typing gild finds The Gilded Stag, the date 9 Mists 1243 is entered, and the new event appears at the top of the timeline with a preview of the page.', caption: 'Add an event that links a page, then hover it for a preview.' }
+        ],
+        examples: []
+    },
+    {
+        id: 'maps',
+        title: 'Map pages',
+        intro: '<p>A map is a page with one zoomable picture and pins on it. Choose Map as the type in the New page dialog; a new map asks for its picture (PNG, JPEG, WebP or GIF, up to 25 MB). A map has no text of its own, but it has a title, aliases, tags, a folder and attachments like any page. Drag to move around, scroll or use + and − to zoom, and Full screen fills the window (Esc goes back).</p>' +
+            '<ul><li><b>Add pin</b>, then click the place (or move the map under the cross and press Enter). In the dialog either link a page of the codex, and the pin takes its title, or give the pin a name and a short description. Pick an icon and a colour. "Create a page for it" makes an article for the pin in the map\'s folder.</li>' +
+            '<li>Click a pin to see its description, or the start of its linked page with an Open page button. People who can edit also get Edit, Move and Delete there. A page that a pin links to shows an "On the map" box that opens the map at that pin.</li>' +
+            '<li>The Pins box lists every pin, with a search, and the icons in use. Click an icon there to hide or show its pins (for you only).</li>' +
+            '<li><b>Set scale…</b> in the More menu: click two points and type how far apart they are, in any unit (km, leagues, days…). A scale bar then appears, and the <b>Ruler</b> measures a route for everyone. Nothing measured is saved.</li>' +
+            '<li><b>Replace image…</b> swaps the picture for a new one; the pins keep their places. History lists every change to the pins, with Undo, and the older pictures, with Restore.</li></ul>',
+        demos: [
+            { src: '/static/img/guide/map-add-pin.gif', width: 751, height: 754, alt: 'Add pin, a click on the coast, then a dialog: the name Smugglers\' cove, a description, the Cave icon and the colour Teal. The new pin appears and its preview opens; then the Port Aster pin shows the start of its linked page and Open page.', caption: 'Add a pin, then open a pin that links a page.' }
+        ],
         examples: []
     },
     {
