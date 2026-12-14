@@ -24,8 +24,8 @@ the text the app writes into pages. The interface stays English.
   the language does.
 - **Built-in templates**: names, descriptions, text and tags. The ids (`builtin:session`…) are the same
   in every language, so folder defaults and the last used template keep working.
-  - Czech names: Prázdná stránka, Sezení, Postava, Sídlo, Místo, Událost, Frakce, Předmět, Historie.
-  - Czech tags: sezení, npc, sídlo, místo, událost, frakce, předmět, historie. A codex switched later can
+  - Czech names: Prázdná stránka, Sezení, Postava, Místo, Událost, Frakce, Předmět, Historie.
+  - Czech tags: sezení, npc, místo, událost, frakce, předmět, historie. A codex switched later can
     have both `event` and `událost`; merging is by hand.
 - **Dates** (`{{date}}`, Today's date, the quick note stamp, a journal page's date, also in a codex's own
   templates): `Nov 23, 2026` or `23. 11. 2026`. The Czech one has no-break spaces, and the page renderer never takes such a date

@@ -15,7 +15,7 @@ A map is the third page type, beside Article and Timeline. It is one zoomable im
 - The name is a label above the pin. A linked pin's label is underlined.
 - Every pin has an icon and a colour. 27 icons from game-icons.net (CC BY 3.0, credited in the pin dialog and in `static/vendor/game-icons/LICENSE`) and 8 colours, the same in both themes because the map image doesn't change either.
 - Clicking a pin opens a small preview: the description or the start of the linked page's text, who added the pin and when, and **Open page** for a linked one. Editors also get Edit, Move and Delete there. On a phone it is a sheet at the bottom of the map.
-- **Adding:** Add pin, then click the place (or move the map under the cross and press Enter), then the dialog: link a page or write a name, description, icon, colour. **Create a page for it** makes an article in the map's folder (the Settlement template for a settlement or city pin, else Landmark, under the description typed) and links it.
+- **Adding:** Add pin, then click the place (or move the map under the cross and press Enter), then the dialog: link a page or write a name, description, icon, colour. **Create a page for it** makes an article in the map's folder (the Place template, under the description typed) and links it.
 - **Moving:** Move in the preview, then drag the pin, click its new place or use the arrow keys; Save or Cancel (Esc). Dragging an ordinary pin only pans the map.
 - Pins get smaller as you zoom out, and a label that would cover another label or pin hides until you zoom in, hover or focus the pin.
 - The side panel lists all pins (with a search box; a click flies there and opens the preview) and the icons in use; clicking an icon hides or shows its pins, for you only.

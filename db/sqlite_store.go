@@ -668,6 +668,10 @@ func (s *SQLiteStore) initSchema() error {
 			return fmt.Errorf("failed to add codex_folders.default_template column: %w", err)
 		}
 	}
+	// The Settlement and Landmark built-in templates were merged into Place (retiredBuiltinIDs in api).
+	if _, err := s.db.Exec(`UPDATE codex_folders SET default_template = 'builtin:place' WHERE default_template IN ('builtin:settlement', 'builtin:landmark')`); err != nil {
+		return fmt.Errorf("failed to update retired folder templates: %w", err)
+	}
 	if has, err := s.columnExists("codices", "language"); err != nil {
 		return fmt.Errorf("failed to inspect codices table: %w", err)
 	} else if !has {

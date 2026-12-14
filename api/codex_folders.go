@@ -178,7 +178,9 @@ func handleCodexFolderRoutes(w http.ResponseWriter, r *http.Request, parts []str
 			codexFolderError(w, db.ErrFolderNotFound, "retrieve folder")
 			return
 		}
-		if t := *req.DefaultTemplate; t != "" && builtinTemplateByID(t, models.LangEnglish) == nil { // the ids are the same in every language
+		if b := builtinTemplateByID(*req.DefaultTemplate, models.LangEnglish); b != nil { // the ids are the same in every language
+			*req.DefaultTemplate = builtinTemplatePrefix + b.ID // a retired id is stored as the one that replaced it
+		} else if t := *req.DefaultTemplate; t != "" {
 			ct, err := db.GetCodexTemplate(t)
 			if err != nil {
 				codexServerError(w, "retrieve template")
