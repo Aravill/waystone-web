@@ -966,6 +966,9 @@ window.codexPage = function () {
             this.tagFilter = (new URLSearchParams(location.search).get('tag') || '').trim();
             document.addEventListener('keydown', (event) => this.onGlobalKey(event));
             document.addEventListener('click', (event) => this.onImageClick(event));
+            window.addEventListener('hashchange', () => {
+                if (this.screen === 'page' && this.page) this.goToSection();
+            });
             window.matchMedia('(min-width: 901px)').addEventListener('change', (e) => e.matches && this.closeNav(false));
             window.addEventListener('scroll', () => {
                 if (this.peek.open) this.hidePeek();
@@ -1206,7 +1209,7 @@ window.codexPage = function () {
                     if (r.screen === 'page' && data.page.kind === 'map') this.$nextTick(() => this.mountMap());
                     document.title = 'Waystone - ' + data.page.title;
                     if (location.pathname !== this.pageUrl(data.page) + (r.screen === 'page' ? '' : '/' + r.screen)) {
-                        history.replaceState(null, '', this.pageUrl(data.page) + (r.screen === 'page' ? '' : '/' + r.screen) + location.search);
+                        history.replaceState(null, '', this.pageUrl(data.page) + (r.screen === 'page' ? '' : '/' + r.screen) + location.search + location.hash);
                     }
                     if (r.screen === 'edit' && !this.draft) await this.initDraft();
                     if (r.screen === 'history' && data.page.kind === 'map') {
@@ -1667,16 +1670,21 @@ window.codexPage = function () {
             // page is in, or say it isn't there (the page then stays at the top).
             if (!this.tocHashDone && this.page) {
                 this.tocHashDone = true;
-                let hash = location.hash.slice(1);
-                try {
-                    hash = decodeURIComponent(hash);
-                } catch (error) {
-                    // keep the raw hash
-                }
-                const t = this.toc.find((x) => x.id === hash);
-                if (t) document.getElementById(t.id)?.scrollIntoView({ block: 'start' });
-                else if (hash.startsWith('sec-')) this.showMessage('Section not found on this page.', 'info');
+                this.goToSection();
             }
+        },
+        // Scrolls to the heading the address's #sec-… names, or says it isn't there. Also on a hash change, since a
+        // [[#Heading]] link or an edited address moves within the page without a reload.
+        goToSection() {
+            let hash = location.hash.slice(1);
+            try {
+                hash = decodeURIComponent(hash);
+            } catch (error) {
+                // keep the raw hash
+            }
+            const t = this.toc.find((x) => x.id === hash);
+            if (t) document.getElementById(t.id)?.scrollIntoView({ block: 'start' });
+            else if (hash.startsWith('sec-')) this.showMessage('Section not found on this page.', 'info');
         },
         updateToc() {
             let active = this.toc.length ? this.toc[0].id : '';

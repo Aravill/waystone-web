@@ -497,6 +497,64 @@ test.describe('Codices link spaces', () => {
   });
 });
 
+test.describe('Codices section links', () => {
+  test('a link to a heading lands scrolled to it; the target lists the source; rename keeps the section', async ({ page }) => {
+    const editor = await apiAs('roy');
+    const codex = (await (await editor.get('/api/codices')).json()).codices.find((c) => c.can_edit);
+    const made = [];
+    try {
+      expect((await editor.post('/api/codices/pages', { data: { title: 'E2E C# Notes', codex_id: codex.id } })).status(), 'a title with #').toBe(400);
+      const filler = Array.from({ length: 40 }, (_, i) => `Paragraph ${i + 1} about the docks and the ships.`).join('\n\n');
+      const target = await editor.post('/api/codices/pages', { data: { title: 'E2E Luskan', codex_id: codex.id, body: `## Harbour\n\n${filler}\n\n## Isle of Blood\n\nThe pirate lords meet here.` } });
+      expect(target.status(), 'create target').toBe(201);
+      const targetId = (await target.json()).page.id;
+      made.push(targetId);
+      const res = await editor.post('/api/codices/pages', { data: { title: 'E2E Section Linker', codex_id: codex.id, body: 'Sail to [[E2E Luskan#Isle of Blood]], [[ E2E Luskan # Isle of Blood | the isle ]] or [[E2E Luskan#No Such Heading]]. See [[#Below]].\n\n## Below\n\nHere.' } });
+      expect(res.status(), 'create linker').toBe(201);
+      const linker = (await res.json()).page;
+      made.push(linker.id);
+
+      // Only the page part is a link target: one row, nothing wanted, [[#Below]] adds nothing.
+      const data = await (await editor.get(`/api/codices/pages/${linker.id}`)).json();
+      expect(data.links.map((l) => [l.text, l.page && l.page.id])).toEqual([['E2E Luskan', targetId]]);
+      const wanted = (await (await editor.get(`/api/codices/c/${codex.id}`)).json()).wanted || [];
+      expect(wanted.filter((w) => /luskan|below|heading/i.test(w.text))).toEqual([]);
+
+      await loginAs(page, 'roy');
+      await page.goto(`/codices/p/${linker.id}/e2e-section-linker`);
+      const links = page.locator('.codex-text a.wikilink');
+      await expect(links).toHaveText(['E2E Luskan › Isle of Blood', 'the isle', 'E2E Luskan › No Such Heading', 'Below']);
+      await expect(links.nth(0)).toHaveAttribute('href', /#sec-isle-of-blood$/);
+      await expect(links.nth(3)).not.toHaveClass(/wikilink--nosection/);
+
+      await links.nth(0).click();
+      await expect(page).toHaveURL(new RegExp(`/codices/p/${targetId}/.*#sec-isle-of-blood$`));
+      await expect(page.locator('#sec-isle-of-blood')).toBeInViewport();
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      await expect(page.locator('[aria-label="Linked from"]')).toContainText('E2E Section Linker');
+
+      // A heading the page doesn't have: said within the page (a hash change) and on arrival, where the page stays
+      // at the top (another slug, so a new load).
+      await page.goto(`/codices/p/${targetId}/e2e-luskan#sec-no-such-heading`);
+      await expect(page.locator('.message')).toContainText('Section not found');
+      await page.goto(`/codices/p/${targetId}/luskan#sec-no-such-heading`);
+      await expect(page.locator('#sec-harbour')).toBeVisible();
+      await expect(page.locator('.message')).toContainText('Section not found');
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+      const renamed = await editor.put(`/api/codices/pages/${targetId}/title`, { data: { title: 'E2E Port Luskan' } });
+      expect(renamed.status(), 'rename').toBe(200);
+      const after = await (await editor.get(`/api/codices/pages/${linker.id}`)).json();
+      expect(after.page.body).toContain('[[E2E Port Luskan#Isle of Blood]]');
+      expect(after.page.body).toContain('# Isle of Blood | the isle ]]');
+      expect(after.page.body).toContain('[[#Below]]');
+    } finally {
+      for (const id of made.reverse()) await editor.delete(`/api/codices/pages/${id}`);
+      await editor.dispose();
+    }
+  });
+});
+
 // The nodes the graph screen draws while meta pages are hidden (mirrors withoutMeta in codex-graph.js).
 function withoutMeta(graph) {
   const drop = new Set(graph.nodes.filter((n) => n.meta).map((n) => n.id));
