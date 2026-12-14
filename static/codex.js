@@ -422,6 +422,24 @@ function codexHelpLangStart() {
     return new URLSearchParams(location.search).get('lang') === 'cs' ? 'cs' : 'en';
 }
 
+// New page's template tooltip: the **Field:** names and the #-### heading texts of a body, in order,
+// outside fenced code, with link brackets and emphasis marks dropped.
+function codexTemplateOutline(body) {
+    const fields = [];
+    const sections = [];
+    const plain = (s) => s.replace(/\[\[([^\[\]|]*)\|([^\[\]]*)\]\]/g, '$2').replace(/\[\[([^\[\]]*)\]\]/g, '$1').replace(/[*_`]/g, '').trim();
+    let fence = false;
+    for (const line of String(body || '').split('\n')) {
+        if (/^[ \t]{0,3}(```|~~~)/.test(line)) fence = !fence;
+        if (fence) continue;
+        const h = line.match(/^[ \t]{0,3}#{1,3}[ \t]+(\S.*)$/);
+        const f = !h && line.match(/^\s*\*\*([^*\n]+?):\*\*/);
+        const text = h ? plain(h[1].replace(/[ \t]+#+[ \t]*$/, '')) : f ? plain(f[1]) : '';
+        if (text) (h ? sections : fields).push(text);
+    }
+    return { fields, sections };
+}
+
 // A codex's languages: the one it has decides its built-in templates and the text written into its pages
 // (docs/design/codex-language.md). The interface stays English.
 const CODEX_LANGUAGES = [{ id: 'en', name: 'English' }, { id: 'cs', name: 'Czech' }];
@@ -2729,6 +2747,34 @@ window.codexPage = function () {
             // An empty [[ ]] shows as a dotted "…" so it reads as a blank to fill in.
             const text = this.fillTpl(t.body, this.dlg.title.trim() || 'Untitled').replace(/\[\[\s*\]\]/g, '[[…]]');
             return codexMarkdown(text, null, false, null, null, false, this.users);
+        },
+        // A template card's tooltip (aria-describedby): its id, and what the page will contain.
+        tplTipId(t) {
+            return 'dTplTip-' + t.id.replace(/[^\w-]/g, '-');
+        },
+        tplTip(t) {
+            const o = codexTemplateOutline(this.fillTpl(t.body || '', this.dlg.title.trim() || 'Untitled'));
+            const empty = !String(t.body || '').trim();
+            return {
+                fields: o.fields.join(' · '),
+                sections: o.sections.join(' · '),
+                note: empty ? 'Starts as an empty page.' : o.fields.length || o.sections.length ? '' : 'Plain text, no fields or sections.',
+                tags: (t.tags || []).join(', ')
+            };
+        },
+        // Opens the tooltip above its card when there is no room below it, above the dialog's footer.
+        tplTipPlace(item) {
+            const tip = item.querySelector('.cx-tpl-tip');
+            const sheet = item.closest('.modal-content');
+            if (!tip || !sheet || getComputedStyle(tip).position !== 'absolute') return;
+            item.classList.remove('cx-tpl-item--up');
+            const card = item.getBoundingClientRect();
+            const foot = sheet.querySelector('.modal-actions');
+            const head = sheet.querySelector('.modal-header');
+            const bottom = foot ? foot.getBoundingClientRect().top : sheet.getBoundingClientRect().bottom;
+            const top = head ? head.getBoundingClientRect().bottom : sheet.getBoundingClientRect().top;
+            const h = tip.offsetHeight + 8;
+            if (card.bottom + h > bottom && card.top - h >= top) item.classList.add('cx-tpl-item--up');
         },
         // Arrow keys move through the template cards like a radio group.
         onTplKey(event) {

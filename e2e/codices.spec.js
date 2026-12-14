@@ -246,7 +246,17 @@ test.describe('Codices templates and copying', () => {
     await loginAs(page, 'roy');
     await page.goto(`/codices/c/${codex.id}`);
     await page.getByRole('button', { name: '+ New page' }).click();
-    await page.getByRole('radio', { name: /E2E tavern/ }).click();
+    // Each card describes what the page will contain: on hover, and on keyboard focus.
+    const tavern = page.getByRole('radio', { name: /E2E tavern/ });
+    await expect(tavern).toHaveAccessibleDescription('Sections: Rooms Adds tags: e2e-tpl-tag');
+    await tavern.hover();
+    await expect(page.locator('#' + (await tavern.getAttribute('aria-describedby')))).toBeVisible();
+    await page.getByRole('radio', { name: /Blank page/ }).click();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#dTplTip-builtin-session')).toBeVisible();
+    await expect(page.locator('#dTplTip-builtin-session')).toContainText('Fields: Date · Who was there');
+    await expect(page.getByRole('radio', { name: /Blank page/ })).toHaveAccessibleDescription('Starts as an empty page.');
+    await tavern.click();
     await page.getByLabel('Title').fill('E2E Prancing Pony');
     await expect(page.locator('.cx-tpl-preview')).toContainText('About E2E Prancing Pony.');
     await page.getByRole('button', { name: 'Create page' }).click();
