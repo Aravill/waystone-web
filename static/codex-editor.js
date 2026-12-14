@@ -58,7 +58,8 @@
             decoration: (m) => {
                 if (m[0][0] === '!') return Decoration.mark({ class: 'cm-imgref' });
                 if (m[2] === '') return null; // [[Title|]] has no label, so it is no link
-                return Decoration.mark({ class: 'cm-wikilink' + (known().has(norm(m[1])) ? '' : ' cm-wikilink--missing') });
+                const k = norm(m[1]); // an empty [[ ]] is a slot to fill in, not a missing page
+                return Decoration.mark({ class: 'cm-wikilink' + (!k || known().has(k) ? '' : ' cm-wikilink--missing') });
             }
         });
         const wikilinks = ViewPlugin.fromClass(class {
