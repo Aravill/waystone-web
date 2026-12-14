@@ -146,7 +146,7 @@ func handleUploadPicture(w http.ResponseWriter, r *http.Request, id string) {
 	if err != nil {
 		raw = ""
 	}
-	file, cfg, ok := receiveCodexImage(w, r)
+	file, cfg, ok := receiveCodexImage(w, r, pictureImage)
 	if !ok {
 		return
 	}

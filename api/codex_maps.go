@@ -275,7 +275,7 @@ func handleUploadMapImage(w http.ResponseWriter, r *http.Request, id string) {
 		codexMapError(w, db.ErrNotMap, "")
 		return
 	}
-	file, cfg, ok := receiveCodexImage(w, r)
+	file, cfg, ok := receiveCodexImage(w, r, mapImageKind)
 	if !ok {
 		return
 	}
@@ -290,9 +290,9 @@ func handleUploadMapImage(w http.ResponseWriter, r *http.Request, id string) {
 }
 
 // receiveCodexImage stores the request body as an image in the upload directory (PNG, JPEG, WebP
-// or GIF, 25 MB at most, sniffed rather than trusted) and returns its stored file name and size.
-// On failure it has already written the error response.
-func receiveCodexImage(w http.ResponseWriter, r *http.Request) (string, image.Config, bool) {
+// or GIF, 25 MB at most, sniffed rather than trusted), compressed for its kind (image_compress.go),
+// and returns its stored file name and size. On failure it has already written the error response.
+func receiveCodexImage(w http.ResponseWriter, r *http.Request, kind imageKind) (string, image.Config, bool) {
 	// The server-wide timeouts suit small bodies; give this one room (unsupported writers ignore it).
 	rc := http.NewResponseController(w)
 	_ = rc.SetReadDeadline(time.Now().Add(uploadTimeout))
@@ -333,13 +333,36 @@ func receiveCodexImage(w http.ResponseWriter, r *http.Request) (string, image.Co
 		writeJSONError(w, http.StatusBadRequest, "this GIF is damaged, has more than 1000 frames, or has a frame larger than the image")
 		return "", image.Config{}, false
 	}
-	file := db.GenerateUUID() + ext
-	if err := db.CommitUpload(tmp, file); err != nil {
+	data, err := io.ReadAll(io.NewSectionReader(tmp, 0, size))
+	if err != nil {
+		db.DiscardUpload(tmp)
+		log.Printf("failed to read image: %v", err)
+		codexServerError(w, "store the image")
+		return "", image.Config{}, false
+	}
+	out, err := compressImage(data, ext, kind)
+	if errors.Is(err, errTooManyPixels) {
+		db.DiscardUpload(tmp)
+		writeJSONError(w, http.StatusBadRequest, "The image is too large (over "+kind.label+" megapixels); scale it down first.")
+		return "", image.Config{}, false
+	} else if err != nil {
+		db.DiscardUpload(tmp)
+		writeJSONError(w, http.StatusBadRequest, "the image could not be read")
+		return "", image.Config{}, false
+	}
+	file := db.GenerateUUID() + out.ext
+	if out.changed {
+		db.DiscardUpload(tmp)
+		err = db.WriteUpload(file, func(f io.Writer) error { _, err := f.Write(out.data); return err })
+	} else {
+		err = db.CommitUpload(tmp, file)
+	}
+	if err != nil {
 		log.Printf("failed to store image: %v", err)
 		codexServerError(w, "store the image")
 		return "", image.Config{}, false
 	}
-	return file, cfg, true
+	return file, image.Config{ColorModel: cfg.ColorModel, Width: out.width, Height: out.height}, true
 }
 
 // removeCodexFiles deletes stored map images and pictures after their page is gone; failures are only logged.
