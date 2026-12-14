@@ -11,7 +11,7 @@
     <script src="/static/theme.js?v=8"></script>
     <link rel="stylesheet" href="/static/styles.css?v=89">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
-    <link rel="stylesheet" href="/static/codex.css?v=53">
+    <link rel="stylesheet" href="/static/codex.css?v=54">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -270,6 +270,12 @@
                             <section class="codex-section" :id="'help-' + sec.id">
                                 <h2 class="section-header" x-text="sec.title"></h2>
                                 <div class="cx-help-intro" x-html="sec.intro"></div>
+                                <template x-for="d in sec.demos || []" :key="d.src">
+                                    <figure class="cx-help-demo">
+                                        <img :src="d.src" :alt="d.alt" :width="d.width" :height="d.height" loading="lazy">
+                                        <figcaption x-text="d.caption"></figcaption>
+                                    </figure>
+                                </template>
                                 <template x-for="(ex, i) in sec.examples" :key="i">
                                     <div class="cx-help-ex">
                                         <p class="cx-help-note" x-show="ex.note" x-text="ex.note"></p>
@@ -1387,7 +1393,7 @@
     <script src="/campaigns.js?v=70"></script>
     <script src="/static/codex-editor.js?v=8"></script>
     <script src="/static/codex-graph.js?v=4"></script>
-    <script src="/static/codex-help.js?v=7"></script>
+    <script src="/static/codex-help.js?v=8"></script>
     <script src="/static/codex-books.js?v=1"></script>
     <script src="/static/codex-pins.js?v=1"></script>
     <script src="/static/codex-map.js?v=2"></script>
