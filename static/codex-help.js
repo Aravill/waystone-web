@@ -1,4 +1,5 @@
-// The writing guide at /codices/help: sections of static intro HTML plus examples. Each example's
+// The writing guide at /codices/help: sections of static intro HTML plus examples, in English here and in
+// Czech in CODEX_HELP_CS below (the guide's CZ/EN switch; codexHelpSections picks one). Each example's
 // `src` is shown as written and rendered through the real codexMarkdown (see codexHelpHtml in codex.js),
 // so what the guide shows is what a page does. A section with `snippets: true` also gets one example
 // per entry of the editor's / menu (CODEX_SNIPPETS).
@@ -146,3 +147,175 @@ const CODEX_HELP = [
         examples: []
     }
 ];
+
+// The guide's own words around the sections, per language (the CZ/EN switch in the guide's header).
+const CODEX_HELP_UI = {
+    en: { title: 'Writing guide', sub: 'How to write a page. Each example shows what you type and what the page makes of it.', toc: 'Sections of the guide', write: 'You write', get: 'You get' },
+    cs: { title: 'Průvodce psaním', sub: 'Jak psát stránky. Každý příklad ukazuje, co napíšeš a co z toho stránka udělá.', toc: 'Části průvodce', write: 'Napíšeš', get: 'Dostaneš' }
+};
+
+// The Czech guide, by section id. It replaces a section's title, intro and examples; demos keep their GIF
+// (which shows the English interface) and take the alt text and caption by position. The interface is
+// English only, so the buttons and boxes it names stay English, in quotes. Examples link the Czech
+// made-up pages of codexHelpHtml and write dates as a Czech codex does (no-break spaces).
+const CODEX_HELP_CS = {
+    text: {
+        title: 'Text',
+        intro: '<p>Stránky se píšou v malé, bezpečné podmnožině Markdownu. Prázdný řádek začíná nový odstavec a jednoduchý konec řádku zůstane koncem řádku. Všechno ostatní se ukáže tak, jak to napíšeš, takže HTML značky nic nedělají. Tabulky, bloky kódu ani přeškrtnutí tu nejsou.</p>',
+        examples: [
+            { src: 'Mlýn na jaře vyhořel.\nNikdo neviděl, kdo ho zapálil.\n\nV létě už byl mlynář pryč.', note: 'Odstavce a konce řádků' },
+            { src: 'Nad průsmykem *bdí* **Řád lucerny**, nebo to aspoň _sami_ tvrdí.', note: '**tučně** a *kurzívou* nebo _kurzívou_ (tučný text smí obsahovat kurzívu)' },
+            { src: '# Průsmyk\nKrátké shrnutí pod nadpisem.\n\n## Nebezpečí\n\n### Padající kamení\nPozor na horní cestu.', note: '# dělá velký nadpis, ## nadpis s pruhem, ### menší. Nadpis patří na první řádek svého odstavce.' },
+            { src: '- Lano\n- Olej do lucerny\n- Mapa, které nikdo nevěří\n\n1. Vyšplhat\n2. Odpočinout si\n3. Sestoupit', note: 'Seznamy začínají -, * nebo 1.' },
+            { src: '- Mithrilová koruna\n  - Čtyři cípy, každý s rytinou\n    - Tři svaté symboly\n    - Jeden prapor\n  - V každém cípu diamant\n- Zamčená truhla', note: 'O dvě mezery víc posunou řádek o úroveň hlouběji. V editoru posouvá řádky seznamu dovnitř a ven Tab a Shift+Tab.' },
+            { src: '> „Tichá voda břehy mele.“\n> Staré mlynářské rčení', note: 'Citace začínají >' },
+            { src: 'Než vyrazíš, přečti si [průvodce pro poutníky](https://example.com/guide).', note: 'Odkazy na web: jen http, https nebo mailto. Otevřou se v nové kartě.' },
+            { src: 'Před bouří.\n\n---\n\nPo bouři.', note: 'Řádek jen ze tří pomlček je oddělovač' }
+        ]
+    },
+    links: {
+        title: 'Odkazy mezi stránkami',
+        intro: '<p>Kodex je malá wiki: jeho stránky na sebe odkazují a kodex si pamatuje, co kam vede. Odkaz uděláš tak, že název stránky nebo její alias napíšeš do dvojitých hranatých závorek. Odkazy vedou jen na stránky stejného kodexu, nezáleží v nich na velkých písmenech a název musí být na jednom řádku (bez <code>[</code>, <code>]</code> a <code>|</code>).</p>' +
+            '<ul><li>Napiš v editoru <code>[[</code> a vyber stránku z nabídky.</li>' +
+            '<li>Označ pár slov a stiskni Ctrl+K (na Macu Cmd+K) nebo tlačítko „Link“. Ze slov se stane odkaz na stránku s tímhle názvem, nebo na novou stránku toho jména.</li>' +
+            '<li>Odkaz na stránku, která ještě neexistuje, je čárkovaný. Klikni na něj a stránku založíš, nebo ji najdi ve „Wanted pages“. Když uložíš stránku s takovými odkazy, dialog nabídne založit je všechny najednou.</li></ul>' +
+            '<p>Každý odkaz funguje i pozpátku. Stránka ukazuje stránky, které na ni odkazují, v rámečku „Linked from“, kreslí je v „Local graph“ a pod „Mentioned, not linked“ nabízí udělat odkazy z míst, kde se její název objevuje jen jako text. Když na odkaz najedeš myší, uvidíš začátek stránky, kam vede, a zůstaneš přitom na své. „Graph view“ ukáže celý kodex.</p>' +
+            '<p>Stránku přejmenuješ v menu „More“ a odkazy na ni se v tomhle kodexu přepíšou na nový název. Aliasy (taky v „More“) jsou další jména, na která stránka slyší, třeba „Jelen“ pro U Zlatého jelena: pak tam vede i <code>[[Jelen]]</code>. Na skloňování ale aliasy nepotřebuješ, k tomu je text za svislou čarou (viz příklady).</p>',
+        demos: [
+            { alt: 'Po napsání [[Gil v editoru se nabídne stránka The Gilded Stag; Enter odkaz dokončí a náhled ho ukáže.', caption: 'Napiš [[ a pár písmen, pak vyber stránku Enterem.' },
+            { alt: 'Slova Mara Voss jsou označená a tlačítko Link z nich udělá odkaz. Pak se označí Drowned Bell a Ctrl+K z nich udělá čárkovaný odkaz na stránku, která ještě neexistuje.', caption: 'Označ slova a stiskni „Link“ nebo Ctrl+K. Jméno, které ještě nemá stránku, dá čárkovaný odkaz.' },
+            { alt: 'Uloží se stránka s odkazem na The Drowned Bell. Dialog nabídne ji založit se složkou a šablonou; po Save and create se nová stránka objeví ve stromu stránek a odkaz je plný.', caption: 'Ulož stránku s odkazy na chybějící stránky a založ je všechny najednou.' },
+            { alt: 'Kliknutí na the Stag na stránce Brindle the Innkeeper otevře The Gilded Stag; níž její Local graph a rámeček Linked from ukazují Brindle the Innkeeper.', caption: 'Jdi po odkazu a stránka, kam dorazíš, ví, kdo na ni odkazuje.' }
+        ],
+        examples: [
+            { src: 'U řeky stojí [[Starý mlýn]].', note: 'Odkaz na stránku' },
+            { src: 'Sejdeme se u [[Starý mlýn|Starého mlýna]], pak zajdeme [[U Zlatého jelena|k Jelenovi]].', note: 'Za svislou čarou text, který se ukáže místo názvu. Hodí se na skloňování: odkaz vede na stránku a text sedí do věty.' },
+            { src: '[[Dutý král]] zatím nikdo nenapsal.', note: 'Stránka, která ještě neexistuje' }
+        ]
+    },
+    people: {
+        title: 'Zmínky o lidech',
+        intro: '<p>Napiš v editoru <code>@</code> a vyber uživatele, nebo napiš celé jeho uživatelské jméno, třeba <code>@roy</code>. Vznikne zmínka, která pořád ukazuje na stejného člověka, ať si později říká jakkoli, a čtenáři vidí jeho aktuální jméno. Kliknutím na ni otevřeš jeho profil. <code>@</code> musí být na začátku řádku nebo za mezerou. Nikomu nepřijde žádné upozornění.</p>',
+        examples: [
+            { src: 'Autor mapy: @[Roy](roy).', note: 'Zmínka tak, jak ji uchovává text, s id uživatele v kulatých závorkách' }
+        ]
+    },
+    pictures: {
+        title: 'Obrázky',
+        intro: '<p>Obrázek přidáš tlačítkem „Add image“ nad editorem, přetažením souboru do editoru nebo vložením ze schránky (PNG, JPEG, WebP nebo GIF, nejvýš 25 MB). Editor za tebe vloží <code>![[název]]</code>. Ručně napsaným vložením umístíš obrázek, který už na stránce je.</p>' +
+            '<p>Za název můžeš přidat volby a popisek, oddělené <code>|</code>. Volby jsou anglická slova <b>small, medium, large, full</b> (velikost) a <b>left, center, right</b> (umístění). Výchozí je medium a right a full je vždycky na střed. Volby platí jen pro obrázek, který je na řádku sám; text ho pak obtéká. Několik obrázků za sebou, každý na vlastním řádku, tvoří galerii, a obrázek uprostřed řádku textu se ukáže malý, přímo v řádku. Když stránku můžeš upravovat, má každý obrázek tlačítko „Layout“, které velikost a umístění změní za tebe.</p>',
+        examples: [
+            { src: '![[mapa.png]]\n\nText obtéká středně velký obrázek vpravo.', note: 'Jen obrázek' },
+            { src: '![[mapa.png|Stará cesta]]\n\nSlova za názvem jsou popisek.', note: 'Popisek' },
+            { src: '![[mapa.png|small left|Stará cesta]]\n\nMalý obrázek vlevo, s popiskem.', note: 'Volby, pak popisek' },
+            { src: '![[mapa.png|full|Údolí za svítání]]', note: 'Na celou šířku, na střed' },
+            { src: '![[mapa.png|Severní brána]]\n![[mapa.png|Jižní brána]]', note: 'Obrázky za sebou tvoří galerii' },
+            { src: 'Pečeť ![[mapa.png]] byla vtisknutá do červeného vosku.', note: 'Uprostřed řádku textu' }
+        ]
+    },
+    attachments: {
+        title: 'Přiložené soubory',
+        intro: '<p>Soubory jako pravidla, handouty nebo deníky postav se přidávají v rámečku „Attachments“ na stránce (jen s právem Edit; PDF, obrázky, Word, Excel, PowerPoint, OpenDocument, txt, md, csv, zip a mp3, každý nejvýš 100 MB). V textu na soubor odkážeš zápisem <code>![[pravidla.pdf]]</code>: ukáže se název a velikost. Slova za názvem se stanou popiskem odkazu. PDF a obrázky se otevřou v prohlížeči, všechno ostatní se stáhne.</p>' +
+            '<p>Každý název souboru může být na stránce jen jednou, obrázky se počítají taky. Když soubor někdo odstraní, text ukáže „Attachment removed“ s jeho názvem; když soubor stejného jména nahraješ znovu, odkaz se vrátí.</p>',
+        examples: [
+            { src: 'Před prvním sezením si přečti ![[pravidla.pdf]].', note: 'Odkaz na soubor' },
+            { src: 'Před prvním sezením si přečti ![[pravidla.pdf|Pravidla pro hráče]].', note: 'S popiskem' }
+        ]
+    },
+    lists: {
+        title: 'Živé seznamy',
+        intro: '<p>Samostatný řádek <code>{{list ...}}</code> ukáže rámeček odpovídajících stránek, který zůstává aktuální, jak se kodex mění. Volby jsou dvojice <code>klíč:hodnota</code> s anglickými klíči (hodnotu s mezerami dej do "uvozovek"); bez voleb seznam ukáže všechny stránky. Stránka sama v seznamu není. Seznamy se kreslí až při zobrazení stránky, takže nepřidávají odkazy, zpětné odkazy ani čáry v grafu.</p>' +
+            '<ul><li><code>tag:název</code> jen stránky s tímhle štítkem. Když ho zopakuješ, stránka musí mít všechny.</li>' +
+            '<li><code>folder:Název</code> stránky v jakékoli složce toho jména, včetně podsložek. <code>folder:Místa/Hostince</code> jde po cestě od nejvyšší úrovně.</li>' +
+            '<li><code>links:here</code> stránky, které odkazují sem.</li>' +
+            '<li><code>kind:lore</code>, <code>kind:timeline</code> nebo <code>kind:map</code> (článek, časová osa, mapa)</li>' +
+            '<li><code>sort:title</code> (výchozí), <code>sort:updated</code> nebo <code>sort:created</code> (nejnovější první)</li>' +
+            '<li><code>limit:10</code> 1 až 200, bez něj 50. Rámeček pak řekne, kolik dalších ještě je.</li></ul>' +
+            '<p>Volbu, kterou seznam nezná, rámeček ohlásí. Příklady níž používají smyšlené stránky.</p>',
+        examples: [
+            { src: '{{list}}', note: 'Všechny stránky' },
+            { src: '{{list tag:npc}}', note: 'Stránky se štítkem' },
+            { src: '{{list folder:Místa sort:updated limit:2}}', note: 'Složka, nejnovější první, nejvýš dvě' },
+            { src: '{{list folder:Místa/Hostince}}', note: 'Cesta ke složce' },
+            { src: '{{list kind:timeline}}', note: 'Jen časové osy' }
+        ]
+    },
+    templates: {
+        title: 'Šablony',
+        intro: '<p>Nová stránka může začít ze šablony: z osmi vestavěných (Sezení, Postava, Místo a další) nebo z těch, které si uložil tvůj kodex. Vybereš ji v dialogu „New page“. Dva zástupné texty se vyplní jednou, při založení stránky: <code>{{title}}</code> se změní na název stránky a <code>{{date}}</code> na dnešní den, v českém kodexu ve tvaru „22.&nbsp;11.&nbsp;2026“. Nic jiného ve složených závorkách se nemění.</p>' +
+            '<p>Jazyk kodexu (v „Edit codex“) určuje jazyk vestavěných šablon a zápis dat: český kodex dostane šablonu „Sezení“ a datum „22.&nbsp;11.&nbsp;2026“, anglický „Session“ a „Nov 22, 2026“. Týká se jen nového textu; co už je napsané, se nezmění.</p>' +
+            '<ul><li>Šablonu vytvoříš přes „Save as template“ v menu „More“ na stránce, nebo v „Templates“ v levém panelu kodexu (jen s právem Edit).</li>' +
+            '<li>Složka může zakládat nové stránky ze šablony: otevři menu složky a zvol „New pages start from…“. Stránky založené v ní nebo v jejích podsložkách pak mají tu šablonu předvybranou.</li></ul>',
+        examples: [
+            { src: '# {{title}}\n\nZapsáno {{date}}.', note: 'Text šablony. Stránka „Starý mlýn“ z ní dostane tenhle text s vyplněným názvem a dnem.' }
+        ]
+    },
+    menu: {
+        title: 'Nabídka /',
+        intro: '<p>Při psaní napiš <code>/</code> na začátku řádku nebo za mezerou a otevře se nabídka úryvků; dalším psaním ji zúžíš a Enter úryvek vloží. Stejnou nabídku otevře tlačítko „Insert /“ nad editorem. Níž jsou všechny úryvky a co který vloží do stránky. Nabídka nabízí taky dnešní datum a pro každou šablonu s nadpisy <code>##</code> položku „{název šablony} headings“, která vloží jen ty nadpisy. Nabídka je vždycky anglicky, takže hledej anglická slova (třeba <code>/person</code>); v českém kodexu ale vkládá český text, jak ukazují příklady.</p>'
+    },
+    timelines: {
+        title: 'Časové osy',
+        intro: '<p>Časová osa je stránka s datovanými událostmi, nejnovější nahoře, pod krátkým úvodem. V dialogu „New page“ zvol typ „Timeline“; později už ho změnit nejde. „Edit“ upravuje úvod jako na každé stránce a události se přidávají přímo na stránce.</p>' +
+            '<ul><li><b>„Add event“</b> se zeptá na datum a buď na stránku, nebo na název. Když připojíš stránku, událost převezme její název a ukáže začátek jejího textu, takže přejmenováním stránky přejmenuješ i událost. Pro událost, která vlastní stránku nepotřebuje, stránku vynech a napiš název. Nebo zaškrtni „Create a page for it“ a stránka vznikne ze šablony Událost (v anglickém kodexu Event), ve složce Události nebo Events na nejvyšší úrovni, pokud taková je.</li>' +
+            '<li>Rok je povinný, měsíc a den ne. Události ze stejného roku se seskupí pod něj a dlouhé mezery se vyznačí („85 years earlier“).</li>' +
+            '<li>Každá událost má odkaz „Edit“, kterým změníš datum, stránku nebo název, nebo ji smažeš. Události se ukládají hned a do historie stránky („History“) nepatří.</li>' +
+            '<li><b>„Calendar…“</b> v menu „More“ pojmenuje měsíce a letopočet, pro svět s vlastním kalendářem: s měsíci Tání, Setba, Slunovrat, Žně, Mlhy… a letopočtem „p. K.“ se 3. den 5. měsíce roku 1187 ukáže jako „3 Mlhy 1187 p. K.“. Rok před začátkem letopočtu se píše jako záporné číslo, třeba -40, a ukáže se se jménem pro dobu před letopočtem („před K.“).</li>' +
+            '<li>Rámeček „Jump to“ ukazuje roky časové osy. Stránka připojená k události má rámeček „On the timeline“, který vede zpátky na ni.</li></ul>',
+        demos: [
+            { alt: 'Add event otevře dialog; po napsání gild se najde The Gilded Stag, zadá se datum 9 Mists 1243 a nová událost se objeví nahoře na časové ose s náhledem stránky.', caption: 'Přidej událost s odkazem na stránku a pak na ni najeď myší pro náhled.' }
+        ]
+    },
+    maps: {
+        title: 'Mapy',
+        intro: '<p>Mapa je stránka s jedním obrázkem, který jde přibližovat, a se špendlíky na něm. V dialogu „New page“ zvol typ „Map“; nová mapa si řekne o obrázek (PNG, JPEG, WebP nebo GIF, nejvýš 25 MB). Mapa nemá vlastní text, ale má název, aliasy, štítky, složku a přílohy jako každá stránka. Tažením se po ní posouváš, kolečkem nebo + a − přibližuješ a „Full screen“ ji roztáhne na celé okno (Esc vrátí zpět).</p>' +
+            '<ul><li><b>„Add pin“</b>, pak klikni na místo (nebo posuň mapu tak, aby místo bylo pod křížkem, a stiskni Enter). V dialogu buď připoj stránku kodexu a špendlík převezme její název, nebo mu dej jméno a krátký popis. Vyber ikonu a barvu. „Create a page for it“ založí pro špendlík článek ve složce mapy.</li>' +
+            '<li>Kliknutím na špendlík uvidíš jeho popis, nebo začátek připojené stránky s tlačítkem „Open page“. Kdo může upravovat, má tam i „Edit“, „Move“ a „Delete“. Stránka, na kterou špendlík odkazuje, má rámeček „On the map“, který otevře mapu u toho špendlíku.</li>' +
+            '<li>Rámeček „Pins“ ukazuje všechny špendlíky s vyhledáváním a ikony, které se na mapě používají. Kliknutím na ikonu její špendlíky skryješ nebo zase ukážeš (jen sobě).</li>' +
+            '<li><b>„Set scale…“</b> v menu „More“: klikni na dva body a napiš, jak daleko jsou od sebe, v jakýchkoli jednotkách (km, míle, dny cesty…). Pak se objeví měřítko a <b>„Ruler“</b> změří trasu komukoli. Nic naměřeného se neukládá.</li>' +
+            '<li><b>„Replace image…“</b> vymění obrázek za nový; špendlíky zůstanou na svých místech. „History“ ukazuje každou změnu špendlíků s „Undo“ a starší obrázky s „Restore“.</li></ul>',
+        demos: [
+            { alt: 'Add pin, kliknutí na pobřeží a dialog: jméno Smugglers\' cove, popis, ikona Cave a barva Teal. Nový špendlík se objeví a otevře se jeho náhled; pak špendlík Port Aster ukáže začátek připojené stránky a Open page.', caption: 'Přidej špendlík a pak otevři špendlík, který odkazuje na stránku.' }
+        ]
+    },
+    keys: {
+        title: 'Klávesové zkratky',
+        intro: '<ul><li><kbd>/</kbd> skočí do vyhledávání, když zrovna nepíšeš do pole.</li>' +
+            '<li><kbd>n</kbd> otevře rychlou poznámku, když můžeš upravovat a nepíšeš do pole.</li>' +
+            '<li><kbd>Ctrl</kbd>+<kbd>K</kbd> (na Macu <kbd>Cmd</kbd>+<kbd>K</kbd>) v editoru udělá z označených slov odkaz.</li>' +
+            '<li><kbd>Esc</kbd> zavře nabídky a dialogy.</li></ul>'
+    }
+};
+
+// The / menu's snippets in the Czech guide: the label stays (the menu is English), the description is
+// Czech, and the example shows what a Czech codex inserts (the snippet's cs text, or this sample).
+const CODEX_HELP_SNIPPETS_CS = {
+    Person: { detail: 'jméno, role, po čem touží, kde žije', sample: '**Jméno:** Brindle\n**Role:** Hostinský\n**Touží po:** klidné zimě\n**Žije v:** [[U Zlatého jelena]]' },
+    Callout: { detail: 'citovaná poznámka, která vynikne' },
+    'Loot list': { detail: 'nadpis a tři odrážky' },
+    'Live list': { detail: 'stránky podle štítku, stále aktuální' },
+    Divider: { detail: 'čára přes celou stránku' }
+};
+
+// The guide's sections in a language ('en' or 'cs'), before the examples are rendered.
+function codexHelpSections(lang) {
+    return CODEX_HELP.map((sec) => {
+        const examples = sec.snippets
+            ? CODEX_SNIPPETS.map((s) => {
+                const cs = lang === 'cs' ? CODEX_HELP_SNIPPETS_CS[s.label] || {} : null;
+                if (!cs) return { src: s.text, note: s.label + ': ' + s.detail, sample: s.sample };
+                const text = s.cs ? s.cs.text : s.text;
+                return { src: text, note: s.label + ': ' + (cs.detail || s.detail), sample: cs.sample || (s.cs ? undefined : s.sample) };
+            })
+            : sec.examples;
+        const t = lang === 'cs' ? CODEX_HELP_CS[sec.id] : null;
+        if (!t) return { ...sec, examples };
+        return {
+            ...sec,
+            title: t.title,
+            intro: t.intro,
+            demos: (sec.demos || []).map((d, i) => ({ ...d, ...((t.demos || [])[i] || {}) })),
+            examples: sec.snippets ? examples : t.examples || examples
+        };
+    });
+}
