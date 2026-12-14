@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 	"waystone-web/db"
+	"waystone-web/models"
 )
 
 const graphExcerptChars = 200
@@ -56,7 +57,8 @@ func plainExcerpt(body string, max int) string {
 // handleCodexGraph serves GET /api/codices/c/{id}/graph: every page of the codex as a node and
 // every stored [[link]] as a link, plus a node for each title that is linked but has no page
 // (missing: true, id "missing:<normalized text>"). A↔B stay two links; the client draws one line.
-// Map pins are not included. With ?around={pageId} it returns only that page, its direct neighbours
+// Map pins are not included. A page is meta (meta: true) when it is a campaign journal entry (it
+// has a session) or carries a tag named "meta"; the full graph screen hides those by default. With ?around={pageId} it returns only that page, its direct neighbours
 // (both directions) and the links among them, without excerpts (the page's Local graph); the page
 // must belong to the codex or the answer is 404.
 func handleCodexGraph(w http.ResponseWriter, r *http.Request, codexID string) {
@@ -124,7 +126,7 @@ func handleCodexGraph(w http.ResponseWriter, r *http.Request, codexID string) {
 		}
 		nodes = append(nodes, map[string]interface{}{
 			"id": p.ID, "title": p.Title, "folder_id": p.FolderID, "top_folder": top, "folder_path": fp,
-			"tags": p.Tags, "excerpt": excerpt, "missing": false,
+			"tags": p.Tags, "excerpt": excerpt, "missing": false, "meta": graphMeta(p),
 		})
 	}
 	if around != "" && !known[around] {
@@ -145,7 +147,7 @@ func handleCodexGraph(w http.ResponseWriter, r *http.Request, codexID string) {
 				missing[target] = true
 				nodes = append(nodes, map[string]interface{}{
 					"id": target, "title": l.TargetText, "folder_id": "", "top_folder": nil, "folder_path": []folderRef{},
-					"tags": []string{}, "excerpt": "", "missing": true,
+					"tags": []string{}, "excerpt": "", "missing": true, "meta": false,
 				})
 			}
 		} else if target == l.FromPageID {
@@ -177,6 +179,20 @@ func handleCodexGraph(w http.ResponseWriter, r *http.Request, codexID string) {
 		out = kept
 	}
 	writeJSON(w, http.StatusOK, map[string]interface{}{"nodes": nodes, "links": out, "top_folders": roots})
+}
+
+// graphMeta says whether a page is about the game rather than the world: a journal entry or a
+// page tagged "meta" (any case).
+func graphMeta(p models.GraphPage) bool {
+	if p.SessionID != "" {
+		return true
+	}
+	for _, t := range p.Tags {
+		if db.NormName(t) == "meta" {
+			return true
+		}
+	}
+	return false
 }
 
 func filterGraph(nodes []map[string]interface{}, ok func(map[string]interface{}) bool) []map[string]interface{} {

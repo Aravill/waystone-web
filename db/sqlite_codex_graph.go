@@ -5,12 +5,12 @@ import "waystone-web/models"
 // graphBodyChars is how much of a page's body the graph reads, enough for an excerpt.
 const graphBodyChars = 1500
 
-// GetCodexGraph returns the codex's pages (with the start of the newest body and their tags) and
+// GetCodexGraph returns the codex's pages (with the start of the newest body, their tags and session) and
 // the stored links between them in three queries.
 func (s *SQLiteStore) GetCodexGraph(codexID string) ([]models.GraphPage, []models.GraphLink, error) {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
-	rows, err := s.db.Query(`SELECT p.id, p.title, p.folder_id,
+	rows, err := s.db.Query(`SELECT p.id, p.title, p.folder_id, p.session_id,
 		COALESCE((SELECT substr(r.body, 1, ?) FROM page_revisions r WHERE r.page_id = p.id ORDER BY r.number DESC LIMIT 1), '')
 		FROM pages p WHERE p.codex_id = ? ORDER BY p.title COLLATE NOCASE, p.id`, graphBodyChars, codexID)
 	if err != nil {
@@ -20,7 +20,7 @@ func (s *SQLiteStore) GetCodexGraph(codexID string) ([]models.GraphPage, []model
 	at := map[string]int{}
 	for rows.Next() {
 		var p models.GraphPage
-		if err := rows.Scan(&p.ID, &p.Title, &p.FolderID, &p.Body); err != nil {
+		if err := rows.Scan(&p.ID, &p.Title, &p.FolderID, &p.SessionID, &p.Body); err != nil {
 			rows.Close()
 			return nil, nil, err
 		}

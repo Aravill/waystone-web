@@ -1712,6 +1712,7 @@ window.codexPage = function () {
                 await this.$nextTick();
                 await window.mountCodexGraph(document.getElementById('gvRoot'), {
                     data,
+                    codexId: id,
                     currentId: fromNode ? fromNode.id : '',
                     canEdit: this.canEdit,
                     pageUrl: (n) => this.pageUrl(n),

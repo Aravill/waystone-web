@@ -406,6 +406,13 @@ test.describe('Codices folder default templates', () => {
   });
 });
 
+// The nodes the graph screen draws while meta pages are hidden (mirrors withoutMeta in codex-graph.js).
+function withoutMeta(graph) {
+  const drop = new Set(graph.nodes.filter((n) => n.meta).map((n) => n.id));
+  const linked = new Set(graph.links.filter((l) => !drop.has(l.source) && !drop.has(l.target)).map((l) => l.target));
+  return graph.nodes.filter((n) => !drop.has(n.id) && (!n.missing || linked.has(n.id)));
+}
+
 test.describe('Codices graph', () => {
   test('the graph lists the codex pages; find, card and Open page work; no See means 404', async ({ page }) => {
     const admin = await apiAs(env.ADMIN_USERNAME);
@@ -438,8 +445,9 @@ test.describe('Codices graph', () => {
     expect(near.nodes.map((n) => n.id)).toContain(hub.id);
     expect((await page.request.get(`/api/codices/c/${codex.id}/graph?around=missing:nope`)).status()).toBe(404);
     await page.goto(`/codices/c/${codex.id}/graph`);
-    await expect(page.locator('#gvSvg .node')).toHaveCount(graph.nodes.length);
-    await expect(page.locator('#gvSvg .node.missing')).toHaveCount(graph.nodes.length - pages.length);
+    const shown = withoutMeta(graph);
+    await expect(page.locator('#gvSvg .node')).toHaveCount(shown.length);
+    await expect(page.locator('#gvSvg .node.missing')).toHaveCount(shown.filter((n) => n.missing).length);
 
     // The filters are folded on narrow screens.
     if (!(await page.locator('#gvSettings').evaluate((el) => el.open))) await page.locator('#gvSettings summary').click();
@@ -455,6 +463,60 @@ test.describe('Codices graph', () => {
     await page.locator('.local-graph').click();
     await expect(page).toHaveURL(/\/graph\?from=/);
     await expect(page.locator('#gvSvg .node.current')).toHaveCount(1);
+  });
+
+  test('journal entries and meta-tagged pages are hidden until the filter shows them', async ({ page }) => {
+    const editor = await apiAs('roy');
+    const home = await (await editor.get('/api/codices')).json();
+    const codex = home.codices.find((c) => c.can_edit);
+    const hadTags = (await (await editor.get(`/api/codices/c/${codex.id}/tags`)).json()).map((t) => t.name);
+    const res = await editor.post('/api/codices/pages', { data: { title: 'E2E meta hub', codex_id: codex.id, body: 'See [[Karrow Ford]] and [[E2E nowhere page]].' } });
+    expect(res.status(), 'create page').toBe(201);
+    const hubId = (await res.json()).page.id;
+    try {
+      expect((await editor.put(`/api/codices/pages/${hubId}/tags`, { data: { names: ['Meta'] } })).ok()).toBeTruthy();
+      const graph = await (await editor.get(`/api/codices/c/${codex.id}/graph`)).json();
+      const hub = graph.nodes.find((n) => n.id === hubId);
+      expect(hub.meta, 'a page tagged Meta is meta').toBe(true);
+      expect(graph.nodes.find((n) => n.title === 'Karrow Ford').meta).toBe(false);
+      expect(graph.nodes.find((n) => n.title === 'E2E nowhere page').meta).toBe(false);
+      const journal = graph.nodes.filter((n) => n.meta && n.id !== hubId);
+      expect(journal.length, 'the demo journal entries are meta').toBeGreaterThan(0);
+      const shown = withoutMeta(graph);
+
+      await loginAs(page, 'roy');
+      await page.goto(`/codices/c/${codex.id}/graph`);
+      const hubNode = page.locator('#gvSvg .node[aria-label="E2E meta hub"]');
+      const nowhere = page.locator('#gvSvg .node[aria-label="E2E nowhere page (not written yet)"]');
+      await expect(page.locator('#gvSvg .node')).toHaveCount(shown.length);
+      await expect(hubNode).toHaveCount(0);
+      await expect(nowhere, 'a page only meta pages link to is hidden too').toHaveCount(0);
+      await expect(page.locator(`#gvSvg .node[aria-label="${journal[0].title}"]`)).toHaveCount(0);
+
+      if (!(await page.locator('#gvSettings').evaluate((el) => el.open))) await page.locator('#gvSettings summary').click();
+      const toggle = page.getByLabel('Journal and meta pages');
+      await expect(toggle).not.toBeChecked();
+      await toggle.check();
+      await expect(page.locator('#gvSvg .node')).toHaveCount(graph.nodes.length);
+      await expect(hubNode).toHaveCount(1);
+      await expect(nowhere).toHaveCount(1);
+      // The choice is remembered for this codex.
+      await page.reload();
+      await expect(page.locator('#gvSvg .node')).toHaveCount(graph.nodes.length);
+      if (!(await page.locator('#gvSettings').evaluate((el) => el.open))) await page.locator('#gvSettings summary').click();
+      await page.getByLabel('Journal and meta pages').uncheck();
+      await expect(page.locator('#gvSvg .node')).toHaveCount(shown.length);
+
+      // Opened from a meta page, the graph still shows that page, ringed.
+      await page.goto(`/codices/c/${codex.id}/graph?from=${hubId}`);
+      await expect(page.locator('#gvSvg .node.current[aria-label="E2E meta hub"]')).toHaveCount(1);
+      await expect(nowhere).toHaveCount(1);
+    } finally {
+      await editor.delete(`/api/codices/pages/${hubId}`);
+      const tags = await (await editor.get(`/api/codices/c/${codex.id}/tags`)).json();
+      for (const t of tags.filter((x) => x.name === 'Meta' && !hadTags.includes(x.name))) await editor.delete(`/api/codices/tags/${t.id}`);
+      await editor.dispose();
+    }
   });
 });
 
