@@ -262,6 +262,10 @@ type Store interface {
 	DeleteMapPin(mapID, pinID, userID string) (eventID string, err error)
 	GetMapPinEvents(mapID string, limit int) ([]models.MapPinEvent, error)
 	UndoMapPinEvent(mapID, eventID, userID string) error
+	ImageFilesInUse() ([]ImageFileUse, error)
+	ReplaceImageFile(oldFile, newFile string, width, height int) (int64, error)
+	GetAppSetting(key string) (string, error)
+	SetAppSetting(key, value string) error
 	Backup(path string) error
 	Close() error
 }

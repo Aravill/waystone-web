@@ -51,7 +51,7 @@ const CODEX_HELP = [
     {
         id: 'pictures',
         title: 'Pictures',
-        intro: '<p>Add a picture with the Add image button above the editor, by dropping a file on it or by pasting one (PNG, JPEG, WebP or GIF, up to 25 MB). The editor inserts <code>![[name]]</code> for you. Write the embed by hand to place a picture that is already on the page.</p>' +
+        intro: '<p>Add a picture with the Add image button above the editor, by dropping a file on it or by pasting one (PNG, JPEG, WebP or GIF, up to 25 MB). Large pictures are scaled down and stored as JPEG, and location data is removed from photos. The editor inserts <code>![[name]]</code> for you. Write the embed by hand to place a picture that is already on the page.</p>' +
             '<p>After the name you can add options and a caption, split by <code>|</code>. Options are words from <b>small, medium, large, full</b> (size) and <b>left, center, right</b> (spot). The defaults are medium and right, and full is always centred. Options only matter for a picture alone on its line; text then wraps around it. Several pictures on lines of their own in a row form a gallery, and a picture inside a line of text is shown small, inline. When you can edit a page, a Layout button on each picture changes its size and spot for you.</p>',
         examples: [
             { src: '![[map.png]]\n\nText wraps around a medium picture on the right.', note: 'Just the picture' },
@@ -126,7 +126,7 @@ const CODEX_HELP = [
     {
         id: 'maps',
         title: 'Map pages',
-        intro: '<p>A map is a page with one zoomable picture and pins on it. Choose Map as the type in the New page dialog; a new map asks for its picture (PNG, JPEG, WebP or GIF, up to 25 MB). A map has no text of its own, but it has a title, aliases, tags, a folder and attachments like any page. Drag to move around, scroll or use + and − to zoom, and Full screen fills the window (Esc goes back).</p>' +
+        intro: '<p>A map is a page with one zoomable picture and pins on it. Choose Map as the type in the New page dialog; a new map asks for its picture (PNG, JPEG, WebP or GIF, up to 25 MB; pictures wider or taller than 6000 pixels are scaled down and stored as JPEG). A map has no text of its own, but it has a title, aliases, tags, a folder and attachments like any page. Drag to move around, scroll or use + and − to zoom, and Full screen fills the window (Esc goes back).</p>' +
             '<ul><li><b>Add pin</b>, then click the place (or move the map under the cross and press Enter). In the dialog either link a page of the codex, and the pin takes its title, or give the pin a name and a short description. Pick an icon and a colour. "Create a page for it" makes an article for the pin in the map\'s folder.</li>' +
             '<li>Click a pin to see its description, or the start of its linked page with an Open page button. People who can edit also get Edit, Move and Delete there. A page that a pin links to shows an "On the map" box that opens the map at that pin.</li>' +
             '<li>The Pins box lists every pin, with a search, and the icons in use. Click an icon there to hide or show its pins (for you only).</li>' +
@@ -202,7 +202,7 @@ const CODEX_HELP_CS = {
     },
     pictures: {
         title: 'Obrázky',
-        intro: '<p>Obrázek přidáš tlačítkem „Add image“ nad editorem, přetažením souboru do editoru nebo vložením ze schránky (PNG, JPEG, WebP nebo GIF, nejvýš 25 MB). Editor za tebe vloží <code>![[název]]</code>. Ručně napsaným vložením umístíš obrázek, který už na stránce je.</p>' +
+        intro: '<p>Obrázek přidáš tlačítkem „Add image“ nad editorem, přetažením souboru do editoru nebo vložením ze schránky (PNG, JPEG, WebP nebo GIF, nejvýš 25 MB). Velké obrázky se zmenší a uloží jako JPEG a z fotek se odstraní údaje o poloze. Editor za tebe vloží <code>![[název]]</code>. Ručně napsaným vložením umístíš obrázek, který už na stránce je.</p>' +
             '<p>Za název můžeš přidat volby a popisek, oddělené <code>|</code>. Volby jsou anglická slova <b>small, medium, large, full</b> (velikost) a <b>left, center, right</b> (umístění). Výchozí je medium a right a full je vždycky na střed. Volby platí jen pro obrázek, který je na řádku sám; text ho pak obtéká. Několik obrázků za sebou, každý na vlastním řádku, tvoří galerii, a obrázek uprostřed řádku textu se ukáže malý, přímo v řádku. Když stránku můžeš upravovat, má každý obrázek tlačítko „Layout“, které velikost a umístění změní za tebe.</p>',
         examples: [
             { src: '![[mapa.png]]\n\nText obtéká středně velký obrázek vpravo.', note: 'Jen obrázek' },
@@ -268,7 +268,7 @@ const CODEX_HELP_CS = {
     },
     maps: {
         title: 'Mapy',
-        intro: '<p>Mapa je stránka s jedním obrázkem, který jde přibližovat, a se špendlíky na něm. V dialogu „New page“ zvol typ „Map“; nová mapa si řekne o obrázek (PNG, JPEG, WebP nebo GIF, nejvýš 25 MB). Mapa nemá vlastní text, ale má název, aliasy, štítky, složku a přílohy jako každá stránka. Tažením se po ní posouváš, kolečkem nebo + a − přibližuješ a „Full screen“ ji roztáhne na celé okno (Esc vrátí zpět).</p>' +
+        intro: '<p>Mapa je stránka s jedním obrázkem, který jde přibližovat, a se špendlíky na něm. V dialogu „New page“ zvol typ „Map“; nová mapa si řekne o obrázek (PNG, JPEG, WebP nebo GIF, nejvýš 25 MB; obrázky širší nebo vyšší než 6000 pixelů se zmenší a uloží jako JPEG). Mapa nemá vlastní text, ale má název, aliasy, štítky, složku a přílohy jako každá stránka. Tažením se po ní posouváš, kolečkem nebo + a − přibližuješ a „Full screen“ ji roztáhne na celé okno (Esc vrátí zpět).</p>' +
             '<ul><li><b>„Add pin“</b>, pak klikni na místo (nebo posuň mapu tak, aby místo bylo pod křížkem, a stiskni Enter). V dialogu buď připoj stránku kodexu a špendlík převezme její název, nebo mu dej jméno a krátký popis. Vyber ikonu a barvu. „Create a page for it“ založí pro špendlík článek ve složce mapy.</li>' +
             '<li>Kliknutím na špendlík uvidíš jeho popis, nebo začátek připojené stránky s tlačítkem „Open page“. Kdo může upravovat, má tam i „Edit“, „Move“ a „Delete“. Stránka, na kterou špendlík odkazuje, má rámeček „On the map“, který otevře mapu u toho špendlíku.</li>' +
             '<li>Rámeček „Pins“ ukazuje všechny špendlíky s vyhledáváním a ikony, které se na mapě používají. Kliknutím na ikonu její špendlíky skryješ nebo zase ukážeš (jen sobě).</li>' +

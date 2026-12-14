@@ -160,7 +160,7 @@ func gameEventCover(w http.ResponseWriter, r *http.Request, campaign *models.Cam
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		http.ServeFile(w, r, filepath.Join(dir, current.Cover))
 	case http.MethodPost:
-		file, _, ok := receiveCodexImage(w, r)
+		file, _, ok := receiveCodexImage(w, r, coverImage)
 		if !ok {
 			return
 		}
