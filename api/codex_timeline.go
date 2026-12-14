@@ -186,7 +186,7 @@ func (req *timelineEventRequest) normalize(e *models.TimelineEvent) string {
 	if req.CreatePage {
 		title, ok := codexName(req.Title)
 		if !ok {
-			return "title must be 1 to 120 characters and can't contain [ ] or |"
+			return "title must be 1 to 120 characters and can't contain [ ] # or |"
 		}
 		e.Title = title
 		return ""

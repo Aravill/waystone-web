@@ -16,14 +16,17 @@ const (
 )
 
 var (
-	snippetLinkRe   = regexp.MustCompile(`\[\[(?:[^\[\]\n|]*\|)?([^\[\]\n]*)\]\]`)
+	snippetLinkRe   = regexp.MustCompile(`\[\[([^\[\]\n|]*)(?:\|([^\[\]\n]*))?\]\]`)
 	snippetUserRe   = regexp.MustCompile(`@\[([^\[\]\n]*)\]\([^()\n]*\)`)
 	snippetMarkerRe = regexp.MustCompile(`[#*>~]+|` + "`" + `|\[\[|\]\]|!\[|\]\([^)]*\)?`)
 )
 
 // mentionPlain turns a bit of markdown into plain text for a snippet.
 func mentionPlain(s string) string {
-	s = snippetLinkRe.ReplaceAllString(s, "$1")
+	s = snippetLinkRe.ReplaceAllStringFunc(s, func(m string) string {
+		sub := snippetLinkRe.FindStringSubmatch(m)
+		return linkShown(sub[1], sub[2])
+	})
 	s = snippetMarkerRe.ReplaceAllString(s, "")
 	return strings.Join(strings.Fields(s), " ")
 }

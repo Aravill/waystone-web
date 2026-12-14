@@ -12,23 +12,32 @@ import (
 // wikiLinkRe matches [[Title]] and [[Title|label]]. Mirrored in static/codex.js.
 var wikiLinkRe = regexp.MustCompile(`\[\[([^\[\]\n|]{1,200})(?:\|([^\[\]\n]{1,200}))?\]\]`)
 
-// ParsedLink is one [[...]] in a body. Start/End cover the whole match, TextStart/TextEnd just the title part
-// (with any spaces around it). Text and Label are trimmed, so [[ Title | label ]] is [[Title|label]].
+// ParsedLink is one [[...]] in a body. Start/End cover the whole match, TextStart/TextEnd just the page part
+// (with any spaces around it), TargetEnd the end of the page and section parts. [[Page#Heading]] links to a
+// heading: Text is the page part (before the first #, which alone decides the target page) and Section the
+// heading. Text, Section and Label are trimmed, so [[ Title # Heading | label ]] is [[Title#Heading|label]].
 type ParsedLink struct {
-	Text, Label        string
-	Start, End         int
-	TextStart, TextEnd int
+	Text, Section, Label string
+	Start, End           int
+	TextStart, TextEnd   int
+	TargetEnd            int
 }
 
-// ParseWikiLinks lists the [[links]] in a body; ![[...]] image embeds are not links, and neither is a link
-// whose title is only whitespace (the templates' empty [[ ]]).
+// ParseWikiLinks lists the [[links]] in a body that point at a page; ![[...]] image embeds are not links,
+// and neither is a link whose page part is only whitespace: the templates' empty [[ ]] and [[#Heading]]
+// (a heading on the same page).
 func ParseWikiLinks(body string) []ParsedLink {
 	var out []ParsedLink
 	for _, m := range wikiLinkRe.FindAllStringSubmatchIndex(body, -1) {
 		if m[0] > 0 && body[m[0]-1] == '!' {
 			continue // ![[picture|caption]] is an image, not a link
 		}
-		l := ParsedLink{Start: m[0], End: m[1], TextStart: m[2], TextEnd: m[3], Text: strings.TrimSpace(body[m[2]:m[3]])}
+		l := ParsedLink{Start: m[0], End: m[1], TextStart: m[2], TextEnd: m[3], TargetEnd: m[3]}
+		if i := strings.IndexByte(body[m[2]:m[3]], '#'); i >= 0 {
+			l.TextEnd = m[2] + i
+			l.Section = strings.TrimSpace(body[l.TextEnd+1 : m[3]])
+		}
+		l.Text = strings.TrimSpace(body[l.TextStart:l.TextEnd])
 		if m[4] >= 0 {
 			l.Label = strings.TrimSpace(body[m[4]:m[5]])
 		}
@@ -218,18 +227,24 @@ func resolveLinksWith(tx *sql.Tx, idx *codexIndex, codices ...string) error {
 	return nil
 }
 
-// rewriteLinksTo replaces the title part of every [[old...]] in body with newTitle, keeping any |label.
+// rewriteLinksTo replaces the page part of every [[old...]] in body with newTitle, keeping any #section
+// and |label. An old title with a # in it (allowed before section links) is matched against the page and
+// section parts together, so renaming such a page mends the links written to it.
 func rewriteLinksTo(body, oldTitle, newTitle string) (string, int) {
 	want := NormName(oldTitle)
+	legacy := strings.Contains(oldTitle, "#")
 	var b strings.Builder
 	last, n := 0, 0
 	for _, l := range ParseWikiLinks(body) {
-		if NormName(l.Text) != want {
+		end := l.TextEnd
+		if legacy && NormName(body[l.TextStart:l.TargetEnd]) == want {
+			end = l.TargetEnd
+		} else if NormName(l.Text) != want {
 			continue
 		}
 		b.WriteString(body[last:l.TextStart])
 		b.WriteString(newTitle)
-		last = l.TextEnd
+		last = end
 		n++
 	}
 	b.WriteString(body[last:])
@@ -288,13 +303,13 @@ func isMentionWordRune(r rune) bool {
 }
 
 // mentionNames dedupes names by NormName, drops those under 3 runes (or that can't sit in a
-// [[link]]) and returns them longest first.
+// [[link]], like a title with # from before section links) and returns them longest first.
 func mentionNames(names []string) []string {
 	var out []string
 	seen := map[string]bool{}
 	for _, n := range names {
 		k := NormName(n)
-		if seen[k] || utf8.RuneCountInString(k) < 3 || strings.ContainsAny(k, "[]|") {
+		if seen[k] || utf8.RuneCountInString(k) < 3 || strings.ContainsAny(k, "[]#|") {
 			continue
 		}
 		seen[k] = true

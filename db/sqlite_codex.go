@@ -495,8 +495,15 @@ func (s *SQLiteStore) RenamePage(id, newTitle, userID string, keep int) (int, er
 	}
 	note := "Renamed " + oldTitle + " → " + newTitle
 
-	// Pages whose links resolve to this page through its old title.
-	rows, err := tx.Query(`SELECT from_page_id, target_text FROM page_links WHERE to_page_id = ?`, id)
+	// Pages whose links resolve to this page through its old title. A title with a # in it (allowed before
+	// section links) is linked as page part + section, so the pages with links to its part before the #
+	// are read instead, and rewriteLinksTo matches the whole text.
+	want, query, arg := NormName(oldTitle), `SELECT from_page_id, target_text FROM page_links WHERE to_page_id = ?`, id
+	if before, _, legacy := strings.Cut(oldTitle, "#"); legacy {
+		want, arg = NormName(before), codex
+		query = `SELECT l.from_page_id, l.target_text FROM page_links l JOIN pages p ON p.id = l.from_page_id WHERE p.codex_id = ?`
+	}
+	rows, err := tx.Query(query, arg)
 	if err != nil {
 		return 0, err
 	}
@@ -507,7 +514,7 @@ func (s *SQLiteStore) RenamePage(id, newTitle, userID string, keep int) (int, er
 			rows.Close()
 			return 0, err
 		}
-		if NormName(text) == NormName(oldTitle) {
+		if NormName(text) == want {
 			sources[from] = true
 		}
 	}

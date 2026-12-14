@@ -515,7 +515,7 @@ func (req *pinRequest) fill(p *models.MapPin) string {
 	p.Description = strings.TrimSpace(strings.ReplaceAll(req.Description, "\r\n", "\n"))
 	if req.CreatePage {
 		if _, ok := codexName(p.Name); !ok {
-			return "title must be 1 to 120 characters and can't contain [ ] or |"
+			return "title must be 1 to 120 characters and can't contain [ ] # or |"
 		}
 	}
 	if n := utf8.RuneCountInString(p.Name); n < 1 || n > maxPinName {

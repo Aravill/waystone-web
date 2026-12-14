@@ -62,11 +62,11 @@ func journalFolderName(game, lang string, n int) string {
 }
 
 // journalPageBase is a journal page's title before it is made unique: "{game}: {date}", plus
-// " – {name}" when a migrated entry's newest revision had a name. A page title can't contain [ ] or |.
+// " – {name}" when a migrated entry's newest revision had a name. A page title can't contain [ ] # or |.
 func journalPageBase(game, date, name string) string {
 	clean := func(s string) string {
 		s = strings.Map(func(r rune) rune {
-			if r == '[' || r == ']' || r == '|' {
+			if r == '[' || r == ']' || r == '#' || r == '|' {
 				return -1
 			}
 			return r
