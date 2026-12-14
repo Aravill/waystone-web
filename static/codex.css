@@ -39,6 +39,11 @@ button.wikilink--missing {
     cursor: pointer;
 }
 
+/* [[#Heading]] whose heading this page doesn't have: still a link, dotted, with a "Section not found" title */
+.codex-page .game-text a.wikilink--nosection {
+    text-decoration-style: dotted;
+}
+
 button.wikilink {
     padding: 0;
     background: none;
@@ -2454,6 +2459,39 @@ html:has(dialog.cx-lightbox[open]) {
     font-weight: 400;
     line-height: 1.2;
     scroll-margin-top: 5rem;
+}
+
+/* A heading's "copy a link to this section" button: shown on hover or focus (always, faintly, on touch) */
+.cx-sec-copy {
+    margin-left: 0.4em;
+    padding: 0 0.2em;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.8em;
+    cursor: pointer;
+    opacity: 0;
+}
+
+.cx-sec-copy::before {
+    content: "#";
+}
+
+h3:hover > .cx-sec-copy,
+h4:hover > .cx-sec-copy,
+.cx-sec-copy:focus-visible {
+    opacity: 1;
+}
+
+.cx-sec-copy:hover {
+    color: var(--rubric);
+}
+
+@media (hover: none) {
+    .cx-sec-copy {
+        opacity: 0.5;
+    }
 }
 
 .codex-page .codex-text h3 {

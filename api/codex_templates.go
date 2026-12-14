@@ -370,7 +370,7 @@ func handleCopyPage(w http.ResponseWriter, r *http.Request, id string) {
 	}
 	title, valid := codexName(req.Title)
 	if !valid {
-		writeJSONError(w, http.StatusBadRequest, "title must be 1 to 120 characters and can't contain [ ] or |")
+		writeJSONError(w, http.StatusBadRequest, "title must be 1 to 120 characters and can't contain [ ] # or |")
 		return
 	}
 	if req.CodexID == "" || !rt.canSee(req.CodexID) {

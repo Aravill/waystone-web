@@ -27,6 +27,23 @@ var (
 // headings dropped, links shown as their label, images and Markdown marks removed.
 func graphExcerpt(body string) string { return plainExcerpt(body, graphExcerptChars) }
 
+// linkShown is how a [[target|label]] reads as plain text (mirrors codexLinkShown in codex.js): the label, else
+// "Page › Heading" for [[Page#Heading]], "Heading" for [[#Heading]] and the page for [[Page]].
+func linkShown(target, label string) string {
+	if label = strings.TrimSpace(label); label != "" {
+		return label
+	}
+	page, section, _ := strings.Cut(target, "#")
+	page, section = strings.TrimSpace(page), strings.TrimSpace(section)
+	switch {
+	case section == "":
+		return page
+	case page == "":
+		return section
+	}
+	return page + " › " + section
+}
+
 // plainExcerpt is graphExcerpt cut at max characters.
 func plainExcerpt(body string, max int) string {
 	var lines []string
@@ -41,10 +58,7 @@ func plainExcerpt(body string, max int) string {
 	text = graphImageRe.ReplaceAllString(text, "")
 	text = graphLinkRe.ReplaceAllStringFunc(text, func(m string) string {
 		sub := graphLinkRe.FindStringSubmatch(m)
-		if label := strings.TrimSpace(sub[2]); label != "" {
-			return label
-		}
-		return strings.TrimSpace(sub[1])
+		return linkShown(sub[1], sub[2])
 	})
 	text = graphMdLink.ReplaceAllString(text, "$1")
 	text = strings.Join(strings.Fields(graphMarkup.Replace(text)), " ")

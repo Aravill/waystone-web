@@ -23,11 +23,12 @@ const (
 	maxAliases        = 20
 )
 
-// codexName validates a page title or alias: 1-120 characters, no [ ] | or line breaks.
+// codexName validates a page title or alias: 1-120 characters, no [ ] # | or line breaks (# starts the
+// section part of a [[Page#Heading]] link).
 func codexName(s string) (string, bool) {
 	s = strings.Join(strings.Fields(s), " ")
 	n := utf8.RuneCountInString(s)
-	if n < 1 || n > maxPageTitleRunes || strings.ContainsAny(s, "[]|") {
+	if n < 1 || n > maxPageTitleRunes || strings.ContainsAny(s, "[]#|") {
 		return "", false
 	}
 	return s, true
@@ -558,7 +559,7 @@ func handleCreatePage(w http.ResponseWriter, r *http.Request) {
 	}
 	title, valid := codexName(req.Title)
 	if !valid {
-		writeJSONError(w, http.StatusBadRequest, "title must be 1 to 120 characters and can't contain [ ] or |")
+		writeJSONError(w, http.StatusBadRequest, "title must be 1 to 120 characters and can't contain [ ] # or |")
 		return
 	}
 	if utf8.RuneCountInString(req.Body) > maxPageBodyRunes {
@@ -999,7 +1000,7 @@ func handleRenamePage(w http.ResponseWriter, r *http.Request, id string) {
 	}
 	title, valid := codexName(req.Title)
 	if !valid {
-		writeJSONError(w, http.StatusBadRequest, "title must be 1 to 120 characters and can't contain [ ] or |")
+		writeJSONError(w, http.StatusBadRequest, "title must be 1 to 120 characters and can't contain [ ] # or |")
 		return
 	}
 	n, err := db.RenamePage(id, title, userID)
@@ -1038,7 +1039,7 @@ func handleSetAliases(w http.ResponseWriter, r *http.Request, id string) {
 	for _, a := range req.Aliases {
 		a, valid := codexName(a)
 		if !valid {
-			writeJSONError(w, http.StatusBadRequest, "aliases must be 1 to 120 characters and can't contain [ ] or |")
+			writeJSONError(w, http.StatusBadRequest, "aliases must be 1 to 120 characters and can't contain [ ] # or |")
 			return
 		}
 		if k := db.NormName(a); !seen[k] {

@@ -22,12 +22,13 @@ const CODEX_HELP = [
     {
         id: 'links',
         title: 'Linking pages',
-        intro: '<p>A codex is a small wiki: its pages point at each other, and the codex keeps track of what points where. Put a page\'s title or alias in double brackets to link to it. Links reach only the pages of the same codex, ignore capital letters and need the title on one line (no <code>[</code>, <code>]</code> or <code>|</code> inside it).</p>' +
+        intro: '<p>A codex is a small wiki: its pages point at each other, and the codex keeps track of what points where. Put a page\'s title or alias in double brackets to link to it. Links reach only the pages of the same codex, ignore capital letters and need the title on one line (no <code>[</code>, <code>]</code>, <code>#</code> or <code>|</code> inside it).</p>' +
             '<ul><li>Type <code>[[</code> in the editor and pick a page from the suggestions.</li>' +
             '<li>Select some words and press Ctrl+K (Cmd+K on a Mac) or the Link button. They become a link to the page of that title, or to a new page of that name.</li>' +
             '<li>A link to a page that does not exist yet is drawn dashed. Click it to create the page, or find it under Wanted pages. After you save a page with such links, a dialog offers to create them in one go.</li></ul>' +
             '<p>Every link also works backwards. A page lists the pages that link to it in its "Linked from" box, draws them in its Local graph, and offers to link plain mentions of its title under "Mentioned, not linked". Hover a link to see the start of its page without leaving yours. Graph view shows the whole codex, except journal entries and pages tagged <code>meta</code>: turn on "Journal and meta pages" in its Filters to see them too.</p>' +
-            '<p>Rename a page from its More menu and the links to it in this codex are rewritten to the new title. Aliases (also in More) are other names a page answers to, like "the Stag" for The Gilded Stag: <code>[[the Stag]]</code> then leads there too.</p>',
+            '<p>Rename a page from its More menu and the links to it in this codex are rewritten to the new title. Aliases (also in More) are other names a page answers to, like "the Stag" for The Gilded Stag: <code>[[the Stag]]</code> then leads there too.</p>' +
+            '<p>To link to a part of a page, add <code>#</code> and one of its headings: <code>[[The Gilded Stag#Rooms]]</code> opens The Gilded Stag at its "Rooms" heading, and <code>[[#Rooms]]</code> leads to that heading on the page you are writing. Type <code>[[The Gilded Stag#</code> in the editor to pick from that page\'s headings, or hover a heading and click the <code>#</code> beside it to copy a link to it. Without a label the link reads "The Gilded Stag › Rooms". If the heading is renamed or removed, the link still opens the page, at the top: renaming a heading rewrites no links, while renaming the page keeps the part after the <code>#</code>. That is why a page title can\'t contain <code>#</code>.</p>',
         demos: [
             { src: '/static/img/guide/wiki-link-type.gif', width: 932, height: 400, alt: 'Typing [[Gil in the editor shows The Gilded Stag as a suggestion; Enter completes the link and the preview shows it.', caption: 'Type [[ and a few letters, then pick a page with Enter.' },
             { src: '/static/img/guide/wiki-link-selection.gif', width: 932, height: 400, alt: 'The words Mara Voss are selected and the Link button turns them into a link. Then Drowned Bell is selected and Ctrl+K makes it a dashed link to a page that does not exist yet.', caption: 'Select words, then press Link or Ctrl+K. A name with no page yet gives a dashed link.' },
@@ -37,7 +38,8 @@ const CODEX_HELP = [
         examples: [
             { src: 'The [[Old Mill]] stands by the river.', note: 'A link to a page' },
             { src: 'Ask at [[The Gilded Stag|the inn]] about the [[Old Mill|mill]].', note: 'After a bar, the text shown instead of the title' },
-            { src: 'Nobody has written [[The Hollow King]] yet.', note: 'A page that does not exist yet' }
+            { src: 'Nobody has written [[The Hollow King]] yet.', note: 'A page that does not exist yet' },
+            { src: 'Rooms are cheap at [[The Gilded Stag#Rooms]]; the rest is under [[#Prices]].', note: 'A link to a heading of another page, and to one on this page' }
         ]
     },
     {
@@ -175,12 +177,13 @@ const CODEX_HELP_CS = {
     },
     links: {
         title: 'Odkazy mezi stránkami',
-        intro: '<p>Kodex je malá wiki: jeho stránky na sebe odkazují a kodex si pamatuje, co kam vede. Odkaz uděláš tak, že název stránky nebo její alias napíšeš do dvojitých hranatých závorek. Odkazy vedou jen na stránky stejného kodexu, nezáleží v nich na velkých písmenech a název musí být na jednom řádku (bez <code>[</code>, <code>]</code> a <code>|</code>).</p>' +
+        intro: '<p>Kodex je malá wiki: jeho stránky na sebe odkazují a kodex si pamatuje, co kam vede. Odkaz uděláš tak, že název stránky nebo její alias napíšeš do dvojitých hranatých závorek. Odkazy vedou jen na stránky stejného kodexu, nezáleží v nich na velkých písmenech a název musí být na jednom řádku (bez <code>[</code>, <code>]</code>, <code>#</code> a <code>|</code>).</p>' +
             '<ul><li>Napiš v editoru <code>[[</code> a vyber stránku z nabídky.</li>' +
             '<li>Označ pár slov a stiskni Ctrl+K (na Macu Cmd+K) nebo tlačítko „Link“. Ze slov se stane odkaz na stránku s tímhle názvem, nebo na novou stránku toho jména.</li>' +
             '<li>Odkaz na stránku, která ještě neexistuje, je čárkovaný. Klikni na něj a stránku založíš, nebo ji najdi ve „Wanted pages“. Když uložíš stránku s takovými odkazy, dialog nabídne založit je všechny najednou.</li></ul>' +
             '<p>Každý odkaz funguje i pozpátku. Stránka ukazuje stránky, které na ni odkazují, v rámečku „Linked from“, kreslí je v „Local graph“ a pod „Mentioned, not linked“ nabízí udělat odkazy z míst, kde se její název objevuje jen jako text. Když na odkaz najedeš myší, uvidíš začátek stránky, kam vede, a zůstaneš přitom na své. „Graph view“ ukáže celý kodex kromě zápisů z deníku tažení a stránek se štítkem <code>meta</code>: ty uvidíš, když v jeho „Filters“ zapneš „Journal and meta pages“.</p>' +
-            '<p>Stránku přejmenuješ v menu „More“ a odkazy na ni se v tomhle kodexu přepíšou na nový název. Aliasy (taky v „More“) jsou další jména, na která stránka slyší, třeba „Jelen“ pro U Zlatého jelena: pak tam vede i <code>[[Jelen]]</code>. Na skloňování ale aliasy nepotřebuješ, k tomu je text za svislou čarou (viz příklady).</p>',
+            '<p>Stránku přejmenuješ v menu „More“ a odkazy na ni se v tomhle kodexu přepíšou na nový název. Aliasy (taky v „More“) jsou další jména, na která stránka slyší, třeba „Jelen“ pro U Zlatého jelena: pak tam vede i <code>[[Jelen]]</code>. Na skloňování ale aliasy nepotřebuješ, k tomu je text za svislou čarou (viz příklady).</p>' +
+            '<p>Na část stránky odkážeš tak, že za název přidáš <code>#</code> a jeden z jejích nadpisů: <code>[[U Zlatého jelena#Pokoje]]</code> otevře U Zlatého jelena u nadpisu „Pokoje“ a <code>[[#Pokoje]]</code> vede na ten nadpis na stránce, kterou právě píšeš. Když v editoru napíšeš <code>[[U Zlatého jelena#</code>, nabídnou se nadpisy té stránky; odkaz na nadpis zkopíruješ taky znakem <code>#</code>, který se vedle nadpisu objeví, když na něj najedeš myší. Bez textu za svislou čarou se odkaz ukáže jako „U Zlatého jelena › Pokoje“. Když nadpis někdo přejmenuje nebo smaže, odkaz pořád otevře stránku, jen nahoře: přejmenování nadpisu žádné odkazy nepřepíše, přejmenování stránky část za <code>#</code> zachová. Proto název stránky nesmí obsahovat <code>#</code>.</p>',
         demos: [
             { alt: 'Po napsání [[Gil v editoru se nabídne stránka The Gilded Stag; Enter odkaz dokončí a náhled ho ukáže.', caption: 'Napiš [[ a pár písmen, pak vyber stránku Enterem.' },
             { alt: 'Slova Mara Voss jsou označená a tlačítko Link z nich udělá odkaz. Pak se označí Drowned Bell a Ctrl+K z nich udělá čárkovaný odkaz na stránku, která ještě neexistuje.', caption: 'Označ slova a stiskni „Link“ nebo Ctrl+K. Jméno, které ještě nemá stránku, dá čárkovaný odkaz.' },
@@ -190,7 +193,8 @@ const CODEX_HELP_CS = {
         examples: [
             { src: 'U řeky stojí [[Starý mlýn]].', note: 'Odkaz na stránku' },
             { src: 'Sejdeme se u [[Starý mlýn|Starého mlýna]], pak zajdeme [[U Zlatého jelena|k Jelenovi]].', note: 'Za svislou čarou text, který se ukáže místo názvu. Hodí se na skloňování: odkaz vede na stránku a text sedí do věty.' },
-            { src: '[[Dutý král]] zatím nikdo nenapsal.', note: 'Stránka, která ještě neexistuje' }
+            { src: '[[Dutý král]] zatím nikdo nenapsal.', note: 'Stránka, která ještě neexistuje' },
+            { src: 'Levné pokoje mají [[U Zlatého jelena#Pokoje]], zbytek je pod [[#Ceny]].', note: 'Odkaz na nadpis jiné stránky a na nadpis téhle stránky' }
         ]
     },
     people: {
