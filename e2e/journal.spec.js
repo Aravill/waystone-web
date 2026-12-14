@@ -111,11 +111,11 @@ test.describe('the seeded journal', () => {
     expect(revs.revisions.at(-1).note).toBe('First draft');
     await testy.dispose();
 
-    // Read in the browser: "Session N" under the journal eyebrow, and the tree shows the date only.
+    // Read in the browser: the session's name as the heading, "Session N" in the journal eyebrow, and the tree shows the date and name.
     await loginAs(page, 'testy');
     await page.goto(`/codices/p/${three.journal.page_id}/journal`);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Session ${three.number}`);
-    await expect(page.locator('.cx-kicker', { hasText: 'Campaign journal' })).toContainText('Campaign journal · Age of Sojourn');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Dark Waystone');
+    await expect(page.locator('.cx-kicker', { hasText: 'Campaign journal' })).toContainText(`Campaign journal · Age of Sojourn · Session ${three.number}`);
     await expect(page.locator('.cx-jmeta')).toContainText(new Date(three.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })); // shown like the game page
     await expect(page.locator('.codex-folder').filter({ hasText: 'Age of Sojourn: Campaign Journal' }).getByRole('link', { name: `${three.date} – The Dark Waystone` })).toBeVisible();
   });
@@ -128,6 +128,7 @@ test.describe('writing an entry', () => {
     await loginAs(page, 'roy');
     await page.goto(`/games/${world.id}`);
     await page.getByRole('button', { name: /Write the entry/ }).first().click();
+    await page.getByRole('button', { name: 'Start writing' }).click();
     await expect(page).toHaveURL(/\/codices\/p\/[^/]+\/[^/]+\/edit$/);
     await expect(page.locator('.cm-content')).toContainText('Who was there');
 

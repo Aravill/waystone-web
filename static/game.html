@@ -536,6 +536,31 @@
         </div>
     </div>
 
+    <!-- Name the session before its journal entry -->
+    <div id="entryModal" class="modal" :class="{ 'modal-open': entryDlg.open }" @click.self="closeEntry()" @keydown.escape.window="entryDlg.open && closeEntry()" role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <p class="modal-eyebrow" x-text="entryDlg.session ? 'Session ' + entryDlg.session.number + ' · ' + formatDate(entryDlg.session.date) : ''"></p>
+                    <h2 id="entryModalTitle">Name the session</h2>
+                </div>
+                <button type="button" class="modal-close" @click="closeEntry()" aria-label="Close">&times;</button>
+            </div>
+            <form class="modal-form" @submit.prevent="startEntry()" novalidate>
+                <div class="form-group">
+                    <label for="entryName">Name (optional)</label>
+                    <input type="text" id="entryName" maxlength="80" autocomplete="off" placeholder="The Dark Waystone" x-model="entryDlg.name" x-ref="entryName">
+                    <p class="form-hint" x-text="'The page will be called ' + entryTitlePreview() + '. Rename it later if you like.'"></p>
+                </div>
+                <p class="game-form-error" role="alert" x-show="entryDlg.error" x-text="'✗ ' + entryDlg.error"></p>
+                <div class="modal-actions">
+                    <button type="submit" class="btn-create" :disabled="entryDlg.busy" x-text="entryDlg.busy ? 'Starting...' : 'Start writing'"></button>
+                    <button type="button" class="btn-cancel" @click="closeEntry()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Character picker -->
     <div id="pickerModal" class="modal" :class="{ 'modal-open': picker.open }" @click.self="closePicker()" @keydown.escape.window="picker.open && closePicker()" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
         <div class="modal-content">
@@ -584,8 +609,8 @@
     </div>
 
     <script src="/static/notifications.js?v=21"></script>
-    <script src="/campaigns.js?v=69"></script>
+    <script src="/campaigns.js?v=70"></script>
     <script src="/static/characters.js?v=5"></script>
-    <script src="/static/game.js?v=18"></script>
+    <script src="/static/game.js?v=19"></script>
 </body>
 </html>
