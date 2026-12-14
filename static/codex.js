@@ -372,10 +372,16 @@ function codexMarkdown(body, lookup, canCreate = true, images = null, lists = nu
 }
 
 // The writing guide's examples: codexMarkdown with a few made-up pages, a stand-in picture and a
-// live list over made-up pages, so nothing here depends on the codex being viewed.
-const CODEX_HELP_PAGES = ['The Old Mill', 'The Gilded Stag', 'Brindle the Innkeeper', 'Mara Voss'];
-const CODEX_HELP_ALIASES = { 'the mill': 'The Old Mill', 'old mill': 'The Old Mill', inn: 'The Gilded Stag' };
-function codexHelpHtml(src) {
+// live list over made-up pages, so nothing here depends on the codex being viewed. The Czech guide
+// (lang 'cs') names the pages and folders in Czech.
+const CODEX_HELP_PAGES = ['The Old Mill', 'The Gilded Stag', 'Brindle the Innkeeper', 'Mara Voss', 'Starý mlýn', 'U Zlatého jelena', 'Hostinský Brindle'];
+const CODEX_HELP_ALIASES = { 'the mill': 'The Old Mill', 'old mill': 'The Old Mill', inn: 'The Gilded Stag', jelen: 'U Zlatého jelena' };
+const CODEX_HELP_CS_NAMES = {
+    'The Old Mill': 'Starý mlýn', 'The Gilded Stag': 'U Zlatého jelena', 'Brindle the Innkeeper': 'Hostinský Brindle',
+    'Timeline of the War': 'Časová osa války', People: 'Postavy', Places: 'Místa', Inns: 'Hostince'
+};
+function codexHelpHtml(src, lang = 'en') {
+    const tr = (text) => (lang === 'cs' && CODEX_HELP_CS_NAMES[text]) || text;
     const lookup = (text) => {
         const t = codexNorm(text);
         const title = CODEX_HELP_PAGES.find((p) => codexNorm(p) === t) || CODEX_HELP_ALIASES[t];
@@ -385,14 +391,14 @@ function codexHelpHtml(src) {
     const files = (name) => (CODEX_FILE_EXT_RE.test(name) ? { name, size: 2400000, url: '#', inline: true } : null);
     const ctx = {
         pages: [
-            { id: 'h1', title: 'Brindle the Innkeeper', folder_id: 'fp', tag_ids: ['tn'], kind: 'lore', created_at: '2026-01-02T10:00:00Z', updated_at: '2026-03-01T10:00:00Z' },
+            { id: 'h1', title: tr('Brindle the Innkeeper'), folder_id: 'fp', tag_ids: ['tn'], kind: 'lore', created_at: '2026-01-02T10:00:00Z', updated_at: '2026-03-01T10:00:00Z' },
             { id: 'h2', title: 'Mara Voss', folder_id: 'fp', tag_ids: ['tn'], kind: 'lore', created_at: '2026-01-05T10:00:00Z', updated_at: '2026-02-01T10:00:00Z' },
-            { id: 'h3', title: 'The Gilded Stag', folder_id: 'fi', tag_ids: [], kind: 'lore', created_at: '2026-01-09T10:00:00Z', updated_at: '2026-04-01T10:00:00Z' },
-            { id: 'h4', title: 'The Old Mill', folder_id: 'fl', tag_ids: [], kind: 'lore', created_at: '2026-01-11T10:00:00Z', updated_at: '2026-02-20T10:00:00Z' },
-            { id: 'h5', title: 'Timeline of the War', folder_id: '', tag_ids: [], kind: 'timeline', created_at: '2026-01-20T10:00:00Z', updated_at: '2026-01-25T10:00:00Z' }
+            { id: 'h3', title: tr('The Gilded Stag'), folder_id: 'fi', tag_ids: [], kind: 'lore', created_at: '2026-01-09T10:00:00Z', updated_at: '2026-04-01T10:00:00Z' },
+            { id: 'h4', title: tr('The Old Mill'), folder_id: 'fl', tag_ids: [], kind: 'lore', created_at: '2026-01-11T10:00:00Z', updated_at: '2026-02-20T10:00:00Z' },
+            { id: 'h5', title: tr('Timeline of the War'), folder_id: '', tag_ids: [], kind: 'timeline', created_at: '2026-01-20T10:00:00Z', updated_at: '2026-01-25T10:00:00Z' }
         ],
         tags: [{ id: 'tn', name: 'npc' }],
-        folders: [{ id: 'fp', name: 'People', parent_id: '' }, { id: 'fl', name: 'Places', parent_id: '' }, { id: 'fi', name: 'Inns', parent_id: 'fl' }],
+        folders: [{ id: 'fp', name: tr('People'), parent_id: '' }, { id: 'fl', name: tr('Places'), parent_id: '' }, { id: 'fi', name: tr('Inns'), parent_id: 'fl' }],
         cur: '',
         back: new Set()
     };
@@ -405,6 +411,15 @@ function codexHelpHtml(src) {
 function codexHeadingsOnly(body) {
     const out = String(body || '').split('\n').filter((l) => /^[ \t]{0,3}#{2,3}[ \t]+\S/.test(l)).map((l) => l.trim());
     return out.length ? out.join('\n\n') + '\n\n' : '';
+}
+
+// The writing guide's language: the reader's last choice, else the codex the link came from (?lang=), else English.
+function codexHelpLangStart() {
+    try {
+        const saved = localStorage.getItem('codex-help-lang');
+        if (saved === 'en' || saved === 'cs') return saved;
+    } catch (e) { /* storage blocked */ }
+    return new URLSearchParams(location.search).get('lang') === 'cs' ? 'cs' : 'en';
 }
 
 // A codex's languages: the one it has decides its built-in templates and the text written into its pages
@@ -792,6 +807,7 @@ window.codexPage = function () {
         notesError: '',
         confirmDialog: { open: false, eyebrow: '', title: '', message: '', confirmLabel: '', danger: true, resolve: null },
         pageWidth: 'thin', // width of every screen: thin, medium or wide (kept in localStorage)
+        helpLang: 'en', // the writing guide's language, en or cs (codexHelpLangStart)
         home: null,
         pagers: { homeRecent: 0, recent: 0, wanted: 0 }, // current page of each short list
         pagerId: '',
@@ -896,6 +912,7 @@ window.codexPage = function () {
                 const w = localStorage.getItem('codex-page-width');
                 if (w === 'medium' || w === 'wide') this.pageWidth = w;
             } catch (e) { /* storage blocked: stay thin */ }
+            this.helpLang = codexHelpLangStart();
             this.route = this.parseRoute();
             if (!this.route) {
                 this.route = { screen: 'home', id: '' };
@@ -967,12 +984,19 @@ window.codexPage = function () {
         },
         // The writing guide: the sections with each example rendered through the real page renderer.
         get helpSections() {
-            return CODEX_HELP.map((sec) => {
-                const examples = sec.snippets
-                    ? CODEX_SNIPPETS.map((s) => ({ src: s.text, note: s.label + ': ' + s.detail, sample: s.sample }))
-                    : sec.examples;
-                return { ...sec, examples: examples.map((ex) => ({ ...ex, html: codexHelpHtml(ex.sample || ex.src) })) };
-            });
+            const lang = this.helpLang;
+            return codexHelpSections(lang).map((sec) => ({ ...sec, examples: sec.examples.map((ex) => ({ ...ex, html: codexHelpHtml(ex.sample || ex.src, lang) })) }));
+        },
+        get helpUi() {
+            return CODEX_HELP_UI[this.helpLang];
+        },
+        setHelpLang(lang) {
+            this.helpLang = lang;
+            try { localStorage.setItem('codex-help-lang', lang); } catch (e) { /* not saved */ }
+        },
+        // The guide's address from a codex: it opens in the codex's language unless the reader chose one.
+        get helpUrl() {
+            return '/codices/help' + (this.codex && this.codex.codex.language === 'cs' ? '?lang=cs' : '');
         },
         // The screens that show the codex itself rather than a page.
         get onCodexScreen() {

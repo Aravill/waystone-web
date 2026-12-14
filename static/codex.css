@@ -1083,6 +1083,41 @@ button.wikilink {
     margin: 0.5rem 0 0;
 }
 
+/* The writing guide's CZ/EN switch: two joined buttons, the chosen one inked with a rubric underline */
+.cx-langpick {
+    display: flex;
+}
+
+.cx-langpick button {
+    min-width: 2.75rem;
+    min-height: 2.25rem;
+    padding: 0 0.625rem;
+    background: var(--bg);
+    border: 1px solid var(--ctl);
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+}
+
+.cx-langpick button + button {
+    margin-left: -1px;
+}
+
+.cx-langpick button:hover {
+    background: var(--cx-hover);
+    color: var(--ink);
+}
+
+.cx-langpick button[aria-pressed="true"] {
+    position: relative; /* its border sits over the neighbour's */
+    background: var(--folio);
+    color: var(--ink);
+    box-shadow: inset 0 -2px 0 var(--rubric);
+}
+
 .cx-help-toc {
     display: flex;
     flex-wrap: wrap;

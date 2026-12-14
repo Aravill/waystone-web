@@ -1092,3 +1092,23 @@ test.describe('Codices / menu', () => {
     await expect(page.locator('.codex-text')).not.toContainText('---');
   });
 });
+
+test.describe('Codices writing guide in Czech', () => {
+  test('the CZ/EN switch changes the guide and is remembered', async ({ page }) => {
+    await loginAs(page, 'roy');
+    // No choice stored yet: a link from a Czech codex opens it in Czech.
+    await page.goto('/codices/help?lang=cs');
+    await expect(page.locator('h1.cx-title')).toHaveText('Průvodce psaním');
+    await page.getByRole('button', { name: 'EN' }).click();
+    await expect(page.locator('h1.cx-title')).toHaveText('Writing guide');
+    await expect(page.locator('#help-links h2')).toHaveText('Linking pages');
+    await page.getByRole('button', { name: 'CZ' }).click();
+    await expect(page.getByRole('button', { name: 'CZ' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#help-links h2')).toHaveText('Odkazy mezi stránkami');
+    // A Czech example links the Czech made-up page.
+    await expect(page.locator('#help-links .cx-help-out a.wikilink:not(.wikilink--missing)').first()).toHaveText('Starý mlýn');
+    // The choice wins over the codex's language on the next visit.
+    await page.goto('/codices/help');
+    await expect(page.locator('h1.cx-title')).toHaveText('Průvodce psaním');
+  });
+});

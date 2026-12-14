@@ -11,7 +11,7 @@
     <script src="/static/theme.js?v=8"></script>
     <link rel="stylesheet" href="/static/styles.css?v=89">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
-    <link rel="stylesheet" href="/static/codex.css?v=54">
+    <link rel="stylesheet" href="/static/codex.css?v=55">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -109,7 +109,7 @@
                             <a :href="attachmentsUrl()" :aria-current="screen === 'attachments' ? 'page' : null">Attachments</a>
                             <a :href="inboxUrl()" x-show="codex.can_edit || screen === 'inbox'" :aria-current="screen === 'inbox' ? 'page' : null">Inbox <span class="cx-badge" x-show="noteCount > 0" x-text="noteCount"></span></a>
                             <a href="#templates" id="cxTemplatesLink" @click.prevent="openTemplates()">Templates</a>
-                            <a href="/codices/help">Writing guide</a>
+                            <a :href="helpUrl">Writing guide</a>
                         </div>
                     </div>
                 </template>
@@ -254,14 +254,20 @@
 
                 <!-- Writing guide -->
                 <template x-if="screen === 'help'">
-                    <div>
+                    <div :lang="helpLang">
                         <header class="cx-head">
                             <div class="cx-head-text">
-                                <h1 class="cx-title" tabindex="-1">Writing guide</h1>
+                                <h1 class="cx-title" tabindex="-1" x-text="helpUi.title"></h1>
+                            </div>
+                            <div class="cx-actions">
+                                <div class="cx-langpick" role="group" aria-label="Language of the guide">
+                                    <button type="button" lang="cs" title="Česky" :aria-pressed="helpLang === 'cs' ? 'true' : 'false'" @click="setHelpLang('cs')">CZ</button>
+                                    <button type="button" lang="en" title="English" :aria-pressed="helpLang === 'en' ? 'true' : 'false'" @click="setHelpLang('en')">EN</button>
+                                </div>
                             </div>
                         </header>
-                        <p class="cx-sub">How to write a page. Each example shows what you type and what the page makes of it.</p>
-                        <nav class="cx-help-toc" aria-label="Sections of the guide">
+                        <p class="cx-sub" x-text="helpUi.sub"></p>
+                        <nav class="cx-help-toc" :aria-label="helpUi.toc">
                             <template x-for="sec in helpSections" :key="sec.id">
                                 <a :href="'#help-' + sec.id" x-text="sec.title"></a>
                             </template>
@@ -280,11 +286,11 @@
                                     <div class="cx-help-ex">
                                         <p class="cx-help-note" x-show="ex.note" x-text="ex.note"></p>
                                         <div class="cx-help-col">
-                                            <p class="cx-help-label">You write</p>
+                                            <p class="cx-help-label" x-text="helpUi.write"></p>
                                             <pre class="cx-help-src" x-text="ex.src"></pre>
                                         </div>
                                         <div class="cx-help-col">
-                                            <p class="cx-help-label">You get</p>
+                                            <p class="cx-help-label" x-text="helpUi.get"></p>
                                             <div class="game-text codex-text cx-help-out" x-html="ex.html" @click="$event.target.closest('a') && $event.preventDefault()"></div>
                                         </div>
                                     </div>
@@ -601,7 +607,7 @@
                                             <button type="button" class="cx-act" @click="$refs.imgInput.click()">
                                                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><circle cx="9" cy="10" r="2"/><path d="M3 18l6-5 4 3 3-2 5 4"/></svg>Add image
                                             </button>
-                                            <a class="cx-act" href="/codices/help" target="_blank" rel="noopener" title="Formatting help (opens in a new tab)">? Help</a>
+                                            <a class="cx-act" :href="helpUrl" target="_blank" rel="noopener" title="Formatting help (opens in a new tab)">? Help</a>
                                         </div>
                                         <div class="cm-host" x-ref="editorHost"></div>
                                         <textarea id="fBody" x-ref="bodyArea" placeholder="Write about it. Link other pages with [[Title]]." x-model="draft.body" x-show="!editorReady" @input="queueDraft()"></textarea>
@@ -647,7 +653,7 @@
                                     </ul>
                                 </div>
                                 <p class="hint">Add, replace or remove files in the Attachments box on the page.</p>
-                                <p class="hint hint--formatting">Formatting: **bold** · *italic* · # heading · - list · 1. list · &gt; quote · [link](https://…) · [[Page title]] or [[Page title|shown text]] to link a page in this codex · ![[image.png|caption]] to show an image · ![[rules.pdf|label]] to link an attached file · <a href="/codices/help" target="_blank" rel="noopener">Full writing guide</a></p>
+                                <p class="hint hint--formatting">Formatting: **bold** · *italic* · # heading · - list · 1. list · &gt; quote · [link](https://…) · [[Page title]] or [[Page title|shown text]] to link a page in this codex · ![[image.png|caption]] to show an image · ![[rules.pdf|label]] to link an attached file · <a :href="helpUrl" target="_blank" rel="noopener">Full writing guide</a></p>
                             </div>
                             <div class="field field--note">
                                 <label for="fNote">What changed (optional)</label>
@@ -1393,11 +1399,11 @@
     <script src="/campaigns.js?v=70"></script>
     <script src="/static/codex-editor.js?v=8"></script>
     <script src="/static/codex-graph.js?v=4"></script>
-    <script src="/static/codex-help.js?v=9"></script>
+    <script src="/static/codex-help.js?v=10"></script>
     <script src="/static/codex-books.js?v=1"></script>
     <script src="/static/codex-pins.js?v=1"></script>
     <script src="/static/codex-map.js?v=2"></script>
     <script src="/static/codex-map-page.js?v=2"></script>
-    <script src="/static/codex.js?v=49"></script>
+    <script src="/static/codex.js?v=50"></script>
 </body>
 </html>
