@@ -1644,6 +1644,16 @@ window.codexPage = function () {
                 for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
                 used.add(id);
                 h.id = id;
+                if (!h.querySelector('.cx-sec-copy')) {
+                    // No text inside (the # comes from CSS), so the heading's textContent and id stay the same.
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'cx-sec-copy';
+                    b.dataset.section = h.textContent.trim();
+                    b.title = 'Copy a link to this section';
+                    b.setAttribute('aria-label', 'Copy a link to the section ' + h.textContent.trim());
+                    h.appendChild(b);
+                }
                 return { id, text: h.textContent.trim(), depth: (h.classList.contains('md-h1') ? 1 : h.tagName === 'H3' ? 2 : 3) - top };
             });
             this.updateToc();
@@ -1694,10 +1704,27 @@ window.codexPage = function () {
             return this.codex ? this.codex.pages : [];
         },
         onBodyClick(event) {
+            const copy = event.target.closest('button.cx-sec-copy');
+            if (copy) {
+                this.copySectionLink(copy.dataset.section);
+                return;
+            }
             const a = event.target.closest('a.wikilink--missing');
             if (!a) return;
             event.preventDefault();
             this.openCreatePage(a.dataset.text);
+        },
+
+        // The heading's "#" button: puts [[Page#Heading]] on the clipboard, to paste into another page.
+        async copySectionLink(heading) {
+            const text = `[[${this.page.title}#${heading}]]`;
+            try {
+                await navigator.clipboard.writeText(text);
+                this.showMessage('Copied ' + text, 'success');
+            } catch (error) {
+                console.error('Copy failed:', error);
+                this.showMessage('Could not copy. The link is ' + text, 'error');
+            }
         },
 
         // ---- Codices shell ----
