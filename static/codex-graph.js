@@ -59,6 +59,26 @@
         return { nodes, byId, nb, pairs: [...seen.values()] };
     }
 
+    // The graph without its meta pages (journal entries and pages tagged meta), except keepId (the page
+    // the graph was opened from): their links go too, and so do pages not written yet that only they link to.
+    function withoutMeta(data, keepId) {
+        const drop = new Set(data.nodes.filter((n) => n.meta && n.id !== keepId).map((n) => n.id));
+        if (!drop.size) return data;
+        const links = data.links.filter((l) => !drop.has(l.source) && !drop.has(l.target));
+        const linked = new Set(links.map((l) => l.target));
+        const nodes = data.nodes.filter((n) => !drop.has(n.id) && (!n.missing || linked.has(n.id)));
+        return { ...data, nodes, links };
+    }
+
+    const metaKey = (codexId) => 'codex-graph-meta:' + codexId;
+    function metaShown(codexId) {
+        try {
+            return localStorage.getItem(metaKey(codexId)) === '1';
+        } catch {
+            return false;
+        }
+    }
+
     function colorOf(d) {
         return d.slot === undefined ? 'var(--g-top)' : `var(--g-${d.slot})`;
     }
@@ -172,11 +192,19 @@
     };
 
     // The full graph. root holds the stage, the filters and the card (see codex.html).
-    // opts: { data, currentId, canEdit, pageUrl(node), onCreate(title) }
+    // opts: { data, codexId, currentId, canEdit, pageUrl(node), onCreate(title) }
+    // Meta pages are left out of the layout unless "Journal and meta pages" is on (kept per codex in
+    // localStorage); turning it on or off mounts the graph again.
     window.mountCodexGraph = async function (root, opts) {
         const D3 = await loadD3();
-        const g = prepare(opts.data);
         const $ = (sel) => root.querySelector(sel);
+        const firstMount = !root._gv;
+        const showMeta = $('#gvMeta');
+        const metaCount = opts.data.nodes.filter((n) => n.meta).length;
+        $('#gvMetaRow').hidden = metaCount === 0;
+        $('#gvMetaCount').textContent = metaCount ? `(${metaCount})` : '';
+        if (firstMount) showMeta.checked = metaShown(opts.codexId);
+        const g = prepare(showMeta.checked ? opts.data : withoutMeta(opts.data, opts.currentId));
         const svg = $('#gvSvg');
         const card = $('#gvCard');
         const find = $('#gvFind');
@@ -186,8 +214,10 @@
         const showLabels = $('#gvLabels');
         const settings = $('#gvSettings');
         const noMatch = $('#gvNoMatch');
-        if (window.matchMedia('(max-width: 900px)').matches) settings.open = false;
-        showLabels.checked = g.nodes.length <= 60;
+        if (firstMount) {
+            if (window.matchMedia('(max-width: 900px)').matches) settings.open = false;
+            showLabels.checked = g.nodes.length <= 60;
+        }
 
         // Legend: one entry per top-level folder that holds a page
         const legend = $('#gvLegend');
@@ -207,8 +237,10 @@
         if (g.nodes.some((d) => d.missing)) entry('Not written yet', '', 'ghost');
 
         const tags = [...new Set(g.nodes.flatMap((d) => d.tags))].sort((a, b) => a.localeCompare(b));
+        const tagWas = tagSel.value;
         tagSel.querySelectorAll('option:not([value=""])').forEach((o) => o.remove());
         tags.forEach((t) => tagSel.append(new Option(t, t)));
+        tagSel.value = tags.includes(tagWas) ? tagWas : '';
 
         nodesInit(g.nodes);
         // A second mount (the screen reloaded) replaces the first: stop its simulation and listeners.
@@ -222,6 +254,7 @@
         const dr = draw(svg, g.nodes, g.pairs, { currentId: opts.currentId, focusable: true });
         const view = { k: 1, tx: 0, ty: 0 };
         let selected = null;
+        card.hidden = true; // a redraw starts with nothing selected
         const applyView = () => {
             dr.vp.setAttribute('transform', `translate(${view.tx},${view.ty}) scale(${view.k})`);
             svg.style.setProperty('--k', view.k.toFixed(3)); // labels keep their size on screen
@@ -324,6 +357,15 @@
         [find, tagSel, showMissing, showOrphans, showLabels].forEach((c) => {
             on(c, 'input', applyFilters);
             on(c, 'change', applyFilters);
+        });
+        on(showMeta, 'change', () => {
+            try {
+                if (showMeta.checked) localStorage.setItem(metaKey(opts.codexId), '1');
+                else localStorage.removeItem(metaKey(opts.codexId));
+            } catch {
+                /* private mode: the choice lasts until the page is left */
+            }
+            window.mountCodexGraph(root, opts).catch((err) => console.error('Failed to redraw the graph:', err));
         });
         on(find, 'keydown', (e) => {
             if (e.key !== 'Enter') return;
