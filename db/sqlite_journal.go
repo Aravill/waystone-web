@@ -610,5 +610,6 @@ func (s *SQLiteStore) migrateJournalToCodex() error {
 }
 
 // JournalPageBase is the title a session's journal page starts from, before it is made unique
-// (the API fills a template's {{title}} with it).
-func JournalPageBase(game, date string) string { return journalPageBase(game, date, "") }
+// (the API fills a template's {{title}} with it): "{game}: {date}", plus " – {name}" when the
+// writer named the session.
+func JournalPageBase(game, date, name string) string { return journalPageBase(game, date, name) }

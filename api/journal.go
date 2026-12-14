@@ -1,11 +1,14 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 	"waystone-web/db"
 	"waystone-web/models"
 )
@@ -56,9 +59,25 @@ func journalPageResult(w http.ResponseWriter, status int, id, codexID string) {
 	writeJSON(w, status, map[string]interface{}{"page": map[string]interface{}{"id": id, "codex_id": codexID}})
 }
 
+// journalNameMax is the most characters a session's name may have.
+const journalNameMax = 80
+
 func handleStartJournal(w http.ResponseWriter, r *http.Request, campaignID, sessionID string) {
 	campaign, session, userID, ok := loadJournalSession(w, r, campaignID, sessionID)
 	if !ok {
+		return
+	}
+	// The body is optional: {"name": "..."} names the session, after the date in the page title.
+	var req struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		writeJSONError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	name := strings.Join(strings.Fields(req.Name), " ")
+	if utf8.RuneCountInString(name) > journalNameMax {
+		writeJSONError(w, http.StatusBadRequest, "the session's name can be at most 80 characters")
 		return
 	}
 	_, played, err := journalSession(campaign, sessionID)
@@ -109,7 +128,7 @@ func handleStartJournal(w http.ResponseWriter, r *http.Request, campaignID, sess
 	if t, err := time.Parse("2006-01-02", session.Date); err == nil {
 		date = codexDate(t, lang)
 	}
-	base := db.JournalPageBase(campaign.Title, session.Date)
+	base := db.JournalPageBase(campaign.Title, session.Date, name)
 	body, tags, ok := pageStartOn(w, template, campaign.CodexID, lang, base, "", date)
 	if !ok {
 		return
