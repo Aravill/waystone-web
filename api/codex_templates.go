@@ -39,10 +39,8 @@ var builtinEnglish = []builtinTemplate{
 		"**Date:** {{date}}\n**Who was there:** [[ ]], [[ ]]\n\n## Summary\n\n_What happened, in a line or two._\n\n## What happened\n\n1. \n\n## People met\n\n- [[ ]]\n\n## Loot and rewards\n\n- \n\n## Loose ends\n\n- \n\n## Next time\n\n"},
 	{"character", "Character", "A person, player or not", []string{"npc"},
 		"_Who {{title}} is, in one line._\n\n**Lives in:** [[ ]]\n**Belongs to:** [[ ]]\n\n## Appearance\n\n## Personality\n\n## Background\n\n## Relationships\n\n- [[ ]]: \n\n## Notes\n\n"},
-	{"settlement", "Settlement", "A village, town or city", []string{"settlement"},
-		"_What {{title}} is, in one line._\n\n**Population:** \n**Ruled by:** [[ ]]\n**Region:** [[ ]]\n\n## Places of note\n\n- [[ ]]\n\n## People of note\n\n- [[ ]]\n\n## History\n\n## Rumours\n\n- \n"},
-	{"landmark", "Landmark", "A place worth a page of its own", []string{"landmark"},
-		"_What {{title}} is and where it stands, in one line._\n\n**Near:** [[ ]]\n\n## Description\n\n## History\n\n## Dangers\n\n## Rumours\n\n- \n"},
+	{"place", "Place", "A village, city or any place worth a page", []string{"place"},
+		"_What {{title}} is and where it lies, in one line._\n\n**Region:** [[ ]]\n**Ruled by:** [[ ]]\n**Population:** \n\n## Description\n\n## Places and people of note\n\n- [[ ]]\n\n## History\n\n## Dangers\n\n## Rumours\n\n- \n"},
 	{"event", "Event", "Something that happened: a battle, a fire, a wedding", []string{"event"},
 		"_What happened, in one line._\n\n**When:** \n**Where:** [[ ]]\n**Who:** [[ ]], [[ ]]\n\n## What happened\n\n## Why it matters\n\n## What came of it\n\n- \n"},
 	{"faction", "Faction", "A guild, cult, family or army", []string{"faction"},
@@ -59,10 +57,8 @@ var builtinCzech = []builtinTemplate{
 		"**Datum:** {{date}}\n**Přítomni:** [[ ]], [[ ]]\n\n## Shrnutí\n\n_Co se stalo, jednou nebo dvěma větami._\n\n## Co se stalo\n\n1. \n\n## Koho jsme potkali\n\n- [[ ]]\n\n## Kořist a odměny\n\n- \n\n## Nedořešené věci\n\n- \n\n## Příště\n\n"},
 	{"character", "Postava", "Hráčská i nehráčská postava", []string{"npc"},
 		"_Kdo je {{title}}, jednou větou._\n\n**Bydliště:** [[ ]]\n**Příslušnost:** [[ ]]\n\n## Vzhled\n\n## Povaha\n\n## Minulost\n\n## Vztahy\n\n- [[ ]]: \n\n## Poznámky\n\n"},
-	{"settlement", "Sídlo", "Vesnice, městečko nebo město", []string{"sídlo"},
-		"_Co je {{title}} zač, jednou větou._\n\n**Počet obyvatel:** \n**Vládne:** [[ ]]\n**Oblast:** [[ ]]\n\n## Významná místa\n\n- [[ ]]\n\n## Významné osoby\n\n- [[ ]]\n\n## Historie\n\n## Zvěsti\n\n- \n"},
-	{"landmark", "Místo", "Místo, které si zaslouží vlastní stránku", []string{"místo"},
-		"_Co je {{title}} zač a kde leží, jednou větou._\n\n**Poblíž:** [[ ]]\n\n## Popis\n\n## Historie\n\n## Nebezpečí\n\n## Zvěsti\n\n- \n"},
+	{"place", "Místo", "Vesnice, město nebo jiné místo hodné vlastní stránky", []string{"místo"},
+		"_Co je {{title}} zač a kde leží, jednou větou._\n\n**Oblast:** [[ ]]\n**Vládne:** [[ ]]\n**Počet obyvatel:** \n\n## Popis\n\n## Významná místa a osoby\n\n- [[ ]]\n\n## Historie\n\n## Nebezpečí\n\n## Zvěsti\n\n- \n"},
 	{"event", "Událost", "Něco, co se stalo: bitva, požár, svatba", []string{"událost"},
 		"_Co se stalo, jednou větou._\n\n**Kdy:** \n**Kde:** [[ ]]\n**Kdo:** [[ ]], [[ ]]\n\n## Co se stalo\n\n## Proč na tom záleží\n\n## Následky\n\n- \n"},
 	{"faction", "Frakce", "Cech, kult, rod nebo vojsko", []string{"frakce"},
@@ -104,12 +100,21 @@ func fillTemplate(body, title, date string) string {
 	return strings.NewReplacer("{{title}}", title, "{{date}}", date).Replace(body)
 }
 
+// retiredBuiltinIDs maps the ids of built-in templates that were merged away to the one that replaced
+// them, so an old id (a browser's remembered choice, an API client) still works. Stored folder defaults
+// are rewritten at startup (initSchema).
+var retiredBuiltinIDs = map[string]string{"settlement": "place", "landmark": "place"}
+
 func builtinTemplateByID(id, lang string) *builtinTemplate {
 	if !strings.HasPrefix(id, builtinTemplatePrefix) {
 		return nil
 	}
+	id = strings.TrimPrefix(id, builtinTemplatePrefix)
+	if to, ok := retiredBuiltinIDs[id]; ok {
+		id = to
+	}
 	for i, t := range builtinTemplates[lang] {
-		if t.ID == strings.TrimPrefix(id, builtinTemplatePrefix) {
+		if t.ID == id {
 			return &builtinTemplates[lang][i]
 		}
 	}

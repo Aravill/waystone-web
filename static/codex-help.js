@@ -93,7 +93,7 @@ const CODEX_HELP = [
     {
         id: 'templates',
         title: 'Templates',
-        intro: '<p>A new page can start from a template: nine built-in ones (Session, Character, Settlement and so on) and any your codex has saved. Choose one in the New page dialog. Two placeholders are filled in once, when the page is made: <code>{{title}}</code> becomes the page\'s title and <code>{{date}}</code> the day, written like "Nov 22, 2026". Nothing else in braces changes.</p>' +
+        intro: '<p>A new page can start from a template: eight built-in ones (Session, Character, Place and so on) and any your codex has saved. Choose one in the New page dialog. Two placeholders are filled in once, when the page is made: <code>{{title}}</code> becomes the page\'s title and <code>{{date}}</code> the day, written like "Nov 22, 2026". Nothing else in braces changes.</p>' +
             '<p>The codex\'s language (Edit codex) decides the language of the built-in templates and how dates are written: a Czech codex gets "Sezení" and "22. 11. 2026". It changes new text only.</p>' +
             '<ul><li>To make a template, use "Save as template" in a page\'s More menu, or Templates in the codex\'s left nav (people with Edit only).</li>' +
             '<li>A folder can start its new pages from a template: open the folder\'s menu and choose "New pages start from…". Pages made inside it, or in its sub-folders, preselect that template.</li></ul>',

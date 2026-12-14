@@ -374,8 +374,7 @@
             return window.CODEX_PIN_ICONS.flatMap((g) => g.icons.map((i) => i[0]));
         },
         get pinPageHint() {
-            const d = this.dlg;
-            return `(an article in the map's folder, from the ${d.icon === 'settlement' || d.icon === 'city' ? 'Settlement' : 'Landmark'} template)`;
+            return "(an article in the map's folder, from the Place template)";
         },
         async submitPin(d) {
             const name = d.title.trim().split(/\s+/).join(' ');

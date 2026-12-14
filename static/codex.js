@@ -2626,7 +2626,8 @@ window.codexPage = function () {
             const def = codexFolderDefault(folders, folderId);
             if (def && templates.some((t) => t.id === def)) return def;
             try {
-                return localStorage.getItem('codex-last-template:' + codexId) || '';
+                const last = localStorage.getItem('codex-last-template:' + codexId) || '';
+                return /^builtin:(settlement|landmark)$/.test(last) ? 'builtin:place' : last; // merged into Place
             } catch (error) {
                 return '';
             }

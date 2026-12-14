@@ -541,8 +541,8 @@ func handleAddPin(w http.ResponseWriter, r *http.Request, id string) {
 	replyMap(w, http.StatusCreated, id, map[string]interface{}{"pin": map[string]interface{}{"id": pin.ID}, "page": page})
 }
 
-// pinPage is the article made for a new pin: the Settlement template for a settlement or city pin,
-// else Landmark, under the pin's description. On failure it has already written the error response.
+// pinPage is the article made for a new pin: the Place template under the pin's description. On
+// failure it has already written the error response.
 func pinPage(w http.ResponseWriter, mapID string, pin models.MapPin) (models.Page, string, []string, bool) {
 	codexID, err := db.GetPageCodexID(mapID)
 	if err != nil {
@@ -553,11 +553,7 @@ func pinPage(w http.ResponseWriter, mapID string, pin models.MapPin) (models.Pag
 	if !ok {
 		return models.Page{}, "", nil, false
 	}
-	template := "builtin:landmark"
-	if pin.Icon == "settlement" || pin.Icon == "city" {
-		template = "builtin:settlement"
-	}
-	b := builtinTemplateByID(template, lang)
+	b := builtinTemplateByID("builtin:place", lang)
 	body := fillTemplate(b.Body, pin.Name, codexToday(lang))
 	if pin.Description != "" {
 		text, ok := linkUserMentions(w, pin.Description)
