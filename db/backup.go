@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+	"sync"
 	"time"
 )
 
@@ -16,6 +17,9 @@ const (
 	defaultBackupKeep = 14
 	backupInterval    = 24 * time.Hour
 )
+
+// mirrorMu keeps one mirror pass at a time (the nightly backup and the image compression).
+var mirrorMu sync.Mutex
 
 // StartBackups writes a database snapshot to BACKUP_DIR now and every 24h until
 // ctx is done. Disabled when BACKUP_DIR is unset. Errors are logged, never fatal.
@@ -96,6 +100,8 @@ func snapshotDB(tmp, final string) error {
 // differs (a broken earlier copy). Uploaded files never change (their names are random), so a
 // same-sized copy is already backed up. Only files named like uploads are mirrored, directly in the upload directory: sub-directories (the attachments folder) are deliberately not. It never deletes from the mirror: images of deleted pages stay until you clear them by hand.
 func mirrorUploads(mirror string) {
+	mirrorMu.Lock()
+	defer mirrorMu.Unlock()
 	src, err := UploadDir()
 	if err != nil {
 		log.Printf("Upload backup failed: %v", err)

@@ -33,6 +33,7 @@ func main() {
 	defer stop()
 
 	db.StartBackups(ctx)
+	api.StartImageCompression(ctx)
 	api.StartSessionStartNotifier(ctx)
 	api.StartDiscordSender(ctx)
 	api.StartPushSender(ctx)
