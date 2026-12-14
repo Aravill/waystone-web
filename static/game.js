@@ -36,6 +36,7 @@ window.gamePage = function () {
         confirmDialog: { open: false, title: '', message: '', confirmLabel: '', resolve: null },
         picker: { open: false, loading: false, busy: false, characters: [], selected: '', creating: false, form: { name: '' }, error: '' },
         noteDlg: { open: false, text: '', error: '', busy: false }, // a quick note for the game's codex
+        entryDlg: { open: false, session: null, name: '', error: '', busy: false }, // naming a session before its journal page is made
         schedule: null, // the game's repeating poll (DM only)
         ...repeatDialogMixin(),
 
@@ -431,38 +432,61 @@ window.gamePage = function () {
         },
         // The session's name, if its page title has one: "{game}: 2026-03-14 – The Dark Waystone".
         journalName(j) {
-            let t = j.title || '';
-            const prefix = this.campaign.title + ': ';
-            if (t.startsWith(prefix)) t = t.slice(prefix.length);
-            const m = t.match(/^\d{4}-\d{2}-\d{2} – (.+)$/);
-            return m ? m[1] : '';
+            return journalNameOf(j.title);
         },
         cancelledLabel(c) {
             const name = this.journalName(c);
             return this.formatDate(c.date) + (name ? ': ' + name : '');
         },
-        // Creates the session's journal page (or finds it) and opens its editor.
-        async writeEntry(s) {
+        // Asks for the session's name before its journal page is made.
+        writeEntry(s) {
             if (this.busy) return;
-            this.busy = true;
+            this.entryDlg = { open: true, session: s, name: '', error: '', busy: false };
+            this.$nextTick(() => this.$refs.entryName && this.$refs.entryName.focus());
+        },
+        closeEntry() {
+            if (!this.entryDlg.busy) this.entryDlg.open = false;
+        },
+        // Creates the session's journal page (or finds it) and opens its editor.
+        async startEntry() {
+            const d = this.entryDlg;
+            if (d.busy || !d.session) return;
+            d.busy = true;
+            d.error = '';
             try {
-                const response = await fetch(`/api/campaigns/${encodeURIComponent(this.campaign.id)}/journal/${encodeURIComponent(s.id)}`, { method: 'POST' });
+                const response = await fetch(`/api/campaigns/${encodeURIComponent(this.campaign.id)}/journal/${encodeURIComponent(d.session.id)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: d.name.trim() }),
+                });
                 if (response.redirected || !response.headers.get('Content-Type')?.includes('application/json')) {
                     window.location.href = '/login.html';
                     return;
                 }
                 const data = await response.json();
                 if (!response.ok) {
+                    d.busy = false;
+                    if (response.status === 400) {
+                        d.error = data.error || 'Could not start the entry';
+                        return;
+                    }
+                    d.open = false;
                     this.showMessage(data.error || 'Could not start the entry', 'error');
                     await this.load();
                     return;
                 }
                 window.location.href = this.journalUrl({ page_id: data.page.id }, '/edit');
             } catch (error) {
-                this.showMessage(`Error: ${error.message}`, 'error');
-            } finally {
-                this.busy = false;
+                d.busy = false;
+                d.error = error.message;
             }
+        },
+        // The title the entry's page will get, as the dialog shows it.
+        entryTitlePreview() {
+            const d = this.entryDlg;
+            if (!d.session || !this.campaign) return '';
+            const name = d.name.trim().replace(/[[\]|]/g, '').replace(/\s+/g, ' ');
+            return this.campaign.title + ': ' + d.session.date + (name ? ' – ' + name : '');
         },
         entryLabel(s) {
             return `Session ${s.number}, ${this.formatHeading(s.date, true)}, ${s.attendees.length} there`;

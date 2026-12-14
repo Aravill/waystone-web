@@ -1503,6 +1503,13 @@ function journalExcerpt(body) {
     return plain.length > 130 ? plain.slice(0, 130).trimEnd() + '…' : plain;
 }
 
+// The session's name in a journal page title, "{game}: 2026-03-14 – The Dark Waystone" ('' when it has none).
+// Whatever comes before the date is skipped, so a renamed game, or a hyphen typed in Rename, still reads.
+function journalNameOf(title) {
+    const m = (title || '').match(/(?:^|: )\d{4}-\d{2}-\d{2} [–-] (.+)$/);
+    return m ? m[1].trim() : '';
+}
+
 // "Age of Sojourn 31: The Summit". The number comes from the session and is never stored with an entry.
 function journalTitle(game, number, name) {
     return game + (number ? ' ' + number : '') + (name ? ': ' + name : '');

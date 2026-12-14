@@ -404,7 +404,7 @@
                             <div class="cx-head-text">
                                 <p class="cx-kicker" x-show="isTimeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18"/><rect x="5" y="5" width="4" height="4" fill="currentColor"/><rect x="5" y="15" width="4" height="4"/><path d="M12 7h8M12 17h6"/></svg>Timeline</p>
                                 <p class="cx-kicker" x-show="isMap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Map</p>
-                                <p class="cx-kicker" x-show="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Campaign journal · <span x-text="journal ? journal.campaign_title : ''"></span></p>
+                                <p class="cx-kicker" x-show="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Campaign journal · <span x-text="journalKicker"></span></p>
                                 <h1 class="cx-title" tabindex="-1" x-text="pageHeading"></h1>
                             </div>
                             <div class="cx-actions">
@@ -1384,7 +1384,7 @@
     </div>
 
     <script src="/static/notifications.js?v=21"></script>
-    <script src="/campaigns.js?v=69"></script>
+    <script src="/campaigns.js?v=70"></script>
     <script src="/static/codex-editor.js?v=8"></script>
     <script src="/static/codex-graph.js?v=4"></script>
     <script src="/static/codex-help.js?v=7"></script>
@@ -1392,6 +1392,6 @@
     <script src="/static/codex-pins.js?v=1"></script>
     <script src="/static/codex-map.js?v=2"></script>
     <script src="/static/codex-map-page.js?v=1"></script>
-    <script src="/static/codex.js?v=47"></script>
+    <script src="/static/codex.js?v=48"></script>
 </body>
 </html>

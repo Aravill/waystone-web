@@ -995,9 +995,19 @@ window.codexPage = function () {
         get journal() {
             return (this.pageData && this.pageData.session) || null;
         },
-        // A journal page reads "Session 12" (the number is computed when read, never stored in the title).
+        // A journal page reads as the session's name ("{game}: 2026-03-14 – The Dark Waystone" gives
+        // "The Dark Waystone"), or "Session 12" when it has none (the number is computed when read, never stored).
+        get journalName() {
+            return this.journal && this.page ? journalNameOf(this.page.title) : '';
+        },
         get pageHeading() {
+            if (this.journalName) return this.journalName;
             return this.journal && this.journal.number ? 'Session ' + this.journal.number : this.page ? this.page.title : '';
+        },
+        // The eyebrow's game part; it carries the number when the heading is the name.
+        get journalKicker() {
+            if (!this.journal) return '';
+            return this.journal.campaign_title + (this.journalName && this.journal.number ? ' · Session ' + this.journal.number : '');
         },
         get journalWho() {
             const list = this.journal ? this.journal.attendees : [];
