@@ -626,6 +626,9 @@ window.campaignsPage = function () {
         signupsDesiredCount: 0,
         signupsOpen: false,
         showDeclinedSignups: false,
+        consentOpen: {}, // sign-ups dialog: user ids whose consent form is expanded
+        consentFull: {}, // user id -> the whole form as html once "Show all" was used
+        ...signedUpDialogMixin(),
         confirmDialog: { open: false, title: '', message: '', confirmLabel: '', resolve: null },
         messageAction: null,
         _messageTimer: null,
@@ -1133,6 +1136,7 @@ window.campaignsPage = function () {
                     return;
                 }
                 this.showMessage(data.message || 'Signed up successfully', 'success');
+                this.afterSignUp(this.campaigns.find((c) => c.id === campaignId)?.title || 'this game', data.consent);
                 await this.loadCampaigns();
             } catch (error) {
                 this.showMessage('Error signing up: ' + error.message, 'error');
@@ -1215,6 +1219,8 @@ window.campaignsPage = function () {
             this.signupsCampaignTitle = campaignTitle;
             this.signups = [];
             this.showDeclinedSignups = false;
+            this.consentOpen = {};
+            this.consentFull = {};
             this.signupsModalOpen = true;
             await this.loadSignups();
         },
@@ -1244,6 +1250,49 @@ window.campaignsPage = function () {
                 this.signupsOpen = data.sign_ups_open === true;
             } catch (error) {
                 this.showMessage('Error loading sign-ups: ' + error.message, 'error');
+            }
+        },
+
+        // Consent forms in the sign-ups dialog: lines first, the whole form on request.
+        consentLabel(signup) {
+            const c = signup.consent;
+            return c.answered < c.total ? `Consent form · ${c.answered} of ${c.total} answered` : 'Consent form';
+        },
+
+        toggleConsent(userId) {
+            this.consentOpen = { ...this.consentOpen, [userId]: !this.consentOpen[userId] };
+        },
+
+        consentLinesHtml(signup) {
+            const c = signup.consent;
+            if (!c) return '';
+            const clash = new Set(c.clashes || []);
+            const lines = c.lines || [];
+            const chips = (list) => list.map((l) => `<span class="cf-chip${clash.has(l.topic_id) ? ' is-clash' : ''}">${consentChipHtml(l.value)} ${escapeHtml(l.name)}</span>`).join('');
+            const row = (dt, dd, cls = '') => `<div><dt${cls ? ` class="${cls}"` : ''}>${dt}</dt><dd>${dd}</dd></div>`;
+            let html = '';
+            if (clash.size) html += row('✦ May come up in this game', chips(lines.filter((l) => clash.has(l.topic_id))), 'is-clash');
+            const never = lines.filter((l) => l.value === 1), warn = lines.filter((l) => l.value === 2);
+            if (never.length) html += row('Never mention it', chips(never));
+            if (warn.length) html += row('Warn me ahead of time', chips(warn));
+            if (!never.length && !warn.length) html += row('Never mention it · Warn me ahead of time', '<span class="cc-meta">Nothing marked.</span>');
+            if (c.other) html += row('Other topics', `<p class="cf-other-q">${escapeHtml(c.other)}</p>`);
+            return html;
+        },
+
+        async showAllConsent(signup) {
+            const id = signup.user_id;
+            if (this.consentFull[id]) {
+                this.consentFull = { ...this.consentFull, [id]: '' };
+                return;
+            }
+            try {
+                const response = await fetch('/api/consent/users/' + encodeURIComponent(id));
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to load');
+                this.consentFull = { ...this.consentFull, [id]: consentFormHtml(data) };
+            } catch (error) {
+                this.showMessage('Error loading the consent form: ' + error.message, 'error');
             }
         },
 

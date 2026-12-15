@@ -5499,3 +5499,5 @@ table.cc-grid { width: 100%; border-collapse: separate; border-spacing: 0; font-
 .cd-list label { display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; margin: 0; font-size: 0.9375rem; font-weight: 400; }
 .cd-list input { width: 1.125rem; height: 1.125rem; accent-color: var(--ink); }
 @media (max-width: 600px) { .cd-list { grid-template-columns: 1fr; } }
+.game-head.has-tabs { border-bottom: 0; padding-bottom: 0.25rem; }
+.cf-lines { display: grid; gap: 0.625rem; margin: 0; }

@@ -76,7 +76,8 @@ window.dashboardPage = function () {
                     steps: data.steps || null,
                     previously: data.previously || [],
                     characters: data.characters || [],
-                    open_to_join: data.open_to_join || []
+                    open_to_join: data.open_to_join || [],
+                    consent: data.consent || null
                 };
                 this.now = Date.now();
                 this.loaded = true;

@@ -39,6 +39,13 @@ window.gamePage = function () {
         entryDlg: { open: false, session: null, name: '', error: '', busy: false }, // naming a session before its journal page is made
         schedule: null, // the game's repeating poll (DM only)
         ...repeatDialogMixin(),
+        ...signedUpDialogMixin(),
+        view: 'game', // 'content' on /games/{id}/content
+        consent: null, // GET /api/consent: the catalog and the viewer's own answers
+        table: null, // GET /api/campaigns/{id}/consent: everyone's answers (DM, players, admins)
+        filterLow: false,
+        filterMay: false,
+        contentDlg: { open: false, ticked: {}, error: '', busy: false },
 
         async init() {
             try {
@@ -57,6 +64,7 @@ window.gamePage = function () {
                 return;
             }
             this.gameId = decodeURIComponent(location.pathname.split('/')[2] || '');
+            this.view = location.pathname.split('/')[3] === 'content' ? 'content' : 'game';
             window.addEventListener('resize', () => this.measureTale());
             document.addEventListener('keydown', (event) => this.onNoteKey(event));
             // The header polls /api/jukebox/live and tells the page, so the button follows the game going on or off air.
@@ -66,6 +74,14 @@ window.gamePage = function () {
                 this.campaign.jukebox = { live: !!g, paused: !!(g && g.paused) };
             });
             await this.load();
+            if (this.view === 'content' && this.campaign) {
+                if (this.showContentTab) {
+                    await this.loadConsentData();
+                } else {
+                    this.view = 'game'; // nothing to show here
+                    history.replaceState(null, '', '/games/' + encodeURIComponent(this.gameId) + location.search);
+                }
+            }
             this.loadSchedule();
             if (new URLSearchParams(location.search).get('updated') === '1') {
                 this.showMessage('Game updated', 'success');
@@ -74,6 +90,14 @@ window.gamePage = function () {
             if (new URLSearchParams(location.search).get('character') === '1') {
                 history.replaceState(null, '', location.pathname);
                 if (this.isPlayer && this.acceptsCharacters) this.openPicker();
+            }
+            if (this.campaign && this.view === 'content' && new URLSearchParams(location.search).get('edit') === '1') {
+                history.replaceState(null, '', location.pathname);
+                this.openContent();
+            }
+            if (this.campaign && this.view === 'content' && new URLSearchParams(location.search).get('edit') === '1') {
+                history.replaceState(null, '', location.pathname);
+                this.openContent();
             }
             if (this.campaign) this.openLinked(new URLSearchParams(location.search));
         },
@@ -764,7 +788,7 @@ window.gamePage = function () {
                 'DELETE', 'Session deleted', 'Failed to delete session');
             if (done) this.focusPanel('.panel-heading');
         },
-        async postAction(url, method, fallback, errorPrefix, body, successText) {
+        async postAction(url, method, fallback, errorPrefix, body, successText, onOk) {
             if (this.busy) return false;
             this.busy = true;
             try {
@@ -781,6 +805,7 @@ window.gamePage = function () {
                 } else {
                     const msg = successText || data.message || fallback;
                     this.showMessage(msg.charAt(0).toUpperCase() + msg.slice(1), 'success');
+                    if (onOk) onOk(data);
                 }
                 await this.load();
                 return response.ok;
@@ -890,7 +915,9 @@ window.gamePage = function () {
         },
 
         async signUp() {
-            await this.postAction(`/api/campaigns/${encodeURIComponent(this.campaign.id)}/signups`, 'POST', 'Signed up successfully', 'Failed to sign up');
+            const title = this.campaign.title;
+            await this.postAction(`/api/campaigns/${encodeURIComponent(this.campaign.id)}/signups`, 'POST', 'Signed up successfully', 'Failed to sign up', undefined, undefined,
+                (data) => this.afterSignUp(title, data.consent));
         },
 
         async toggleFollow() {
@@ -1040,6 +1067,157 @@ window.gamePage = function () {
                 this.showMessage('In your inbox.', 'success');
             } catch (error) {
                 d.error = 'Could not save the note: ' + error.message;
+            } finally {
+                d.busy = false;
+            }
+        },
+
+        // ---- Content & consent tab (docs/design/consent-form.md) ----
+        get showContentTab() {
+            return !!(this.campaign && (this.campaign.content || this.campaign.can_see_consent));
+        },
+        get clashCount() {
+            return (this.campaign?.content_clashes || []).length;
+        },
+        get contentIds() {
+            return new Set(this.campaign?.content?.topic_ids || []);
+        },
+        // The ticked topics by group, with the viewer's own answer (0 when none).
+        get contentGroups() {
+            if (!this.consent) return [];
+            const ids = this.contentIds;
+            return this.consent.groups.map((g) => ({
+                id: g.id,
+                name: g.name,
+                topics: this.consent.topics.filter((t) => t.group_id === g.id && ids.has(t.id)).map((t) => ({
+                    id: t.id,
+                    name: t.name,
+                    mine: this.consent.answers[t.id] ? this.consent.answers[t.id].value : 0
+                }))
+            })).filter((g) => g.topics.length > 0);
+        },
+        isMine(topic) {
+            return topic.mine === 1 || topic.mine === 2;
+        },
+        mineWord(topic) {
+            return (CONSENT_SCALE[topic.mine - 1] || {}).short || '';
+        },
+        mineTitle(topic) {
+            return this.isMine(topic) ? 'You answered: ' + CONSENT_SCALE[topic.mine - 1].label : '';
+        },
+        get clashLine() {
+            const n = this.clashCount;
+            return n + (n === 1 ? ' topic you asked' : ' topics you asked') + ' to avoid or be warned about may come up.';
+        },
+        get contentUpdatedLine() {
+            const c = this.campaign?.content;
+            return c ? 'Updated ' + consentDay(c.saved_at) + (this.campaign.dm_user ? ' by ♛ ' + this.campaign.dm_user.display_name : '') + '.' : '';
+        },
+        consentDay,
+        chip(value, changedAt) { return consentChipHtml(value, changedAt); },
+        avatar(user) { return userAvatarHtml(user, false); },
+
+        async loadConsentData() {
+            try {
+                const response = await fetch('/api/consent');
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to load');
+                this.consent = data;
+                if (this.campaign?.can_see_consent) {
+                    const t = await fetch(`/api/campaigns/${encodeURIComponent(this.gameId)}/consent`);
+                    const td = await t.json();
+                    if (!t.ok) throw new Error(td.error || 'Failed to load');
+                    this.table = td;
+                }
+            } catch (error) {
+                this.showMessage('Error loading consent data: ' + error.message, 'error');
+            }
+        },
+
+        // The grid: topics as rows by group, people as columns. A clash is a ticked topic someone marked 1 or 2.
+        valueFor(personId, topicId) {
+            const a = this.table?.answers?.[personId]?.[topicId];
+            return a ? a.value : 0;
+        },
+        changedFor(personId, topicId) {
+            return this.table?.answers?.[personId]?.[topicId]?.changed_at || '';
+        },
+        topicFlags(t) {
+            const may = this.contentIds.has(t.id);
+            const low = (this.table?.people || []).some((p) => [1, 2].includes(this.valueFor(p.id, t.id)));
+            return { may, low, clash: may && low };
+        },
+        get gridGroups() {
+            if (!this.table) return [];
+            return this.table.groups.map((g) => ({
+                id: g.id,
+                name: g.name,
+                rows: this.table.topics.filter((t) => t.group_id === g.id).map((t) => ({ t, ...this.topicFlags(t) }))
+                    .filter((r) => (!this.filterLow || r.low) && (!this.filterMay || r.may))
+            })).filter((g) => g.rows.length > 0);
+        },
+        get gridClashes() {
+            return (this.table?.topics || []).filter((t) => this.topicFlags(t).clash).length;
+        },
+        get tableLine() {
+            const people = this.table?.people || [];
+            const dm = people.find((p) => p.role === 'dm');
+            const players = people.filter((p) => p.role === 'player').length;
+            let line = (dm ? '♛ ' + dm.display_name + ' and ' : '') + players + (players === 1 ? ' player' : ' players');
+            if (this.campaign?.content) line += ' · ' + this.gridClashes + (this.gridClashes === 1 ? ' clash' : ' clashes') + ' with the content list';
+            return line;
+        },
+        otherName(o) {
+            return (this.table?.people || []).find((p) => p.id === o.user_id)?.display_name || 'Someone';
+        },
+
+        // The content list dialog (DM and admins): one checkbox per active topic.
+        async openContent() {
+            if (!this.campaign?.can_manage) return;
+            if (!this.consent) await this.loadConsentData();
+            if (!this.consent) return;
+            const ticked = {};
+            for (const id of this.campaign.content?.topic_ids || []) ticked[id] = true;
+            this.contentDlg = { open: true, ticked, error: '', busy: false };
+            this.$nextTick(() => requestAnimationFrame(() => document.querySelector('#contentModal .modal-close')?.focus()));
+        },
+        closeContent() {
+            if (!this.contentDlg.busy) this.contentDlg.open = false;
+        },
+        isNewTopic(t) {
+            const saved = this.campaign?.content?.saved_at;
+            return !!saved && new Date(t.created_at) > new Date(saved);
+        },
+        dialogGroups() {
+            return (this.consent?.groups || []).map((g) => ({ id: g.id, name: g.name, topics: this.consent.topics.filter((t) => t.group_id === g.id) }))
+                .filter((g) => g.topics.length > 0);
+        },
+        tickAll(group) {
+            const all = group.topics.every((t) => this.contentDlg.ticked[t.id]);
+            const ticked = { ...this.contentDlg.ticked };
+            for (const t of group.topics) ticked[t.id] = !all;
+            this.contentDlg.ticked = ticked;
+        },
+        async saveContent() {
+            const d = this.contentDlg;
+            if (d.busy) return;
+            d.busy = true;
+            d.error = '';
+            try {
+                const topic_ids = (this.consent.topics || []).filter((t) => d.ticked[t.id]).map((t) => t.id);
+                const response = await fetch(`/api/campaigns/${encodeURIComponent(this.campaign.id)}/content`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topic_ids })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to save');
+                d.open = false;
+                await this.load();
+                await this.loadConsentData();
+                this.showMessage('Content list saved.', 'success');
+            } catch (error) {
+                d.error = 'Could not save: ' + error.message;
             } finally {
                 d.busy = false;
             }
