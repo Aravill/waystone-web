@@ -133,7 +133,8 @@ func queuePush(actorID string, typ models.NotificationType, batch []models.Notif
 		on := group == "always" ||
 			(group == "sessions" && t.Toggles.Sessions) ||
 			(group == "signups" && t.Toggles.Signups) ||
-			(group == "characters" && t.Toggles.Characters)
+			(group == "characters" && t.Toggles.Characters) ||
+			(group == "consent" && t.Toggles.Consent)
 		if !on {
 			continue
 		}

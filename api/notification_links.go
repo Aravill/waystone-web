@@ -23,6 +23,8 @@ func notificationTarget(n models.Notification) (path, label string) {
 		return "/admin/users", "Review the request"
 	case models.NotificationAccessApproved:
 		return "/", "Open Waystone"
+	case models.NotificationConsentTopicsAdded:
+		return "/profile/consent", "Open the form"
 	}
 	if n.CampaignID == "" {
 		return "/", "Open Waystone"

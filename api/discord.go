@@ -83,7 +83,7 @@ func wakeDiscord() {
 }
 
 // discordGroup maps a notification type to the DM toggle that governs it: "sessions", "signups",
-// "characters", "always", or "" for types that are never sent as DMs.
+// "characters", "consent", "always", or "" for types that are never sent as DMs.
 func discordGroup(typ models.NotificationType) string {
 	switch typ {
 	case models.NotificationSessionSuggested, models.NotificationSessionConfirmed, models.NotificationSessionCancelled,
@@ -96,6 +96,8 @@ func discordGroup(typ models.NotificationType) string {
 		return "signups"
 	case models.NotificationCharacterStatus, models.NotificationCharacterAssigned, models.NotificationCharacterCleared:
 		return "characters"
+	case models.NotificationConsentTopicsAdded:
+		return "consent"
 	case models.NotificationDiscordChannelLost, models.NotificationAccessRequested, models.NotificationAccessApproved:
 		return "always"
 	}
@@ -144,7 +146,8 @@ func queueDiscordDMs(actorID string, typ models.NotificationType, batch []models
 		on := group == "always" ||
 			(group == "sessions" && l.DMSessions) ||
 			(group == "signups" && l.DMSignups) ||
-			(group == "characters" && l.DMCharacters)
+			(group == "characters" && l.DMCharacters) ||
+			(group == "consent" && l.DMConsent)
 		if !on {
 			continue
 		}

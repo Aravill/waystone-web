@@ -177,6 +177,8 @@ func notificationText(n models.Notification, actor string, st textStyle) string 
 		return "Reminder: the session of " + title + " starts " + when
 	case "access_requested":
 		return mdEscape(d["display_name"]) + " (@" + mdEscape(d["discord_username"]) + ") asked to join Waystone. Approve or refuse in Admin › Users"
+	case "consent_topics_added":
+		return "New topics on the consent form: " + mdEscape(strings.Join(strings.Split(d["topics"], "\n"), ", ")) + "."
 	case "access_approved":
 		return "You're in. Log in with Discord at " + discordURL("/login.html")
 	case "discord_channel_lost":

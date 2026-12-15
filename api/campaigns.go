@@ -428,6 +428,10 @@ func handleGetCampaign(w http.ResponseWriter, r *http.Request, campaignID string
 		return
 	}
 	obj["upcoming_sessions"] = upcoming
+	if err := addGameConsent(obj, campaign, v); err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to retrieve the content list")
+		return
+	}
 	obj["jukebox"] = jukeboxGameState(campaign, v.userID, v.followed[campaign.ID])
 	writeJSON(w, http.StatusOK, obj)
 }

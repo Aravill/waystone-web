@@ -210,6 +210,7 @@ func HandleAgenda(w http.ResponseWriter, r *http.Request) {
 		"steps":              homeSteps(v, len(games), pendingGames),
 		"previously":         previously,
 		"characters":         homeCharacters(v, members),
+		"consent":            homeConsent(v.userID),
 		"open_to_join":       sortOpenToJoin(openGames),
 		"in_progress":        inProgress,
 		"awaiting":           awaiting,
