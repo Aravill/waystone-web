@@ -44,6 +44,7 @@
             <a href="/admin/systems">Systems</a>
             <a href="/admin/integrations">Integrations</a>
             <a href="/admin/discord">Discord</a>
+            <a href="/admin/consent">Consent</a>
         </nav>
         <h1 class="page-title"><span class="drop-cap">U</span>ser Management</h1>
         <!-- Access requests (Discord login) -->
@@ -146,6 +147,7 @@
                                     <button x-show="user.blocked" @click="unblockUser(user.id)" class="action-btn">Unblock</button>
                                     <button x-show="!user.roles || !user.roles.includes('admin')" @click="confirmAction('Make admin', 'Promote ' + user.username + ' to admin?', () => makeAdmin(user.id))" class="action-btn">Make admin</button>
                                     <button x-show="user.roles && user.roles.includes('admin') && !user.is_env_admin" @click="confirmAction('Remove admin', 'Remove admin from ' + user.username + '?', () => removeAdmin(user.id))" class="action-btn danger">Remove admin</button>
+                                    <a class="action-btn" :href="'/profile/consent?user_id=' + encodeURIComponent(user.id)">Consent form</a>
                                     <button x-show="!user.is_env_admin" @click="confirmAction('Remove user', 'Permanently remove ' + user.username + '?', () => removeUser(user.id))" class="action-btn danger">Remove</button>
                                 </div>
                             </td>
