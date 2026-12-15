@@ -45,6 +45,7 @@
         <nav class="page-tabs" aria-label="Profile sections" x-show="isSelf" x-cloak>
             <a href="/profile" aria-current="page">Profile</a>
             <a href="/profile/notifications">Notifications</a>
+            <a href="/profile/consent">Consent</a>
         </nav>
         <h1 class="page-title"><span class="drop-cap">P</span>rofile</h1>
         <div class="profile-page">
@@ -79,6 +80,7 @@
                             </div>
                             <div class="profile-info">
                                 <h2 class="profile-display-name" x-text="profile.user.deleted ? 'Deleted user' : (profile.display_name || 'Unknown User')"></h2>
+                                <p class="profile-consent-link" x-show="profile.can_read_consent"><a class="text-link" :href="'/profile/consent?user_id=' + encodeURIComponent(profile.user.id)">Consent form</a></p>
                                 <template x-if="!profile.user.deleted">
                                     <div>
                             <p class="profile-meta" x-show="isSelf || profile.user.name">
