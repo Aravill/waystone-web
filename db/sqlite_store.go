@@ -75,6 +75,7 @@ func (s *SQLiteStore) initSchema() error {
 		push_sessions INTEGER NOT NULL DEFAULT 1,
 		push_signups INTEGER NOT NULL DEFAULT 1,
 		push_characters INTEGER NOT NULL DEFAULT 1,
+		push_consent INTEGER NOT NULL DEFAULT 1,
 		created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 		updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 	);
@@ -475,6 +476,7 @@ func (s *SQLiteStore) initSchema() error {
 		dm_sessions INTEGER NOT NULL DEFAULT 1,
 		dm_signups INTEGER NOT NULL DEFAULT 1,
 		dm_characters INTEGER NOT NULL DEFAULT 1,
+		dm_consent INTEGER NOT NULL DEFAULT 1,
 		dm_error TEXT NOT NULL DEFAULT '',
 		dm_error_at TEXT NOT NULL DEFAULT '',
 		linked_at TEXT NOT NULL
@@ -548,6 +550,43 @@ func (s *SQLiteStore) initSchema() error {
 	CREATE INDEX IF NOT EXISTS idx_map_pins_to ON map_pins(to_page_id);
 	CREATE INDEX IF NOT EXISTS idx_map_images_page ON map_images(page_id);
 	CREATE INDEX IF NOT EXISTS idx_map_pin_events_map ON map_pin_events(map_page_id, created_at);
+	CREATE TABLE IF NOT EXISTS consent_groups (
+		id TEXT PRIMARY KEY,
+		name TEXT NOT NULL,
+		position INTEGER NOT NULL DEFAULT 0,
+		created_at TEXT NOT NULL,
+		retired_at TEXT NOT NULL DEFAULT ''
+	);
+	CREATE TABLE IF NOT EXISTS consent_topics (
+		id TEXT PRIMARY KEY,
+		group_id TEXT NOT NULL,
+		name TEXT NOT NULL,
+		hint TEXT NOT NULL DEFAULT '',
+		position INTEGER NOT NULL DEFAULT 0,
+		created_at TEXT NOT NULL,
+		retired_at TEXT NOT NULL DEFAULT ''
+	);
+	CREATE INDEX IF NOT EXISTS idx_consent_topics_group ON consent_topics(group_id);
+	CREATE TABLE IF NOT EXISTS consent_forms (
+		user_id TEXT PRIMARY KEY,
+		other_text TEXT NOT NULL DEFAULT '',
+		started_at TEXT NOT NULL DEFAULT '',
+		updated_at TEXT NOT NULL DEFAULT '',
+		nudge_hidden_at TEXT NOT NULL DEFAULT ''
+	);
+	CREATE TABLE IF NOT EXISTS consent_answers (
+		user_id TEXT NOT NULL,
+		topic_id TEXT NOT NULL,
+		value INTEGER NOT NULL,
+		answered_at TEXT NOT NULL,
+		changed_at TEXT NOT NULL DEFAULT '',
+		PRIMARY KEY (user_id, topic_id)
+	);
+	CREATE TABLE IF NOT EXISTS campaign_content (
+		campaign_id TEXT NOT NULL,
+		topic_id TEXT NOT NULL,
+		PRIMARY KEY (campaign_id, topic_id)
+	);
 	`
 
 	if _, err := s.db.Exec(schema); err != nil {
@@ -608,6 +647,7 @@ func (s *SQLiteStore) initSchema() error {
 		{"discord_voice_id", "TEXT NOT NULL DEFAULT ''"},
 		{"discord_voice_name", "TEXT NOT NULL DEFAULT ''"},
 		{"discord_event_cover", "TEXT NOT NULL DEFAULT ''"},
+		{"content_saved_at", "TEXT NOT NULL DEFAULT ''"},
 	} {
 		if !cols[col.name] {
 			if _, err := s.db.Exec(`ALTER TABLE campaigns ADD COLUMN ` + col.name + ` ` + col.def); err != nil {
@@ -738,6 +778,7 @@ func (s *SQLiteStore) initSchema() error {
 		{"push_sessions", "INTEGER NOT NULL DEFAULT 1"},
 		{"push_signups", "INTEGER NOT NULL DEFAULT 1"},
 		{"push_characters", "INTEGER NOT NULL DEFAULT 1"},
+		{"push_consent", "INTEGER NOT NULL DEFAULT 1"},
 	} {
 		if !userCols[col.name] {
 			if _, err := s.db.Exec(`ALTER TABLE users ADD COLUMN ` + col.name + ` ` + col.def); err != nil {
@@ -784,6 +825,17 @@ func (s *SQLiteStore) initSchema() error {
 		return fmt.Errorf("failed to index campaign_sessions.poll_id: %w", err)
 	}
 
+	if has, err := s.columnExists("discord_links", "dm_consent"); err != nil {
+		return fmt.Errorf("failed to inspect discord_links table: %w", err)
+	} else if !has {
+		if _, err := s.db.Exec(`ALTER TABLE discord_links ADD COLUMN dm_consent INTEGER NOT NULL DEFAULT 1`); err != nil {
+			return fmt.Errorf("failed to add discord_links.dm_consent column: %w", err)
+		}
+	}
+	if err := s.seedConsentTopics(); err != nil {
+		return err
+	}
+
 	// Journal entries of games that already have a codex move into it (idempotent).
 	return s.migrateJournalToCodex()
 }
@@ -807,7 +859,7 @@ func (s *SQLiteStore) GetAllCampaigns() ([]models.Campaign, error) {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
 
-	rows, err := s.db.Query("SELECT id, title, status, type, system, codex_id, discord_channel_id, discord_channel_name, summary, description, players, dm, desired_player_count, sign_ups_open FROM campaigns ORDER BY id")
+	rows, err := s.db.Query("SELECT id, title, status, type, system, codex_id, discord_channel_id, discord_channel_name, content_saved_at, summary, description, players, dm, desired_player_count, sign_ups_open FROM campaigns ORDER BY id")
 	if err != nil {
 		return nil, err
 	}
@@ -828,6 +880,7 @@ func (s *SQLiteStore) GetAllCampaigns() ([]models.Campaign, error) {
 			&campaign.CodexID,
 		&campaign.DiscordChannelID,
 		&campaign.DiscordChannelName,
+			&campaign.ContentSavedAt,
 			&campaign.Summary,
 			&campaign.Description,
 			&playersJSON,
@@ -919,7 +972,7 @@ func (s *SQLiteStore) GetCampaignByID(id string) (*models.Campaign, error) {
 	var playersJSON string
 	var signUpsOpen int
 
-	query := `SELECT id, title, status, type, system, codex_id, discord_channel_id, discord_channel_name, summary, description, players, dm, desired_player_count, sign_ups_open FROM campaigns WHERE id = ?`
+	query := `SELECT id, title, status, type, system, codex_id, discord_channel_id, discord_channel_name, content_saved_at, summary, description, players, dm, desired_player_count, sign_ups_open FROM campaigns WHERE id = ?`
 	err := s.db.QueryRow(query, id).Scan(
 		&campaign.ID,
 		&campaign.Title,
@@ -929,6 +982,7 @@ func (s *SQLiteStore) GetCampaignByID(id string) (*models.Campaign, error) {
 		&campaign.CodexID,
 			&campaign.DiscordChannelID,
 			&campaign.DiscordChannelName,
+			&campaign.ContentSavedAt,
 		&campaign.Summary,
 		&campaign.Description,
 		&playersJSON,
@@ -1356,7 +1410,7 @@ func (s *SQLiteStore) AnonymizeUser(id string) error {
 		return ErrUserNotFound
 	}
 
-	for _, table := range []string{"campaign_signups", "campaign_follows", "calendar_tokens", "password_invites", "notifications", "user_rights", "codex_access", "codex_notes", "discord_links", "push_subscriptions"} {
+	for _, table := range []string{"campaign_signups", "campaign_follows", "calendar_tokens", "password_invites", "notifications", "user_rights", "codex_access", "codex_notes", "discord_links", "push_subscriptions", "consent_forms", "consent_answers"} {
 		if _, err := tx.Exec(`DELETE FROM `+table+` WHERE user_id = ?`, id); err != nil {
 			return err
 		}
@@ -2560,6 +2614,9 @@ func (s *SQLiteStore) DeleteCampaign(id string) error {
 		return err
 	}
 	if _, err := tx.Exec(`DELETE FROM character_assignments WHERE campaign_id = ?`, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM campaign_content WHERE campaign_id = ?`, id); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(`DELETE FROM notifications WHERE campaign_id = ?`, id); err != nil {

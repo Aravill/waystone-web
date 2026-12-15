@@ -9,6 +9,7 @@ type DiscordLink struct {
 	DMSessions      bool
 	DMSignups       bool
 	DMCharacters    bool
+	DMConsent       bool
 	DMError         string
 	DMErrorAt       string
 	LinkedAt        string

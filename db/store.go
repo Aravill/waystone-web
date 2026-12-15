@@ -58,7 +58,7 @@ type Store interface {
 	SetInitialPassword(id, hash string) error
 	SaveDiscordLink(userID, discordUserID, username string) error
 	GetDiscordLinksForUsers(userIDs []string) (map[string]models.DiscordLink, error)
-	SetDiscordToggles(userID string, sessions, signups, characters bool) error
+	SetDiscordToggles(userID string, sessions, signups, characters, consent bool) error
 	DeleteDiscordLink(userID string) error
 	SetDiscordDMChannel(userID, channelID string) error
 	SetDiscordDMError(userID, msg string) error
@@ -78,6 +78,16 @@ type Store interface {
 	GetPushToggles(userID string) (models.PushToggles, error)
 	SetPushToggles(userID string, t models.PushToggles) error
 	GetPushTargets(userIDs []string) (map[string]models.PushTarget, error)
+	GetConsentCatalog() ([]models.ConsentGroup, []models.ConsentTopic, error)
+	SaveConsentCatalog(draft []models.ConsentDraftGroup) ([]models.ConsentTopic, error)
+	GetConsentForms(userIDs []string) (map[string]models.ConsentForm, error)
+	GetStartedConsentUserIDs() ([]string, error)
+	GetConsentAnswers(userIDs []string) (map[string]map[string]models.ConsentAnswer, error)
+	SetConsentAnswer(userID, topicID string, value int) (models.ConsentAnswer, models.ConsentForm, error)
+	SetConsentOther(userID, text string) (models.ConsentForm, error)
+	HideConsentNudge(userID string) error
+	GetCampaignContent(campaignID string) ([]string, error)
+	SetCampaignContent(campaignID string, topicIDs []string) (string, error)
 	EnqueuePush(rows []models.PushOutboxRow) error
 	NextPushOutbox(now string) (*models.PushOutboxRow, error)
 	PushDelivered(outboxID int64, subscriptionID, at string) error

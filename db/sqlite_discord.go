@@ -195,13 +195,13 @@ func (s *SQLiteStore) ClearLostDiscordChannel(campaignID, channelID string) (boo
 
 // ---- User links ----
 
-const discordLinkCols = `user_id, discord_user_id, discord_username, dm_channel_id, dm_sessions, dm_signups, dm_characters, dm_error, dm_error_at, linked_at`
+const discordLinkCols = `user_id, discord_user_id, discord_username, dm_channel_id, dm_sessions, dm_signups, dm_characters, dm_consent, dm_error, dm_error_at, linked_at`
 
 func scanDiscordLink(r rowScanner) (models.DiscordLink, error) {
 	var l models.DiscordLink
-	var a, b, c int
-	err := r.Scan(&l.UserID, &l.DiscordUserID, &l.DiscordUsername, &l.DMChannelID, &a, &b, &c, &l.DMError, &l.DMErrorAt, &l.LinkedAt)
-	l.DMSessions, l.DMSignups, l.DMCharacters = a != 0, b != 0, c != 0
+	var a, b, c, d int
+	err := r.Scan(&l.UserID, &l.DiscordUserID, &l.DiscordUsername, &l.DMChannelID, &a, &b, &c, &d, &l.DMError, &l.DMErrorAt, &l.LinkedAt)
+	l.DMSessions, l.DMSignups, l.DMCharacters, l.DMConsent = a != 0, b != 0, c != 0, d != 0
 	return l, err
 }
 
@@ -292,7 +292,7 @@ func (s *SQLiteStore) GetDiscordLinksForUsers(userIDs []string) (map[string]mode
 	for i, id := range userIDs {
 		args[i] = id
 	}
-	rows, err := s.db.Query(`SELECT l.user_id, l.discord_user_id, l.discord_username, l.dm_channel_id, l.dm_sessions, l.dm_signups, l.dm_characters, l.dm_error, l.dm_error_at, l.linked_at
+	rows, err := s.db.Query(`SELECT l.user_id, l.discord_user_id, l.discord_username, l.dm_channel_id, l.dm_sessions, l.dm_signups, l.dm_characters, l.dm_consent, l.dm_error, l.dm_error_at, l.linked_at
 		FROM discord_links l JOIN users u ON u.id = l.user_id
 		WHERE u.blocked = 0 AND u.deleted = 0 AND l.user_id IN (`+strings.TrimSuffix(strings.Repeat("?,", len(userIDs)), ",")+`)`, args...)
 	if err != nil {
@@ -309,7 +309,7 @@ func (s *SQLiteStore) GetDiscordLinksForUsers(userIDs []string) (map[string]mode
 	return out, rows.Err()
 }
 
-func (s *SQLiteStore) SetDiscordToggles(userID string, sessions, signups, characters bool) error {
+func (s *SQLiteStore) SetDiscordToggles(userID string, sessions, signups, characters, consent bool) error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 
@@ -319,8 +319,8 @@ func (s *SQLiteStore) SetDiscordToggles(userID string, sessions, signups, charac
 		}
 		return 0
 	}
-	_, err := s.db.Exec(`UPDATE discord_links SET dm_sessions = ?, dm_signups = ?, dm_characters = ? WHERE user_id = ?`,
-		b(sessions), b(signups), b(characters), userID)
+	_, err := s.db.Exec(`UPDATE discord_links SET dm_sessions = ?, dm_signups = ?, dm_characters = ?, dm_consent = ? WHERE user_id = ?`,
+		b(sessions), b(signups), b(characters), b(consent), userID)
 	return err
 }
 

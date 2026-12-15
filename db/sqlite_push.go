@@ -199,7 +199,7 @@ func (s *SQLiteStore) CountPushSubscriptions() (map[string]int, error) {
 func (s *SQLiteStore) GetPushToggles(userID string) (models.PushToggles, error) {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
-	t := models.PushToggles{Sessions: true, Signups: true, Characters: true}
+	t := models.PushToggles{Sessions: true, Signups: true, Characters: true, Consent: true}
 	err := s.db.QueryRow(`SELECT push_sessions, push_signups, push_characters FROM users WHERE id = ?`, userID).Scan(&t.Sessions, &t.Signups, &t.Characters)
 	if err == sql.ErrNoRows {
 		return t, nil
@@ -210,7 +210,7 @@ func (s *SQLiteStore) GetPushToggles(userID string) (models.PushToggles, error) 
 func (s *SQLiteStore) SetPushToggles(userID string, t models.PushToggles) error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	_, err := s.db.Exec(`UPDATE users SET push_sessions = ?, push_signups = ?, push_characters = ? WHERE id = ?`, t.Sessions, t.Signups, t.Characters, userID)
+	_, err := s.db.Exec(`UPDATE users SET push_sessions = ?, push_signups = ?, push_characters = ?, push_consent = ? WHERE id = ?`, t.Sessions, t.Signups, t.Characters, t.Consent, userID)
 	return err
 }
 
@@ -228,7 +228,7 @@ func (s *SQLiteStore) GetPushTargets(userIDs []string) (map[string]models.PushTa
 	for i, id := range userIDs {
 		args[i] = id
 	}
-	rows, err := s.db.Query(`SELECT u.id, u.push_sessions, u.push_signups, u.push_characters, p.id
+	rows, err := s.db.Query(`SELECT u.id, u.push_sessions, u.push_signups, u.push_characters, u.push_consent, p.id
 		FROM users u JOIN push_subscriptions p ON p.user_id = u.id
 		WHERE u.blocked = 0 AND u.deleted = 0 AND u.id IN (`+strings.TrimSuffix(strings.Repeat("?,", len(userIDs)), ",")+`)
 		ORDER BY p.created_at, p.rowid`, args...)
@@ -239,7 +239,7 @@ func (s *SQLiteStore) GetPushTargets(userIDs []string) (map[string]models.PushTa
 	for rows.Next() {
 		var uid, sid string
 		var t models.PushToggles
-		if err := rows.Scan(&uid, &t.Sessions, &t.Signups, &t.Characters, &sid); err != nil {
+		if err := rows.Scan(&uid, &t.Sessions, &t.Signups, &t.Characters, &t.Consent, &sid); err != nil {
 			return nil, err
 		}
 		tg := out[uid]
