@@ -91,14 +91,14 @@
                         <section>
                             <h2 class="cf-qgroup" x-text="g.name"></h2>
                             <template x-for="t in topicsOf(g.id)" :key="t.id">
-                                <div class="cf-q" :class="{ 'is-unanswered': !valueOf(t.id) }" :data-topic="t.name">
+                                <div class="cf-q" :class="{ 'is-unanswered': !answerValue(t.id) }" :data-topic="t.name">
                                     <span class="cf-qname"><span x-text="t.name"></span><span class="cf-new" x-show="isOwn && isNew(t.id)">New</span><small x-show="t.hint" x-text="t.hint"></small></span>
                                     <template x-if="isOwn">
                                         <div class="cf-q-picks" role="radiogroup" :aria-label="t.name" style="display:contents">
                                             <template x-for="s in scale" :key="s.value">
                                                 <span class="cf-pick">
-                                                    <button type="button" role="radio" :aria-checked="(valueOf(t.id) === s.value).toString()" :aria-label="s.value + ' ' + s.label" :title="s.label"
-                                                        :class="valueOf(t.id) === s.value ? 'is-sel consent-a' + s.value : ''" @click="setAnswer(t, s.value)">
+                                                    <button type="button" role="radio" :aria-checked="(answerValue(t.id) === s.value).toString()" :aria-label="s.value + ' ' + s.label" :title="s.label"
+                                                        :class="answerValue(t.id) === s.value ? 'is-sel consent-a' + s.value : ''" @click="setAnswer(t, s.value)">
                                                         <span class="g" aria-hidden="true" x-text="s.glyph"></span><span class="n" aria-hidden="true" x-text="s.value"></span><span class="w" aria-hidden="true" x-text="s.value + ' ' + s.short"></span>
                                                     </button>
                                                 </span>
@@ -106,7 +106,7 @@
                                         </div>
                                     </template>
                                     <template x-if="!isOwn">
-                                        <span style="grid-column: 2 / -1; justify-self: end" x-html="chip(valueOf(t.id), changedOf(t.id))"></span>
+                                        <span style="grid-column: 2 / -1; justify-self: end" x-html="chip(answerValue(t.id), changedOf(t.id))"></span>
                                     </template>
                                 </div>
                             </template>

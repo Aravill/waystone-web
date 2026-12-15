@@ -5501,3 +5501,4 @@ table.cc-grid { width: 100%; border-collapse: separate; border-spacing: 0; font-
 @media (max-width: 600px) { .cd-list { grid-template-columns: 1fr; } }
 .game-head.has-tabs { border-bottom: 0; padding-bottom: 0.25rem; }
 .cf-lines { display: grid; gap: 0.625rem; margin: 0; }
+.cc-filters input[type="checkbox"], .cf-tools input[type="checkbox"] { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--ink); flex: none; }

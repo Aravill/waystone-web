@@ -74,12 +74,12 @@ window.consentPage = function () {
         day: consentDay,
         escape: escapeHtml,
         chip(value, changedAt) { return consentChipHtml(value, changedAt); },
-        valueOf(id) { return this.answers[id] ? this.answers[id].value : 0; },
+        answerValue(id) { return this.answers[id] ? this.answers[id].value : 0; },
         changedOf(id) { return this.answers[id] ? this.answers[id].changed_at : ''; },
 
         // New topics are the ones you haven't answered yet.
         get newIds() {
-            return (this.form?.new_topic_ids || []).filter((id) => !this.valueOf(id));
+            return (this.form?.new_topic_ids || []).filter((id) => !this.answerValue(id));
         },
         isNew(id) { return this.newIds.includes(id); },
         get newNames() {
@@ -88,7 +88,7 @@ window.consentPage = function () {
         },
 
         topicsOf(groupId) {
-            return (this.form?.topics || []).filter((t) => t.group_id === groupId && (!this.onlyUnanswered || !this.valueOf(t.id)));
+            return (this.form?.topics || []).filter((t) => t.group_id === groupId && (!this.onlyUnanswered || !this.answerValue(t.id)));
         },
         get visibleGroups() {
             return (this.form?.groups || []).filter((g) => this.topicsOf(g.id).length > 0);
