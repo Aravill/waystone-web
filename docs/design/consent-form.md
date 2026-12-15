@@ -73,7 +73,7 @@ Seeded once by `initSchema` when `consent_groups` is empty (so an admin's later 
 
 The form is optional, so only nudges, never a lock:
 - **Home card** (`§ Your consent form`, its own card, not part of Getting started, since many players have hidden that box for good): shown while the form is not complete and the card isn't hidden. Wording: "Fill in your consent form: it tells your DMs which topics to avoid or warn you about." when nothing is answered, "7 topics left to answer" when partly done, "New topics to answer: Drowning, Fire, Heights" when the only gaps are new topics. Button "Open the form", text button "Not now". Not now sets `nudge_hidden_at`; the card stays hidden until a topic is created after that moment. The agenda payload gets `consent {answered, total, new_topics: [names], show}`.
-- **After signing up**: when the sign-up succeeds and the form is not complete, the Games page / game page / Home show an S-width dialog "Signed up for Strahd" with "Your DM will see that you haven't filled in your consent form." (or "... that 7 topics on your consent form are unanswered."), buttons "Fill it in" (primary, to `/profile/consent`) and "Close". The sign-up itself is unchanged and never refused.
+- **After signing up**: when the sign-up succeeds and the form is not complete, the Games page and the game page (Home only links to the game page) show an S-width dialog "Signed up for Strahd" with "Your DM will see that you haven't filled in your consent form." (or "... that 7 topics on your consent form are unanswered."), buttons "Fill it in" (primary, to `/profile/consent`) and "Close". The sign-up itself is unchanged and never refused.
 - Nothing on the game page nags players already in a game.
 
 ### Seeing someone's form (rights)
@@ -137,7 +137,7 @@ A visitor (someone not at the table, a pending applicant included) sees only Con
 
 ## Notifications
 
-- One new type, `consent_topics_added`, data `{topics: [names]}`, no campaign, actor = the admin who saved.
+- One new type, `consent_topics_added`, data `{topics: "Drowning\nFire"}` (the names joined by newlines, since notification data is a string map), no campaign, actor = the admin who saved.
 - Sent once per **Save** that created at least one topic, one notification per recipient: everyone with a started form, plus the DMs of games that have a content list and aren't Finished or Cancelled (deduped). Blocked and deleted users are skipped.
 - Text: "New topics on the consent form: Drowning, Fire, Heights." Link: `/profile/consent` (`notificationTarget` case; Discord button "Open the form"), where the new topics are marked and the DM's games with stale content lists are listed.
 - New settings group **Consent form** (`discordGroup` returns `consent`): a fourth row on `/profile/notifications` for Inbox / Discord / Push, on by default. `notificationText` and `message()` in `notifications.js` get the matching case.
