@@ -451,6 +451,9 @@ func seedIfEmpty() error {
 		if err := seedCodex(); err != nil {
 			return err
 		}
+		if err := seedConsent(); err != nil {
+			return err
+		}
 	}
 
 	// Seed demo users if empty
