@@ -37,8 +37,8 @@ func GetDiscordLinksForUsers(userIDs []string) (map[string]models.DiscordLink, e
 	return GetStore().GetDiscordLinksForUsers(userIDs)
 }
 
-func SetDiscordToggles(userID string, sessions, signups, characters bool) error {
-	return GetStore().SetDiscordToggles(userID, sessions, signups, characters)
+func SetDiscordToggles(userID string, sessions, signups, characters, consent bool) error {
+	return GetStore().SetDiscordToggles(userID, sessions, signups, characters, consent)
 }
 
 func DeleteDiscordLink(userID string) error { return GetStore().DeleteDiscordLink(userID) }

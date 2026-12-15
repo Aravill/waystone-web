@@ -139,7 +139,8 @@ func RegisterRoutes() {
 	jukeboxPage := ServePageWithFallback("jukebox.html")
 	http.Handle("/games/", middleware.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// /games/{id}/calendar is the calendar page, /games/{id}/journal/{sessionId}[/edit|/history]
-		// the old journal URLs (they redirect to the codex page); every other /games/ path is the game page
+		// the old journal URLs (they redirect to the codex page); every other /games/ path (including
+		// /games/{id}/content, the Content & consent tab) is the game page
 		parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 		if len(parts) == 3 && parts[2] == "calendar" {
 			calendarPage(w, r)
@@ -179,6 +180,9 @@ func RegisterRoutes() {
 	http.Handle("/api/profile/discord/import", middleware.AuthMiddleware(http.HandlerFunc(HandleProfileDiscordImport)))
 	http.Handle("/profile", middleware.AuthMiddleware(http.HandlerFunc(ServePageWithFallback("profile.html"))))
 	http.Handle("/profile/notifications", middleware.AuthMiddleware(http.HandlerFunc(ServePageWithFallback("profile-notifications.html"))))
+	http.Handle("/profile/consent", middleware.AuthMiddleware(http.HandlerFunc(ServePageWithFallback("profile-consent.html"))))
+	http.Handle("/api/consent", middleware.AuthMiddleware(http.HandlerFunc(HandleConsentRoutes)))
+	http.Handle("/api/consent/", middleware.AuthMiddleware(http.HandlerFunc(HandleConsentRoutes)))
 	http.Handle("/change-password", middleware.AuthMiddleware(http.HandlerFunc(ServePageWithFallback("change-password.html"))))
 
 	// Admin page
@@ -187,6 +191,7 @@ func RegisterRoutes() {
 	http.Handle("/admin/systems", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminSystemsPage)))
 	http.Handle("/admin/integrations", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminIntegrationsPage)))
 	http.Handle("/admin/discord", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminDiscordPage)))
+	http.Handle("/admin/consent", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminConsentPage)))
 	http.Handle("/admin", middleware.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
 	})))
@@ -202,6 +207,7 @@ func RegisterRoutes() {
 	http.Handle("/api/admin/discord", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminDiscord)))
 	http.Handle("/api/admin/discord/", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminDiscordActions)))
 	http.Handle("/api/admin/campaigns/", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminCampaignActions)))
+	http.Handle("/api/admin/consent", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminConsent)))
 	http.Handle("/api/admin/systems", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminSystems)))
 	http.Handle("/api/admin/systems/", middleware.AuthMiddleware(http.HandlerFunc(HandleAdminSystemActions)))
 
@@ -242,6 +248,14 @@ func HandleCampaignRoutes(w http.ResponseWriter, r *http.Request) {
 
 	if len(parts) == 3 && parts[1] == "jukebox" && parts[2] == "ws" {
 		HandleJukeboxWS(w, r)
+		return
+	}
+	if len(parts) == 2 && parts[1] == "consent" {
+		handleGetCampaignConsent(w, r, parts[0])
+		return
+	}
+	if len(parts) == 2 && parts[1] == "content" {
+		handlePutCampaignContent(w, r, parts[0])
 		return
 	}
 	if len(parts) == 2 && parts[1] == "poll-schedule" {

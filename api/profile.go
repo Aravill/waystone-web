@@ -291,7 +291,8 @@ func handleGetProfile(w http.ResponseWriter, r *http.Request) {
 			"dm":      dmCampaigns,
 			"playing": playingCampaigns,
 		},
-		"display_name": displayName,
+		"display_name":     displayName,
+		"can_read_consent": canReadConsentOf(sessionUserID, user, isSelf),
 	})
 }
 

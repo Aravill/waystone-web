@@ -328,6 +328,68 @@ function userAvatarHtml(user, link = true) {
     return `<a href="${escapeHtml(href)}" class="user-avatar-link" title="${escapeHtml(name)}" aria-label="${escapeHtml(name)}">${inner}</a>`;
 }
 
+// Consent form (docs/design/consent-form.md): the four answers, worded in one place for every screen.
+const CONSENT_SCALE = [
+    { value: 1, label: 'Never mention it', short: 'Never', glyph: '✗' },
+    { value: 2, label: 'Warn me ahead of time', short: 'Warn me', glyph: '!' },
+    { value: 3, label: 'I can handle it', short: 'Can handle', glyph: '~' },
+    { value: 4, label: "I'm okay with it", short: 'Okay', glyph: '✓' }
+];
+
+// "15 Dec" for a stored timestamp, '' when there is none.
+function consentDay(iso) {
+    const d = iso ? new Date(iso) : null;
+    return d && !isNaN(d) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+}
+
+// An answer as a chip: glyph and number, never colour alone. 0 or undefined is "not answered".
+// An answer changed in the last 14 days carries a dot.
+function consentChipHtml(value, changedAt) {
+    const s = CONSENT_SCALE[value - 1];
+    if (!s) return '<span class="consent-ans consent-a0" title="Not answered">…<span class="visually-hidden">Not answered</span></span>';
+    const t = changedAt ? new Date(changedAt) : null;
+    const recent = t && !isNaN(t) && Date.now() - t.getTime() < 14 * 86400000;
+    const dotTitle = recent ? ` · Changed on ${consentDay(changedAt)}` : '';
+    return `<span class="consent-ans consent-a${s.value}" title="${escapeHtml(s.label + dotTitle)}"><span class="g" aria-hidden="true">${s.glyph}</span>${s.value}<span class="visually-hidden"> ${escapeHtml(s.label)}</span>${recent ? '<i class="dot" aria-hidden="true"></i>' : ''}</span>`;
+}
+
+// A whole consent form (the GET /api/consent/users/{id} payload) as grouped rows of name and chip.
+function consentFormHtml(form) {
+    const answers = form.answers || {};
+    return (form.groups || []).map((g) => {
+        const rows = (form.topics || []).filter((t) => t.group_id === g.id).map((t) => {
+            const a = answers[t.id];
+            return `<li><span>${escapeHtml(t.name)}</span>${consentChipHtml(a ? a.value : 0, a ? a.changed_at : '')}</li>`;
+        }).join('');
+        return rows ? `<div class="cf-full-group"><h4>${escapeHtml(g.name)}</h4><ul>${rows}</ul></div>` : '';
+    }).join('');
+}
+
+// State for the dialog after signing up with an unfinished consent form; spread into a page component as
+// ...signedUpDialogMixin(). Pass the sign-up response's `consent` to afterSignUp.
+function signedUpDialogMixin() {
+    return {
+        signedUp: { open: false, title: '', text: '' },
+
+        afterSignUp(title, consent) {
+            if (!consent || consent.complete) return;
+            const left = (consent.total || 0) - (consent.answered || 0);
+            this.signedUp = {
+                open: true,
+                title: `Signed up for ${title}`,
+                text: consent.answered === 0
+                    ? "Your DM will see that you haven't filled in your consent form."
+                    : `Your DM will see that ${left} ${left === 1 ? 'topic' : 'topics'} on your consent form ${left === 1 ? 'is' : 'are'} unanswered.`
+            };
+            this.$nextTick(() => document.getElementById('signedUpFill')?.focus());
+        },
+
+        closeSignedUp() {
+            this.signedUp.open = false;
+        }
+    };
+}
+
 // Reply glyphs for the calendar. The check and cross are inline SVG: the text glyphs fall back to a font where the check reads like a root sign.
 const REPLY_GLYPHS = {
     accepted: '<svg class="reply-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 6L20 5"/></svg>',
@@ -564,6 +626,9 @@ window.campaignsPage = function () {
         signupsDesiredCount: 0,
         signupsOpen: false,
         showDeclinedSignups: false,
+        consentOpen: {}, // sign-ups dialog: user ids whose consent form is expanded
+        consentFull: {}, // user id -> the whole form as html once "Show all" was used
+        ...signedUpDialogMixin(),
         confirmDialog: { open: false, title: '', message: '', confirmLabel: '', resolve: null },
         messageAction: null,
         _messageTimer: null,
@@ -1071,6 +1136,7 @@ window.campaignsPage = function () {
                     return;
                 }
                 this.showMessage(data.message || 'Signed up successfully', 'success');
+                this.afterSignUp(this.campaigns.find((c) => c.id === campaignId)?.title || 'this game', data.consent);
                 await this.loadCampaigns();
             } catch (error) {
                 this.showMessage('Error signing up: ' + error.message, 'error');
@@ -1153,6 +1219,8 @@ window.campaignsPage = function () {
             this.signupsCampaignTitle = campaignTitle;
             this.signups = [];
             this.showDeclinedSignups = false;
+            this.consentOpen = {};
+            this.consentFull = {};
             this.signupsModalOpen = true;
             await this.loadSignups();
         },
@@ -1182,6 +1250,49 @@ window.campaignsPage = function () {
                 this.signupsOpen = data.sign_ups_open === true;
             } catch (error) {
                 this.showMessage('Error loading sign-ups: ' + error.message, 'error');
+            }
+        },
+
+        // Consent forms in the sign-ups dialog: lines first, the whole form on request.
+        consentLabel(signup) {
+            const c = signup.consent;
+            return c.answered < c.total ? `Consent form · ${c.answered} of ${c.total} answered` : 'Consent form';
+        },
+
+        toggleConsent(userId) {
+            this.consentOpen = { ...this.consentOpen, [userId]: !this.consentOpen[userId] };
+        },
+
+        consentLinesHtml(signup) {
+            const c = signup.consent;
+            if (!c) return '';
+            const clash = new Set(c.clashes || []);
+            const lines = c.lines || [];
+            const chips = (list) => list.map((l) => `<span class="cf-chip${clash.has(l.topic_id) ? ' is-clash' : ''}">${consentChipHtml(l.value)} ${escapeHtml(l.name)}</span>`).join('');
+            const row = (dt, dd, cls = '') => `<div><dt${cls ? ` class="${cls}"` : ''}>${dt}</dt><dd>${dd}</dd></div>`;
+            let html = '';
+            if (clash.size) html += row('✦ May come up in this game', chips(lines.filter((l) => clash.has(l.topic_id))), 'is-clash');
+            const never = lines.filter((l) => l.value === 1), warn = lines.filter((l) => l.value === 2);
+            if (never.length) html += row('Never mention it', chips(never));
+            if (warn.length) html += row('Warn me ahead of time', chips(warn));
+            if (!never.length && !warn.length) html += row('Never mention it · Warn me ahead of time', '<span class="cc-meta">Nothing marked.</span>');
+            if (c.other) html += row('Other topics', `<p class="cf-other-q">${escapeHtml(c.other)}</p>`);
+            return html;
+        },
+
+        async showAllConsent(signup) {
+            const id = signup.user_id;
+            if (this.consentFull[id]) {
+                this.consentFull = { ...this.consentFull, [id]: '' };
+                return;
+            }
+            try {
+                const response = await fetch('/api/consent/users/' + encodeURIComponent(id));
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to load');
+                this.consentFull = { ...this.consentFull, [id]: consentFormHtml(data) };
+            } catch (error) {
+                this.showMessage('Error loading the consent form: ' + error.message, 'error');
             }
         },
 

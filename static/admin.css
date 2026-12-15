@@ -83,3 +83,53 @@ tbody tr:hover { background: var(--folio); }
 .access-request-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .access-requests > summary { cursor: pointer; }
 @media (max-width: 480px) { .access-request { flex-wrap: wrap; } .access-request-actions { width: 100%; } }
+
+/* Admin: consent topics (mock-up docs/design/mockups/consent-form.html, section 7) */
+.cadm-group { margin-top: 1rem; border: 1px solid var(--line); }
+.cadm-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.5rem 0.75rem; background: var(--folio); border-bottom: 1px solid var(--line); }
+.cadm-group-head input { flex: 1 1 12rem; min-width: 0; padding: 0.125rem; background: transparent; border: 0; border-bottom: 1px solid var(--ink); color: var(--ink); font: 1.3125rem/1.2 var(--font-display); }
+.cadm-group-head .cadm-moves { display: inline-flex; gap: 0.25rem; }
+.cadm-row {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1.3fr) minmax(0, 1.5fr) 11rem 8rem;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.375rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+}
+.cadm-row input, .cadm-row select { min-width: 0; padding: 0.375rem 0.125rem; background: transparent; border: 0; border-bottom: 1px solid var(--ink); color: var(--ink); font: inherit; font-size: 0.9375rem; }
+.cadm-row input.hint-in { color: var(--muted); }
+.cadm-row.is-new { box-shadow: inset 3px 0 0 var(--rubric); }
+.cadm-row .was { grid-column: 2 / -1; margin-top: -0.25rem; font-size: 0.84375rem; color: var(--muted); }
+.cadm-handle { display: grid; gap: 0; }
+.cadm-handle button { width: 2rem; height: 1.25rem; padding: 0; background: none; border: 1px solid var(--line); color: var(--ink); font-size: 0.8125rem; line-height: 1; cursor: pointer; }
+.cadm-handle button:disabled { border: 1px dashed var(--line); color: var(--muted); }
+.cadm-tag { display: inline-block; margin-right: 0.375rem; padding: 0 0.3125rem; border: 1px solid var(--rubric); color: var(--rubric); font-size: 0.8125rem; font-weight: 500; }
+.cadm-foot { padding: 0.375rem 0.75rem; }
+.cadm-retired { margin-top: 1.5rem; }
+.cadm-retired summary { cursor: pointer; font: 1.3125rem/1.2 var(--font-display); }
+.cadm-retired ul { display: grid; gap: 0.25rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.cadm-retired li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.75rem; font-size: 0.9375rem; }
+.cadm-savebar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.625rem 1rem;
+    margin-top: 1.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--folio);
+    border-top: 1px solid var(--ink);
+}
+.cadm-savebar .what { margin-right: auto; font-size: 0.9375rem; }
+.cadm-savebar .what b { color: var(--rubric); font-weight: 600; }
+.cadm-savebar .submit-btn { width: auto; }
+@media (max-width: 700px) {
+    .cadm-row { grid-template-columns: 2.25rem minmax(0, 1fr) auto; }
+    .cadm-row .hint-in, .cadm-row select { grid-column: 2 / -1; }
+    .cadm-row .cadm-acts { justify-self: end; }
+    .cadm-savebar .what { width: 100%; }
+}

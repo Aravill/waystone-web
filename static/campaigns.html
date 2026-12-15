@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=8"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=89">
+    <link rel="stylesheet" href="/static/styles.css?v=90">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
@@ -194,10 +194,19 @@
                                 <div class="signups-item-info">
                                     <span class="signups-item-name" x-text="signup.signup_user ? signup.signup_user.display_name : signup.user_id"></span>
                                     <span class="signups-item-time" x-text="`signed up ${formatSignupTime(signup.created_at)}`"></span>
+                                    <template x-if="signup.consent && signup.consent.started">
+                                        <button type="button" class="text-link cf-toggle" :aria-expanded="(!!consentOpen[signup.user_id]).toString()" @click="toggleConsent(signup.user_id)"><span x-text="consentLabel(signup)"></span> <span aria-hidden="true" x-text="consentOpen[signup.user_id] ? '▾' : '▸'"></span></button>
+                                    </template>
+                                    <span class="cf-none" x-show="!(signup.consent && signup.consent.started)">No consent form yet</span>
                                 </div>
                                 <div class="signups-item-actions">
                                     <button type="button" class="btn-action signups-btn-accept" @click="setSignupStatus(signup.user_id, 'Accepted')" :disabled="isCampaignFull()" :title="isCampaignFull() ? 'Game is full' : ''">Accept</button>
                                     <button type="button" class="btn-action signups-btn-decline" @click="setSignupStatus(signup.user_id, 'Declined')">Decline</button>
+                                </div>
+                            <div class="cf-panel" x-show="consentOpen[signup.user_id]" x-cloak>
+                                    <dl class="cf-lines" x-html="consentLinesHtml(signup)"></dl>
+                                    <p class="cc-meta"><span x-text="'Updated ' + consentDay(signup.consent && signup.consent.updated_at)"></span> · <button type="button" class="text-link cf-toggle" @click="showAllConsent(signup)" x-text="consentFull[signup.user_id] ? 'Hide all answers' : 'Show all ' + (signup.consent ? signup.consent.total : 0) + ' answers'"></button></p>
+                                    <div class="cf-full" x-show="consentFull[signup.user_id]" x-html="consentFull[signup.user_id]"></div>
                                 </div>
                             </li>
                         </template>
@@ -217,9 +226,18 @@
                                 <div class="signups-item-info">
                                     <span class="signups-item-name" x-text="signup.signup_user ? signup.signup_user.display_name : signup.user_id"></span>
                                     <span class="signups-item-time" x-text="`signed up ${formatSignupTime(signup.created_at)}`"></span>
+                                    <template x-if="signup.consent && signup.consent.started">
+                                        <button type="button" class="text-link cf-toggle" :aria-expanded="(!!consentOpen[signup.user_id]).toString()" @click="toggleConsent(signup.user_id)"><span x-text="consentLabel(signup)"></span> <span aria-hidden="true" x-text="consentOpen[signup.user_id] ? '▾' : '▸'"></span></button>
+                                    </template>
+                                    <span class="cf-none" x-show="!(signup.consent && signup.consent.started)">No consent form yet</span>
                                 </div>
                                 <div class="signups-item-actions">
                                     <button type="button" class="btn-action signups-btn-kick" @click="kickPlayer(signup.user_id)">Kick</button>
+                                </div>
+                            <div class="cf-panel" x-show="consentOpen[signup.user_id]" x-cloak>
+                                    <dl class="cf-lines" x-html="consentLinesHtml(signup)"></dl>
+                                    <p class="cc-meta"><span x-text="'Updated ' + consentDay(signup.consent && signup.consent.updated_at)"></span> · <button type="button" class="text-link cf-toggle" @click="showAllConsent(signup)" x-text="consentFull[signup.user_id] ? 'Hide all answers' : 'Show all ' + (signup.consent ? signup.consent.total : 0) + ' answers'"></button></p>
+                                    <div class="cf-full" x-show="consentFull[signup.user_id]" x-html="consentFull[signup.user_id]"></div>
                                 </div>
                             </li>
                         </template>
@@ -285,6 +303,24 @@
             </div>
         </div>
     </div>
+    <!-- After signing up with an unfinished consent form -->
+    <div id="signedUpModal" class="modal confirm-modal" :class="{ 'modal-open': signedUp.open }" @click.self="closeSignedUp()" @keydown.escape.window="signedUp.open && closeSignedUp()" role="dialog" aria-modal="true" aria-labelledby="signedUpTitle">
+        <div class="modal-content confirm-modal-content">
+            <div class="modal-header">
+                <h2 id="signedUpTitle" x-text="signedUp.title"></h2>
+                <button type="button" class="modal-close" @click="closeSignedUp()" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-form">
+                <p class="confirm-modal-message" x-text="signedUp.text"></p>
+                <p class="form-hint">It's optional, but it helps the DM plan around what you'd rather not meet at the table.</p>
+                <div class="modal-actions">
+                    <a class="submit-btn" id="signedUpFill" href="/profile/consent">Fill it in</a>
+                    <button type="button" class="btn-cancel" @click="closeSignedUp()">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Confirm Modal -->
     <div id="confirmModal" class="modal confirm-modal" :class="{ 'modal-open': confirmDialog.open }" @click.self="closeConfirm(false)" @keydown.escape.window="confirmDialog.open && closeConfirm(false)" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
         <div class="modal-content confirm-modal-content">
@@ -302,7 +338,7 @@
         </div>
     </div>
 
-    <script src="/static/notifications.js?v=21"></script>
-    <script src="campaigns.js?v=72"></script>
+    <script src="/static/notifications.js?v=22"></script>
+    <script src="campaigns.js?v=73"></script>
 </body>
 </html>

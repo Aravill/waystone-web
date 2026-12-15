@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=8"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=89">
+    <link rel="stylesheet" href="/static/styles.css?v=90">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
     <style>
@@ -45,6 +45,7 @@
         <nav class="page-tabs" aria-label="Profile sections" x-show="isSelf" x-cloak>
             <a href="/profile" aria-current="page">Profile</a>
             <a href="/profile/notifications">Notifications</a>
+            <a href="/profile/consent">Consent</a>
         </nav>
         <h1 class="page-title"><span class="drop-cap">P</span>rofile</h1>
         <div class="profile-page">
@@ -79,6 +80,7 @@
                             </div>
                             <div class="profile-info">
                                 <h2 class="profile-display-name" x-text="profile.user.deleted ? 'Deleted user' : (profile.display_name || 'Unknown User')"></h2>
+                                <p class="profile-consent-link" x-show="profile.can_read_consent"><a class="text-link" :href="'/profile/consent?user_id=' + encodeURIComponent(profile.user.id)">Consent form</a></p>
                                 <template x-if="!profile.user.deleted">
                                     <div>
                             <p class="profile-meta" x-show="isSelf || profile.user.name">
@@ -260,8 +262,8 @@
         </div>
     </div>
 
-    <script src="/static/notifications.js?v=21"></script>
-    <script src="/campaigns.js?v=72"></script>
+    <script src="/static/notifications.js?v=22"></script>
+    <script src="/campaigns.js?v=73"></script>
     <script src="/static/characters.js?v=5"></script>
     <script src="/change-password.js?v=6"></script>
     <script src="profile.js?v=19"></script>

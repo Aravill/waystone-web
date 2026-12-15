@@ -17,6 +17,7 @@ type PushToggles struct {
 	Sessions   bool `json:"sessions"`
 	Signups    bool `json:"signups"`
 	Characters bool `json:"characters"`
+	Consent    bool `json:"consent"`
 }
 
 // PushTarget is a recipient's toggles and device ids.

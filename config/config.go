@@ -277,3 +277,27 @@ func InitialSessions() []SeedSession {
 	addOn(arcanistID, 3, models.SessionSuggested, nil)
 	return seeded
 }
+
+// InitialConsentAnswers are the demo users' consent form answers (topic name -> 1-4); Simon has no form.
+var InitialConsentAnswers = map[string]map[string]int{
+	royID: {"Spiders": 1, "Torture": 1, "Gore and entrails": 2},
+	adamID: {
+		"Bugs and insects": 3, "Rats": 4, "Blood": 4, "Fade to black": 4, "Explicit": 3,
+		"Homophobia": 2, "Harm to animals": 3, "Claustrophobia": 4, "Starvation": 3, "Natural disasters": 4,
+	},
+}
+
+// InitialConsentComplete lists the demo users whose form is filled in: every topic not named above
+// gets 3 or 4, alternating in form order.
+var InitialConsentComplete = []string{royID}
+
+// InitialConsentOther is the demo users' Other topics text.
+var InitialConsentOther = map[string]string{
+	royID: "Please keep the horror slow. I like dread more than jump scares.",
+}
+
+// InitialContentTopics are the topics a demo game's content list ticks ("may come up"). Roy's Spiders
+// is the one clash in Age of Sojourn.
+var InitialContentTopics = map[string][]string{
+	sojournID: {"Spiders", "Demons", "Blood", "Fade to black", "Harm to animals", "Natural disasters"},
+}

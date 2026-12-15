@@ -75,6 +75,9 @@ func HandleAdminIntegrations(w http.ResponseWriter, r *http.Request) {
 			if d.DMCharacters {
 				topics = append(topics, "Characters")
 			}
+			if d.DMConsent {
+				topics = append(topics, "Consent form")
+			}
 			row["discord"] = map[string]interface{}{
 				"username": d.DiscordUsername, "linked_at": d.LinkedAt, "topics": topics,
 				"dm_error": d.DMError, "dm_error_at": d.DMErrorAt,

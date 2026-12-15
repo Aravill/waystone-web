@@ -252,6 +252,8 @@
                         return `${d.display_name} (@${d.discord_username}) asked to join Waystone`;
                     case 'access_approved':
                         return "You're in. Welcome to Waystone";
+                    case 'consent_topics_added':
+                        return `New topics on the consent form: ${(d.topics || '').split('\n').join(', ')}.`;
                     case 'discord_channel_lost':
                         if (d.channel === 'voice') return `The Discord voice channel of "${title}" is gone, so its events are off. Pick another in Admin › Discord`;
                         return `The Discord channel of "${title}" is gone. Pick another in Admin › Discord`;

@@ -40,6 +40,8 @@ type Campaign struct {
 	SignUpsOpen        bool           `json:"sign_ups_open"`
 	System             string         `json:"system"`
 	CodexID            string         `json:"codex_id"` // codex label; only SetCampaignCodex writes it
+	// Set only by SetCampaignContent (the DM's content list); read by the campaign scans.
+	ContentSavedAt string `json:"-"`
 	// Discord channel the game posts to; only SetCampaignDiscordChannel writes them (like CodexID).
 	DiscordChannelID   string `json:"-"`
 	DiscordChannelName string `json:"-"`

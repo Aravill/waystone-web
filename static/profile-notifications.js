@@ -9,7 +9,8 @@ window.notificationSettingsPage = function() {
         groups: [
             { key: 'sessions', label: 'Sessions & polls', note: 'New dates, confirmations, reminders, poll results' },
             { key: 'signups', label: 'Sign-ups & players', note: 'Sign-ups, players joining or leaving, game status' },
-            { key: 'characters', label: 'Characters', note: 'Characters approved, assigned or cleared' }
+            { key: 'characters', label: 'Characters', note: 'Characters approved, assigned or cleared' },
+            { key: 'consent', label: 'Consent form', note: 'New topics on the consent form' }
         ],
         discordEnabled: false,
         discord: null,
@@ -18,7 +19,7 @@ window.notificationSettingsPage = function() {
         discordImporting: false,
         push: { state: '', id: '' },
         pushDevices: [],
-        pushToggles: { sessions: true, signups: true, characters: true },
+        pushToggles: { sessions: true, signups: true, characters: true, consent: true },
         pushBusy: false,
         messageVisible: false,
         messageText: '',
@@ -149,7 +150,7 @@ window.notificationSettingsPage = function() {
                 const response = await fetch('/api/push/toggles', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ sessions: !!t.sessions, signups: !!t.signups, characters: !!t.characters })
+                    body: JSON.stringify({ sessions: !!t.sessions, signups: !!t.signups, characters: !!t.characters, consent: !!t.consent })
                 });
                 if (!response.ok) throw new Error('Failed to save');
                 this.showMessage('Saved.', 'success');
@@ -217,7 +218,7 @@ window.notificationSettingsPage = function() {
                 const response = await fetch('/api/profile/discord', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ sessions: !!t.sessions, signups: !!t.signups, characters: !!t.characters })
+                    body: JSON.stringify({ sessions: !!t.sessions, signups: !!t.signups, characters: !!t.characters, consent: !!t.consent })
                 });
                 const data = await response.json();
                 if (!response.ok) {

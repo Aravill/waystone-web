@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waystone consent form mock-up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Condensed:wght@600&family=IM+Fell+English+SC&family=UnifrakturMaguntia&display=swap">
+<style>
+/* Consent form mock-up (spec: docs/design/consent-form.md). Tokens are STYLE_GUIDE.md's (Parchment / Candlelight).
+   Blue .tag labels are review notes and never ship. Every stage is a size container, so the Phone switch
+   shows the real narrow layout. */
+:root, [data-theme="light"] {
+    --bg: #F2EAD8; --folio: #E6DBC2; --ink: #2B241C; --muted: #6B5E4B;
+    --line: rgba(43, 36, 28, 0.4); --ctl: rgba(43, 36, 28, 0.64);
+    --rubric: #8E2A1E; --verdigris: #355E52; --ochre: #7A5A12;
+    --shadow: rgba(43, 36, 28, 0.24); --scrim: rgba(43, 36, 28, 0.55);
+    --font-text: 'Inter', system-ui, sans-serif;
+    --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    --font-title: 'IM Fell English SC', serif;
+    --font-black: 'UnifrakturMaguntia', serif;
+    color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #16120E; --folio: #2A231B; --ink: #E8DCC4; --muted: #A8997F;
+        --line: rgba(232, 220, 196, 0.3); --ctl: rgba(232, 220, 196, 0.5);
+        --rubric: #D9735C; --verdigris: #7FB09E; --ochre: #D4A94A;
+        --shadow: rgba(0, 0, 0, 0.7); --scrim: rgba(0, 0, 0, 0.74);
+        color-scheme: dark;
+    }
+}
+:root[data-theme="dark"] {
+    --bg: #16120E; --folio: #2A231B; --ink: #E8DCC4; --muted: #A8997F;
+    --line: rgba(232, 220, 196, 0.3); --ctl: rgba(232, 220, 196, 0.5);
+    --rubric: #D9735C; --verdigris: #7FB09E; --ochre: #D4A94A;
+    --shadow: rgba(0, 0, 0, 0.7); --scrim: rgba(0, 0, 0, 0.74);
+    color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-text); }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--rubric); text-underline-offset: 4px; }
+:focus-visible { outline: 2px solid var(--rubric); outline-offset: 2px; }
+
+/* ---------- mock-up chrome ---------- */
+.bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+    padding: 10px 16px; background: #2b2b2b; color: #eee; font: 13px/1.4 Inter, system-ui, sans-serif; }
+.bar strong { font-weight: 600; margin-right: auto; }
+.bar a { color: #bcd; }
+.seg { display: inline-flex; border: 1px solid #555; }
+.seg button { background: none; border: 0; color: #ddd; padding: 5px 10px; font-size: 13px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: #eee; color: #222; }
+.doc { max-width: 82rem; margin: 0 auto; padding: 32px 16px 80px; }
+.doc > h1 { font: 44px/1.1 var(--font-display); margin-bottom: 8px; }
+.lede { color: var(--muted); max-width: 80ch; margin-bottom: 12px; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14.5px; margin-bottom: 8px; }
+.doc h2.sec { font: 25px/1.2 var(--font-display); margin: 56px 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
+.doc h2.sec::before { content: "§ "; color: var(--rubric); }
+.notes { display: grid; gap: 6px; padding-left: 1.25rem; font-size: 15px; max-width: 84ch; margin: 12px 0 18px; }
+.notes b { font-weight: 600; }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 6px; background: #2f5fb3; color: #fff; font: 12px/1.5 Inter, system-ui, sans-serif; vertical-align: 2px; }
+.stage { container-type: inline-size; border: 1px solid var(--line); margin: 0 auto; max-width: 100%; transition: max-width .2s; background: var(--bg); }
+.stage.phone, .stage.fixed-phone { max-width: 390px; }
+.phones { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.phones figure { flex: 0 0 390px; max-width: 100%; margin: 0; }
+.phones .stage { margin: 0; width: 390px; max-width: 100%; }
+.phones figcaption { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+
+/* ---------- app header ---------- */
+.hdr { display: flex; align-items: center; gap: 10px 24px; flex-wrap: wrap; padding: 14px 24px; border-bottom: 3px double var(--ink); }
+.logo { font: 34px/1 var(--font-black); color: var(--ink); text-decoration: none; }
+.nav { display: flex; gap: 20px; }
+.nav a { font: 21px/1.3 var(--font-title); color: var(--muted); text-decoration: none; padding-bottom: 2px; }
+.nav a.on { color: var(--ink); border-bottom: 2px solid var(--rubric); }
+.hdr-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.me { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.av { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); font: 17px/1 var(--font-display); color: var(--ink); background: var(--folio); flex: none; }
+@container (max-width: 600px) {
+    .hdr { padding: 10px 16px; }
+    .logo { font-size: 28px; }
+    .nav { order: 3; width: 100%; gap: 16px; }
+    .nav a { font-size: 19px; }
+    .me span { display: none; }
+}
+
+/* ---------- page ---------- */
+.page { padding: 24px 24px 40px; }
+@container (max-width: 600px) { .page { padding: 18px 16px 32px; } }
+.crumb { font-size: 14.5px; color: var(--muted); margin-bottom: 10px; }
+.tabs { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--line); margin-bottom: 1.25rem; overflow-x: auto; }
+.tabs a { display: inline-flex; align-items: center; min-height: 2.75rem; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.tabs a.on { color: var(--ink); border-bottom-color: var(--rubric); font-weight: 500; }
+@container (max-width: 480px) { .tabs { gap: .75rem; font-size: 13px; } }
+.page-title { font: 44px/1.1 var(--font-title); font-weight: 400; }
+.page-title .dc { font: 56px/1 var(--font-black); color: var(--rubric); }
+.game-title { font: 44px/1.1 var(--font-title); font-weight: 400; }
+@container (max-width: 768px) { .page-title, .game-title { font-size: 34px; } .page-title .dc { font-size: 44px; } }
+.subtitle { color: var(--muted); margin-top: 4px; }
+h2.sh { font: 25px/1.2 var(--font-display); font-weight: 400; margin: 0 0 .5rem; }
+h2.sh::before { content: "§ "; color: var(--rubric); }
+.eyebrow { font-size: 14px; color: var(--muted); }
+.meta { font-size: 14.5px; color: var(--muted); }
+.hint { font-size: 14px; color: var(--muted); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.625rem; padding: 0 1rem; border: 1px solid var(--ctl); background: none; font-size: 14.5px; font-weight: 500; color: var(--ink); text-decoration: none; cursor: pointer; }
+.btn.pri { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.danger { color: var(--rubric); border-color: var(--rubric); }
+.btn[disabled] { color: var(--muted); border: 1px dashed var(--line); background: none; cursor: default; }
+.tl { color: var(--rubric); font-size: 14.5px; background: none; border: 0; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; padding: 0; }
+.new { display: inline-block; font-size: 13px; color: var(--rubric); border: 1px solid var(--rubric); padding: 0 5px; line-height: 1.35; margin-left: 6px; vertical-align: 1px; font-weight: 500; }
+.clash { color: var(--rubric); }
+.toast { display: inline-block; background: var(--ink); color: var(--bg); font-size: 15px; padding: 10px 16px; }
+.toast::before { content: "✓ "; }
+.box { border: 1px solid var(--line); padding: 1rem 1.25rem; }
+.box.ink { border-color: var(--ink); }
+.box.rub { border-color: var(--rubric); }
+
+/* ---------- answer chips (one vocabulary everywhere) ---------- */
+.ans { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 2.75rem; height: 1.75rem; padding: 0 6px;
+    font-size: 13.5px; font-weight: 500; border: 1px solid; white-space: nowrap; position: relative; }
+.ans .g { font-weight: 600; }
+.a1 { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.a2 { color: var(--ochre); border-style: dashed; border-color: var(--ochre); }
+.a3 { color: var(--ink); border-color: var(--ctl); }
+.a4 { color: var(--verdigris); border-color: var(--verdigris); }
+.a0 { color: var(--muted); border-style: dotted; border-color: var(--line); }
+.ans .dot { position: absolute; top: -4px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--rubric); border: 1px solid var(--bg); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; align-items: center; }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ---------- the player's form ---------- */
+.form-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin: 1rem 0 .25rem; }
+.progress { font-size: 15px; }
+.progress b { font-weight: 600; }
+.intro { max-width: 68ch; margin-top: .5rem; }
+.form-tools { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: 1rem 0 .5rem; font-size: 14.5px; }
+.form-tools label { display: inline-flex; gap: 8px; align-items: center; }
+.newline { border-left: 3px solid var(--rubric); padding: .5rem .875rem; margin: 1rem 0; font-size: 15px; }
+.newline b { font-weight: 600; }
+.matrix { margin-top: .5rem; }
+.q-head, .q { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 7.25rem); align-items: center; column-gap: .5rem; }
+.q-head { position: sticky; top: 0; background: var(--bg); padding: .5rem 0; border-bottom: 1px solid var(--ink); font-size: 14px; font-weight: 500; text-align: center; z-index: 1; }
+.q-head span:first-child { text-align: left; color: var(--muted); font-weight: 400; }
+.q-group { font: 21px/1.2 var(--font-display); margin: 1.25rem 0 0; padding: .375rem 0; border-bottom: 1px solid var(--line); }
+.q { padding: .375rem 0; border-bottom: 1px solid var(--line); }
+.q-name { font-size: 15.5px; }
+.q-name small { display: block; font-size: 14px; color: var(--muted); }
+.q.unanswered .q-name::after { content: " …"; color: var(--muted); }
+.pick { display: flex; justify-content: center; }
+.pick button { min-height: 2.5rem; width: 100%; max-width: 6.5rem; border: 1px solid var(--ctl); background: none; cursor: pointer; font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.pick button .w { display: none; }
+/* the chosen value is filled with its colour, like the reply buttons; the rest are outlined */
+.pick button:not(.sel) { color: var(--muted); border-color: var(--line); }
+.pick button.sel { color: var(--bg); border-style: solid; }
+.pick button.sel.a1 { background: var(--ink); border-color: var(--ink); }
+.pick button.sel.a2 { background: var(--ochre); border-color: var(--ochre); }
+.pick button.sel.a3 { background: var(--muted); border-color: var(--muted); }
+.pick button.sel.a4 { background: var(--verdigris); border-color: var(--verdigris); }
+.other { margin-top: 2rem; }
+.other textarea { width: 100%; min-height: 7rem; border: 1px solid var(--line); background: transparent; padding: .625rem .75rem; resize: vertical; }
+.other .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: .5rem; }
+.dm-lists { margin: 1rem 0; }
+.dm-lists p + p { margin-top: .25rem; }
+@container (max-width: 640px) {
+    .q-head { display: none; }
+    .q { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: .375rem; padding: .625rem 0; }
+    .q-name { grid-column: 1 / -1; }
+    .pick button { max-width: none; flex-direction: column; gap: 0; min-height: 3rem; line-height: 1.15; font-size: 13px; }
+    .pick button .w { display: block; }
+    .pick button .n { display: none; }
+    .scale-legend { position: sticky; top: 0; background: var(--bg); z-index: 1; padding: .5rem 0; border-bottom: 1px solid var(--ink); }
+}
+.scale-legend { display: none; }
+@container (max-width: 640px) { .scale-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 13.5px; } }
+
+/* ---------- Home ---------- */
+.home-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 1.5rem; }
+.consent-card { border: 1px solid var(--rubric); padding: 1rem 1.25rem; display: grid; gap: .625rem; }
+.consent-card h3 { font: 23px/1.15 var(--font-display); font-weight: 400; }
+.consent-card .acts { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.bar-prog { height: 6px; border: 1px solid var(--ink); }
+.bar-prog i { display: block; height: 100%; background: var(--ink); }
+
+/* ---------- sheets (modals) ---------- */
+.scrimbox { background: var(--scrim); padding: 32px 16px; display: flex; justify-content: center; }
+.sheet { background: var(--bg); border: 1px solid var(--ink); outline: 1px solid var(--line); outline-offset: 4px; box-shadow: 0 1.5rem 4rem var(--shadow); width: 100%; display: flex; flex-direction: column; }
+/* the real sheet scrolls inside max-height: 90vh; the mock-up shows it whole */
+.sheet.s { max-width: 28rem; } .sheet.m { max-width: 36rem; } .sheet.su { max-width: 40rem; }
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; background: var(--folio); border-bottom: 1px solid var(--ink); padding: 14px 16px 12px 24px; }
+.sheet-title { font: 28px/1.1 var(--font-display); font-weight: 400; }
+.x { width: 40px; height: 40px; border: 1px solid transparent; background: none; font-size: 24px; cursor: pointer; flex: none; }
+.sheet-body { padding: 20px 24px 20px; overflow: auto; display: grid; gap: 16px; }
+.sheet-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 24px; background: var(--folio); border-top: 1px solid var(--line); }
+.sheet-foot .btn { min-width: 7rem; }
+.sheet-foot .left { margin-right: auto; }
+@container (max-width: 600px) {
+    .scrimbox { padding: 40px 0 0; align-items: flex-end; }
+    .sheet { outline: none; border-width: 1px 0 0; max-width: none !important; }
+    .sheet-body { padding: 16px; }
+    .sheet-head { padding: 12px 8px 10px 16px; }
+    .sheet-foot { flex-direction: column-reverse; padding: 12px 16px; }
+    .sheet-foot .btn { width: 100%; }
+    .sheet-foot .left { margin: 0; }
+}
+
+/* sign-ups dialog */
+.su-summary { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 15px; }
+.pill { font-size: 13.5px; border: 1px solid var(--verdigris); color: var(--verdigris); padding: 0 8px; }
+.su-group-h { display: flex; gap: 10px; align-items: baseline; border-bottom: 1px solid var(--ink); padding-bottom: 4px; }
+.su-group-h h4 { font: 21px/1.2 var(--font-display); font-weight: 400; }
+.su-group-h span { font-size: 14px; color: var(--muted); }
+.su-list { list-style: none; display: grid; gap: 8px; }
+.su-item { border: 1px solid var(--line); padding: .75rem 1rem; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; }
+.su-item .nm { font-weight: 500; }
+.su-item .tm { font-size: 14px; color: var(--muted); }
+.su-item .acts { display: flex; gap: 8px; }
+.su-item .acts .btn { min-height: 2.375rem; }
+.cf-toggle { font-size: 14px; }
+.cf-none { font-size: 14px; color: var(--muted); }
+.cf-panel { grid-column: 1 / -1; border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .75rem; display: grid; gap: .625rem; font-size: 15px; }
+.cf-panel dt { font-size: 14px; color: var(--muted); }
+.cf-panel dd { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
+.cf-panel .other-q { border-left: 3px double var(--ink); padding-left: .75rem; font-style: italic; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; border: 1px solid var(--line); background: var(--folio); padding: 1px 8px; min-height: 1.75rem; }
+.chip.clash { border-color: var(--rubric); background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rubric); }
+.chip.clash::before { content: "✦"; color: var(--rubric); }
+@container (max-width: 600px) {
+    .su-item { grid-template-columns: auto minmax(0, 1fr); }
+    .su-item .acts { grid-column: 1 / -1; }
+    .su-item .acts .btn { flex: 1; }
+}
+
+/* ---------- game page ---------- */
+.kicker { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 14.5px; color: var(--muted); font-style: italic; }
+.badge { font-style: normal; font-size: 13.5px; color: var(--verdigris); border: 1px solid currentColor; padding: 1px 8px; }
+.game-lede { margin-top: .5rem; max-width: 64ch; }
+.game-head { border-bottom: 1px solid var(--ink); padding-bottom: 1rem; margin-bottom: 1.5rem; }
+.game-cols { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 2rem; }
+.game-side { border-left: 1px solid var(--ink); padding-left: 1.5rem; }
+@container (max-width: 900px) { .game-cols { grid-template-columns: 1fr; } .game-side { border-left: 0; padding-left: 0; border-top: 1px solid var(--ink); padding-top: 1rem; } }
+.content-sec { margin-top: 2rem; }
+.content-groups { display: grid; gap: .5rem; margin: .5rem 0 .75rem; }
+.content-groups > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.content-groups .gl { font-size: 14px; color: var(--muted); min-width: 9.5rem; }
+@container (max-width: 600px) { .content-groups .gl { min-width: 0; width: 100%; } }
+.clash-line { font-size: 15px; margin-bottom: .5rem; }
+.clash-line::before { content: "✦ "; color: var(--rubric); }
+.game-head--tabs { border-bottom: 0; margin-bottom: .5rem; }
+.game-tabs { margin-bottom: 1.5rem; border-bottom-color: var(--ink); }
+.tab-mark { color: var(--rubric); font-weight: 600; margin-left: 6px; }
+
+/* ---------- table consent screen ---------- */
+.cs-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: start; }
+@container (max-width: 640px) { .cs-top { grid-template-columns: 1fr; } }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14.5px; margin: 1rem 0 .75rem; }
+.filters label { display: inline-flex; gap: 8px; align-items: center; }
+.grid-wrap { overflow-x: auto; border: 1px solid var(--line); margin-top: .5rem; }
+table.cg { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 15px; }
+.cg th, .cg td { padding: .375rem .625rem; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+.cg thead th { vertical-align: bottom; font-weight: 500; border-bottom: 1px solid var(--ink); background: var(--bg); }
+.cg .person { display: grid; justify-items: center; gap: 2px; font-size: 14.5px; }
+.cg .person .crown { color: var(--rubric); }
+.cg .person small { font-size: 13px; color: var(--muted); font-weight: 400; }
+.cg th.topic, .cg td.topic { text-align: left; position: sticky; left: 0; background: var(--bg); z-index: 1; border-right: 1px solid var(--line); white-space: normal; min-width: 12rem; max-width: 16rem; }
+.cg tr.grp th { text-align: left; font: 19px/1.2 var(--font-display); font-weight: 400; background: var(--folio); position: sticky; left: 0; }
+.cg td.topic .may { display: block; font-size: 13px; color: var(--muted); }
+.cg tr.clash td.topic { box-shadow: inset 3px 0 0 var(--rubric); }
+.cg tr.clash td.topic .tn::before { content: "✦ "; color: var(--rubric); }
+.cg tr.clash td.topic .may { color: var(--rubric); }
+.cg tr.hidden { display: none; }
+@container (max-width: 600px) {
+    .cg th.topic, .cg td.topic { min-width: 9rem; max-width: 10rem; font-size: 14px; }
+    .cg th, .cg td { padding: .3rem .375rem; }
+    .cg .ans { min-width: 2.25rem; padding: 0 4px; }
+    .cg .person small { display: none; }
+}
+.others { display: grid; gap: 1rem; margin-top: .75rem; }
+.others .o { border-left: 3px double var(--ink); padding-left: .875rem; }
+.others .o b { font-weight: 600; }
+
+/* content dialog */
+.cd-groups { display: grid; gap: 1rem; }
+.cd-group h4 { display: flex; justify-content: space-between; align-items: baseline; font: 20px/1.2 var(--font-display); font-weight: 400; border-bottom: 1px solid var(--line); padding-bottom: 2px; margin-bottom: 6px; }
+.cd-group h4 .tl { font: 14px var(--font-text); }
+.cd-list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; }
+.cd-list label { display: flex; gap: 8px; align-items: center; min-height: 2.25rem; font-size: 15px; }
+.cd-list input { width: 18px; height: 18px; accent-color: var(--ink); }
+@container (max-width: 600px) { .cd-list { grid-template-columns: 1fr; } }
+
+/* ---------- admin topics ---------- */
+.ad-group { border: 1px solid var(--line); margin-top: 1rem; }
+.ad-group-h { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; background: var(--folio); padding: .5rem .75rem; border-bottom: 1px solid var(--line); }
+.ad-group-h input { font: 21px/1.2 var(--font-display); background: transparent; border: 0; border-bottom: 1px solid var(--ink); padding: 2px 2px; min-width: 0; flex: 1 1 12rem; }
+.ad-row { display: grid; grid-template-columns: 2.25rem minmax(0, 1.3fr) minmax(0, 1.5fr) 11rem 8rem; gap: 8px 12px; align-items: center; padding: .375rem .75rem; border-bottom: 1px solid var(--line); }
+.ad-row:last-of-type { border-bottom: 0; }
+.ad-row input, .ad-row select { background: transparent; border: 0; border-bottom: 1px solid var(--ink); padding: 6px 2px; min-width: 0; font-size: 15px; }
+.ad-row input.hint-in { color: var(--muted); }
+.ad-row .handle { display: grid; gap: 0; font-size: 12px; line-height: 1; }
+.ad-row .handle button { background: none; border: 1px solid var(--line); width: 1.75rem; height: 1rem; cursor: pointer; font-size: 10px; }
+.ad-row.is-new { box-shadow: inset 3px 0 0 var(--rubric); }
+.ad-row .was { grid-column: 2 / -1; font-size: 13.5px; color: var(--muted); margin-top: -4px; }
+.ad-foot { padding: .5rem .75rem; }
+.retired { margin-top: 1.5rem; }
+.retired summary { cursor: pointer; font: 21px/1.2 var(--font-display); }
+.retired ul { list-style: none; margin-top: .5rem; display: grid; gap: 4px; }
+.retired li { display: flex; gap: 12px; align-items: baseline; font-size: 15px; }
+.savebar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: flex-end; background: var(--folio); border-top: 1px solid var(--ink); padding: .75rem 1rem; margin-top: 1.5rem; }
+.savebar .what { margin-right: auto; font-size: 15px; }
+.savebar .what b { font-weight: 600; color: var(--rubric); }
+@container (max-width: 700px) {
+    .ad-row { grid-template-columns: 2.25rem minmax(0, 1fr) auto; }
+    .ad-row > span:last-of-type { justify-self: end; }
+    .ad-row .hint-in, .ad-row select { grid-column: 2 / -1; }
+    .savebar .what { width: 100%; }
+    .savebar .btn { flex: 1; }
+}
+</style>
+</head>
+<body>
+<div class="bar">
+    <strong>Consent form · mock-up</strong>
+    <span>Theme</span>
+    <span class="seg" id="themeSeg"><button data-t="light" aria-pressed="true">Parchment</button><button data-t="dark" aria-pressed="false">Candlelight</button></span>
+    <span>Width</span>
+    <span class="seg" id="widthSeg"><button data-w="wide" aria-pressed="true">Desktop</button><button data-w="phone" aria-pressed="false">Phone (390)</button></span>
+</div>
+
+<div class="doc">
+    <h1>Consent form</h1>
+    <p class="lede">Each player's safety sheet on their profile, the DM's per-game content list, and where both show up. Purely informative: nothing is ever locked. Spec: <code>docs/design/consent-form.md</code>. The Width switch narrows every stage; the last section also shows the key screens side by side at phone width.</p>
+    <nav class="toc">
+        <a href="#s1">1 · The player's form</a>
+        <a href="#s2">2 · Nudges: Home and after signing up</a>
+        <a href="#s3">3 · Sign-ups: an applicant's form</a>
+        <a href="#s4">4 · Game page tabs</a>
+        <a href="#s5">5 · Content &amp; consent, as the DM</a>
+        <a href="#s6">6 · Content list dialog</a>
+        <a href="#s7">7 · Admin: topics</a>
+        <a href="#s8">8 · Phones</a>
+    </nav>
+
+    <!-- 1 -->
+    <h2 class="sec" id="s1">1 · The player's form (/profile/consent)</h2>
+    <ul class="notes">
+        <li>A third tab after Profile | Notifications. <b>Each answer saves at once</b> with a "Saved" toast; Other topics has its own Save.</li>
+        <li>Wide screens: a matrix with the scale as column heads. Phones: each topic gets four short buttons, and the scale legend sticks to the top.</li>
+        <li>Three topics the admin added after Testy started are tagged <b>New</b> and still unanswered ("…"). Testy also runs a game whose content list predates them, so the box at the top points there.</li>
+        <li>The values always carry a glyph and a number, never colour alone: <span class="ans a1"><span class="g">✗</span>1</span> never, <span class="ans a2"><span class="g">!</span>2</span> warn me, <span class="ans a3"><span class="g">~</span>3</span> can handle, <span class="ans a4"><span class="g">✓</span>4</span> okay, <span class="ans a0">…</span> not answered.</li>
+    </ul>
+    <div class="stage resp" data-screen="form"></div>
+
+    <!-- 2 -->
+    <h2 class="sec" id="s2">2 · Nudges: Home and after signing up</h2>
+    <ul class="notes">
+        <li>The form is optional, so these only nudge. The Home card is its own card (not in Getting started, which many players have hidden for good). "Not now" hides it until the admin adds a topic.</li>
+        <li>After a sign-up with an incomplete form, a small dialog says what the DM will see. The sign-up has already gone through.</li>
+    </ul>
+    <div class="stage resp" data-screen="nudges"></div>
+
+    <!-- 3 -->
+    <h2 class="sec" id="s3">3 · Sign-ups: an applicant's form (DM)</h2>
+    <ul class="notes">
+        <li>Every Pending and Accepted row gets a "Consent form" toggle, or a muted "No consent form yet". A partial form shows how far it got.</li>
+        <li>Expanded, it shows the lines first: the 1s and 2s, the Other topics text and, when the game has a content list, the clashes (✦, rubric because the DM has something to look at). "Show all 38 answers" expands the full form in the row.</li>
+    </ul>
+    <div class="stage resp" data-screen="signups"></div>
+
+    <!-- 4 -->
+    <h2 class="sec" id="s4">4 · Game page tabs: Game | Content &amp; consent</h2>
+    <ul class="notes">
+        <li>The game page gets two link tabs under its head: <b>Game</b> (<code>/games/{id}</code>, the page as it is today, with nothing about consent) and <b>Content &amp; consent</b> (<code>/games/{id}/content</code>). The head stays the same on both.</li>
+        <li>The tab shows for everyone once the DM saved a content list, and always for the DM, players and admins. A visitor to a game without a list gets no tabs.</li>
+        <li>Here Kael, whose sign-up is pending, looks at the game. Two ticked topics clash with Kael's own answers, so the tab label carries a rubric <b>✦ 2</b> (red means you), and on the tab those chips are flagged for Kael alone.</li>
+        <li>Visitors and applicants see only § Content. The table's answers are for the DM, players and admins. A DM without a list sees "Nothing listed yet. Say what may come up in this game →" <span class="tag">variant, not drawn</span></li>
+    </ul>
+    <div class="stage resp" data-screen="game"></div>
+    <p class="hint" style="margin:18px 0 8px">The same game, Content &amp; consent tab, still as Kael:</p>
+    <div class="stage resp" data-screen="gameContent"></div>
+
+    <!-- 5 -->
+    <h2 class="sec" id="s5">5 · The Content &amp; consent tab, seen by the DM</h2>
+    <ul class="notes">
+        <li>Top to bottom: § Content (with Edit content list), § The table (the grid) and § Other topics. Players and admins see the same thing without the Edit button. The DM is the first column (♛) because Roy has a form. Simon has none, so his column is all "…".</li>
+        <li>A row the content list ticks shows "may come up". If someone there answered 1 or 2 it's a clash: ✦ and a rubric edge.</li>
+        <li>A red dot marks an answer changed in the last 14 days (Adam's Spiders, Testy's Torture). The topic column stays put while the grid scrolls sideways inside its frame, never the page.</li>
+        <li>The two filters work in this mock-up.</li>
+    </ul>
+    <div class="stage resp" data-screen="table"></div>
+
+    <!-- 6 -->
+    <h2 class="sec" id="s6">6 · Content list dialog (DM)</h2>
+    <ul class="notes">
+        <li>Opened from "Edit content list" (or <code>?edit=1</code> from the new-topics notice). One checkbox per topic: ticked = may come up, unticked = won't. Topics added since the last save are tagged New.</li>
+    </ul>
+    <div class="stage resp" data-screen="content"></div>
+
+    <!-- 7 -->
+    <h2 class="sec" id="s7">7 · Admin: topics (/admin/consent)</h2>
+    <ul class="notes">
+        <li>A sixth admin tab. The page is a draft: nothing saves until <b>Save changes</b>, and leaving with unsaved edits asks first.</li>
+        <li>Renaming keeps every answer (answers are by topic id): the row shows what it was. New rows have a rubric edge. Retire hides a topic everywhere but keeps its answers; Restore brings them back.</li>
+        <li>Saving new topics asks first and sends <b>one</b> notification per person, naming them all.</li>
+    </ul>
+    <div class="stage resp" data-screen="admin"></div>
+
+    <!-- 8 -->
+    <h2 class="sec" id="s8">8 · Phones</h2>
+    <ul class="notes">
+        <li>The same screens at 390px: the form with four short buttons per topic, the grid scrolling sideways with the topic column fixed, and the Sign-ups dialog as a bottom sheet.</li>
+    </ul>
+    <div class="phones">
+        <figure><figcaption>The player's form</figcaption><div class="stage fixed-phone" data-screen="form" data-short="1"></div></figure>
+        <figure><figcaption>Content &amp; consent tab (DM)</figcaption><div class="stage fixed-phone" data-screen="table" data-short="1"></div></figure>
+        <figure><figcaption>Sign-ups, Kael expanded</figcaption><div class="stage fixed-phone" data-screen="signups"></div></figure>
+    </div>
+</div>
+
+<script>
+/* ---------- data ---------- */
+const GROUPS = [
+    ['Creatures', [['bugs', 'Bugs and insects'], ['spiders', 'Spiders'], ['rats', 'Rats'], ['demons', 'Demons']]],
+    ['Gore and the body', [['blood', 'Blood'], ['gore', 'Gore and entrails'], ['eyes', 'Eye injuries'], ['paralysis', 'Paralysis'], ['cancer', 'Cancer']]],
+    ['Romance and sex', [['fade', 'Fade to black', 'happens off-screen'], ['explicit', 'Explicit', 'described at the table'], ['pcnpc', 'Between a player character and an NPC'], ['pcpc', 'Between player characters']]],
+    ['Prejudice and belief', [['homophobia', 'Homophobia'], ['racism', 'Racism'], ['sexism', 'Sexism'], ['religion', 'Religion']]],
+    ['Violence and abuse', [['animals', 'Harm to animals'], ['children', 'Harm to children'], ['assault', 'Sexual assault'], ['torture', 'Torture'], ['police', 'Police brutality'], ['terror', 'Terrorism'], ['genocide', 'Genocide']]],
+    ['Mind and body', [['selfharm', 'Self-harm'], ['gaslighting', 'Gaslighting'], ['claustro', 'Claustrophobia'], ['heights', 'Heights', '', true], ['pregnancy', 'Pregnancy'], ['miscarriage', 'Miscarriage'], ['abortion', 'Abortion']]],
+    ['Survival', [['freezing', 'Freezing to death'], ['heatstroke', 'Heatstroke'], ['dehydration', 'Dehydration'], ['starvation', 'Starvation'], ['drowning', 'Drowning', '', true], ['fire', 'Fire', '', true], ['disasters', 'Natural disasters']]],
+];
+const TOPICS = GROUPS.flatMap(([g, ts]) => ts.map(([id, name, hint, isNew]) => ({ id, name, hint: hint || '', isNew: !!isNew, group: g })));
+const NAME = Object.fromEntries(TOPICS.map(t => [t.id, t.name]));
+const SCALE = [
+    null,
+    { g: '✗', long: 'Never mention it', short: 'Never' },
+    { g: '!', long: 'Warn me ahead of time', short: 'Warn me' },
+    { g: '~', long: 'I can handle it', short: 'Can handle' },
+    { g: '✓', long: "I'm okay with it", short: 'Okay' },
+];
+const NEW_IDS = ['heights', 'drowning', 'fire'];
+function fill(over, def = 4, skipNew = true) {
+    const a = {};
+    TOPICS.forEach(t => { if (!(skipNew && t.isNew)) a[t.id] = def; });
+    return Object.assign(a, over);
+}
+const PEOPLE = [
+    { id: 'roy', name: 'Roy', dm: true, upd: 'Updated 2 Dec', a: fill({ children: 2, assault: 1, rats: 3, heights: 4, drowning: 4, fire: 3 }) },
+    { id: 'testy', name: 'Testy', upd: 'Updated 15 Dec', a: fill({ spiders: 2, rats: 3, eyes: 2, gore: 3, explicit: 1, pcpc: 2, children: 1, assault: 1, selfharm: 2, torture: 3, miscarriage: 2, abortion: 3 }), changed: { torture: 'Changed on 10 Dec' } },
+    { id: 'adam', name: 'Adam', upd: 'Updated 12 Dec', a: fill({ spiders: 1, bugs: 2, claustro: 1, heatstroke: 3, blood: 3, gore: 3, explicit: 2, assault: 2 }, 4, true), changed: { spiders: 'Changed on 12 Dec' } },
+    { id: 'mira', name: 'Mira', upd: 'Updated 28 Nov', a: fill({ racism: 2, homophobia: 2, explicit: 2, torture: 2, animals: 1, cancer: 3, pregnancy: 3, miscarriage: 2 }) },
+    { id: 'simon', name: 'Simon', upd: 'No form yet', a: {} },
+];
+const OTHERS = [
+    ['Roy', '2 Dec', 'Happy to run anything on the list; just tell me what to steer around.'],
+    ['Testy', '15 Dec', 'Teeth and dental stuff, please fade it out. Large crowds and stampedes: warn me first.'],
+    ['Mira', '28 Nov', 'No real-world religions as villains.'],
+];
+const CONTENT = ['rats', 'spiders', 'demons', 'blood', 'gore', 'eyes', 'fade', 'pcnpc', 'religion', 'torture', 'animals', 'freezing', 'starvation'];
+const KAEL = fill({ spiders: 1, torture: 2, children: 1, assault: 1, selfharm: 2, bugs: 3, gore: 3, fire: 3 }, 4, false);
+
+/* ---------- helpers ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function ans(v, dotTitle) {
+    if (!v) return '<span class="ans a0" title="Not answered">…</span>';
+    const s = SCALE[v];
+    return `<span class="ans a${v}" title="${s.long}${dotTitle ? ' · ' + dotTitle : ''}"><span class="g" aria-hidden="true">${s.g}</span>${v}${dotTitle ? '<i class="dot" aria-hidden="true"></i>' : ''}</span>`;
+}
+const header = (active, who = 'Testy') => `
+    <div class="hdr">
+        <a class="logo" href="#">Waystone</a>
+        <nav class="nav"><a href="#" class="${active === 'home' ? 'on' : ''}">Home</a><a href="#" class="${active === 'games' ? 'on' : ''}">Games</a><a href="#">Codices</a><a href="#" class="${active === 'admin' ? 'on' : ''}">Admin</a></nav>
+        <div class="hdr-right"><span aria-hidden="true">☾</span><span aria-hidden="true">✉</span><span class="me"><span class="av">${who[0]}</span><span>${who} ▾</span></span></div>
+    </div>`;
+const legend = () => `<div class="legend">${[1, 2, 3, 4].map(v => `<span>${ans(v)} ${SCALE[v].long}</span>`).join('')}<span>${ans(0)} Not answered</span></div>`;
+
+// the game page head: breadcrumb, kicker, title, lede, then the two tabs
+function gameHead(tab, clashes) {
+    const mark = clashes ? ` <span class="tab-mark" aria-hidden="true">✦ ${clashes}</span>` : '';
+    const label = clashes ? ` aria-label="Content &amp; consent, ${clashes} topics you asked to avoid may come up"` : '';
+    return `<p class="crumb"><a href="#">Games</a> › Curse of Strahd</p>
+        <div class="game-head game-head--tabs">
+            <div class="kicker"><span>Campaign, D&amp;D 5e</span><span class="badge">● Ongoing</span></div>
+            <h1 class="game-title">Curse of Strahd</h1>
+            <p class="game-lede">Gothic horror in the mists of Barovia. Every other Friday.</p>
+        </div>
+        <nav class="tabs game-tabs" aria-label="Game sections">
+            <a href="#"${tab === 'game' ? ' class="on" aria-current="page"' : ''}>Game</a>
+            <a href="#"${tab === 'content' ? ' class="on" aria-current="page"' : ''}${label}>Content &amp; consent${mark}</a>
+        </nav>`;
+}
+// § Content: the DM's list as chips; a viewer's own 1s and 2s are flagged (red means you)
+function contentSection(viewer, isDM) {
+    let n = 0;
+    const groups = GROUPS.map(([g]) => {
+        const ts = TOPICS.filter(t => t.group === g && CONTENT.includes(t.id));
+        if (!ts.length) return '';
+        return `<div><span class="gl">${g}</span>${ts.map(t => {
+            const v = viewer && viewer[t.id];
+            if (v && v <= 2) { n++; return `<span class="chip clash" title="You answered: ${SCALE[v].long}">${esc(t.name)} · you: ${SCALE[v].short}</span>`; }
+            return `<span class="chip">${esc(t.name)}</span>`;
+        }).join('')}</div>`;
+    }).join('');
+    return `<section class="content-sec" aria-labelledby="contentH">
+        <div class="cs-top"><div><h2 class="sh" id="contentH">Content</h2><p>May come up in this game:</p></div>${isDM ? '<button class="btn" type="button">Edit content list</button>' : ''}</div>
+        <div class="content-groups">${groups}</div>
+        ${n ? `<p class="clash-line">${n} topics you asked to avoid or be warned about may come up.</p>` : ''}
+        <p class="meta">Everything else on the consent form won't come up. Updated 3 Dec by ♛ Roy.</p>
+    </section>`;
+}
+
+/* ---------- screens ---------- */
+const SCREENS = {
+    form(short) {
+        const me = PEOPLE[1].a;
+        const answered = TOPICS.filter(t => me[t.id]).length;
+        let rows = '';
+        GROUPS.forEach(([g]) => {
+            const ts = TOPICS.filter(t => t.group === g);
+            if (short && !['Creatures', 'Survival'].includes(g)) return;
+            rows += `<h3 class="q-group">${g}</h3>`;
+            ts.forEach(t => {
+                const v = me[t.id];
+                rows += `<div class="q${v ? '' : ' unanswered'}" role="radiogroup" aria-label="${esc(t.name)}">
+                    <span class="q-name">${esc(t.name)}${t.isNew ? '<span class="new">New</span>' : ''}${t.hint ? `<small>${esc(t.hint)}</small>` : ''}</span>
+                    ${[1, 2, 3, 4].map(n => `<span class="pick"><button type="button" role="radio" aria-checked="${v === n}" class="${v === n ? 'sel a' + n : ''}" title="${SCALE[n].long}"><span class="g" aria-hidden="true">${SCALE[n].g}</span><span class="n">${n}</span><span class="w">${n} ${SCALE[n].short}</span></button></span>`).join('')}
+                </div>`;
+            });
+        });
+        if (short) rows += `<p class="hint" style="margin-top:.75rem">… five more groups in the real page …</p>`;
+        return `${header('')}
+        <div class="page">
+            <nav class="tabs" aria-label="Profile sections"><a href="#">Profile</a><a href="#">Notifications</a><a href="#" class="on" aria-current="page">Consent</a></nav>
+            <h1 class="page-title"><span class="dc">C</span>onsent form</h1>
+            <p class="intro">How OK are you with each of these at the table? Your answers go to the DMs of games you join or apply to, and to the players you share a table with. Fill in what you can; it saves as you go.</p>
+            <div class="form-head">
+                <p class="progress"><b>Answered ${answered} of ${TOPICS.length}</b> · <span class="meta">Updated 15 Dec</span></p>
+                <span class="toast" style="font-size:14px;padding:6px 12px">Saved</span>
+            </div>
+            <div class="newline"><b>3 new topics:</b> Heights, Drowning, Fire. <button class="tl" type="button">Show only unanswered</button></div>
+            <div class="box dm-lists">
+                <p><b style="font-weight:600">Your games</b></p>
+                <p>New topics since you saved the content list of <a href="#">Lost Mine of Phandelver</a>: Heights, Drowning, Fire. <a href="#">Review the list →</a></p>
+            </div>
+            <div class="scale-legend">${[1, 2, 3, 4].map(v => `<span>${ans(v)} ${SCALE[v].long}</span>`).join('')}</div>
+            <div class="matrix">
+                <div class="q-head"><span>Topic</span>${[1, 2, 3, 4].map(n => `<span>${n} · ${SCALE[n].long}</span>`).join('')}</div>
+                ${rows}
+            </div>
+            <section class="other">
+                <h2 class="sh">Other topics</h2>
+                <p class="hint">Anything the list doesn't cover, in your own words. Optional.</p>
+                <textarea aria-label="Other topics">Teeth and dental stuff, please fade it out. Large crowds and stampedes: warn me first.</textarea>
+                <div class="row"><button class="btn pri" type="button">Save</button><span class="meta">Saved · 15 Dec</span></div>
+            </section>
+        </div>`;
+    },
+
+    nudges() {
+        return `${header('home', 'Kael')}
+        <div class="page">
+            <h1 class="page-title"><span class="dc">W</span>elcome, Kael</h1>
+            <p class="subtitle">One sign-up is waiting for the DM.</p>
+            <div class="home-cards" style="margin-top:1.5rem">
+                <div>
+                    <h2 class="sh">Your consent form</h2>
+                    <div class="consent-card">
+                        <h3>Fill in your consent form</h3>
+                        <p>It tells your DMs which topics to avoid or to warn you about. It takes about five minutes and saves as you go.</p>
+                        <div class="acts"><a class="btn pri" href="#">Open the form</a><button class="tl" type="button">Not now</button></div>
+                    </div>
+                    <p class="hint" style="margin-top:.5rem">Nothing answered yet <span class="tag">state A</span></p>
+                </div>
+                <div>
+                    <h2 class="sh">Your consent form</h2>
+                    <div class="consent-card">
+                        <h3>New topics to answer</h3>
+                        <p>Heights, Drowning, Fire were added to the consent form.</p>
+                        <div class="bar-prog" aria-hidden="true"><i style="width:92%"></i></div>
+                        <p class="meta">35 of 38 answered</p>
+                        <div class="acts"><a class="btn pri" href="#">Answer them</a><button class="tl" type="button">Not now</button></div>
+                    </div>
+                    <p class="hint" style="margin-top:.5rem">Only new topics left <span class="tag">state B</span> · partly done reads "7 topics left to answer"</p>
+                </div>
+            </div>
+            <h2 class="sh" style="margin-top:2rem">After pressing Sign-up</h2>
+        </div>
+        <div class="scrimbox">
+            <div class="sheet s" role="dialog" aria-labelledby="suDone">
+                <div class="sheet-head"><div><p class="eyebrow">Sign-up sent</p><h3 class="sheet-title" id="suDone">Curse of Strahd</h3></div><button class="x" aria-label="Close">×</button></div>
+                <div class="sheet-body">
+                    <p>♛ Roy will look at your sign-up. Your DM will see that you haven't filled in your consent form.</p>
+                    <p class="hint">It's optional, but it helps the DM plan around what you'd rather not meet at the table.</p>
+                </div>
+                <div class="sheet-foot"><button class="btn" type="button">Close</button><a class="btn pri" href="#">Fill it in</a></div>
+            </div>
+        </div>`;
+    },
+
+    signups() {
+        const lines = v => TOPICS.filter(t => KAEL[t.id] === v).map(t => `<span class="chip${CONTENT.includes(t.id) ? ' clash' : ''}">${ans(v)} ${esc(t.name)}</span>`).join('');
+        const clashes = TOPICS.filter(t => CONTENT.includes(t.id) && KAEL[t.id] <= 2);
+        const item = (initial, name, time, cf, actions, panel) => `
+            <li class="su-item">
+                <span class="av">${initial}</span>
+                <div><div class="nm">${name}</div><div class="tm">${time}</div>${cf}</div>
+                <div class="acts">${actions}</div>
+                ${panel || ''}
+            </li>`;
+        const pend = '<button class="btn pri" type="button">Accept</button><button class="btn" type="button">Decline</button>';
+        const kick = '<button class="btn danger" type="button">Kick</button>';
+        return `<div class="scrimbox">
+            <div class="sheet su" role="dialog" aria-labelledby="suT">
+                <div class="sheet-head"><div><p class="eyebrow">Sign-ups</p><h3 class="sheet-title" id="suT">Curse of Strahd</h3></div><button class="x" aria-label="Close">×</button></div>
+                <div class="sheet-body">
+                    <div class="su-summary"><span><b style="font-weight:600">4 / 5</b> players</span><span class="pill">Sign-ups open</span></div>
+                    <div class="su-group-h"><h4>Pending</h4><span>2</span></div>
+                    <ul class="su-list">
+                        ${item('K', 'Kael', 'signed up 2 days ago', '<button class="tl cf-toggle" type="button" aria-expanded="true">Consent form ▾</button>', pend, `
+                        <dl class="cf-panel">
+                            <div><dt class="clash">✦ May come up in this game</dt><dd>${clashes.map(t => `<span class="chip clash">${ans(KAEL[t.id])} ${esc(t.name)}</span>`).join('')}</dd></div>
+                            <div><dt>Never mention it</dt><dd>${lines(1)}</dd></div>
+                            <div><dt>Warn me ahead of time</dt><dd>${lines(2)}</dd></div>
+                            <div><dt>Other topics</dt><dd><p class="other-q">Please no body horror involving teeth. Drowning scenes are fine if brief.</p></dd></div>
+                            <div class="meta">Updated 14 Dec · every topic answered · <button class="tl" type="button">Show all 38 answers</button></div>
+                        </dl>`)}
+                        ${item('W', 'Wren', 'signed up today', '<span class="cf-none">No consent form yet</span>', pend)}
+                    </ul>
+                    <div class="su-group-h"><h4>Accepted</h4><span>4</span></div>
+                    <ul class="su-list">
+                        ${item('T', 'Testy', 'signed up 3 Nov', '<button class="tl cf-toggle" type="button" aria-expanded="false">Consent form · 35 of 38 answered ▸</button>', kick)}
+                        ${item('A', 'Adam', 'signed up 3 Nov', '<button class="tl cf-toggle" type="button" aria-expanded="false">Consent form ▸</button>', kick)}
+                        ${item('M', 'Mira', 'signed up 5 Nov', '<button class="tl cf-toggle" type="button" aria-expanded="false">Consent form ▸</button>', kick)}
+                        ${item('S', 'Simon', 'signed up 6 Nov', '<span class="cf-none">No consent form yet</span>', kick)}
+                    </ul>
+                </div>
+                <div class="sheet-foot"><button class="btn" type="button">Close</button></div>
+            </div>
+        </div>`;
+    },
+
+    game() {
+        return `${header('games', 'Kael')}
+        <div class="page">
+            ${gameHead('game', 2)}
+            <div class="game-cols">
+                <div>
+                    <section>
+                        <h2 class="sh">About this game</h2>
+                        <p>Under a sky that never clears, the village of Barovia waits for heroes. Expect dread more than splatter, and a villain who talks back.</p>
+                    </section>
+                    <section style="margin-top:2rem">
+                        <h2 class="sh">Sessions</h2>
+                        <p class="meta">Ahead: Fri, Dec 19 · 19:00–23:00 CET · Confirmed</p>
+                        <p class="meta">Played: 14 sessions</p>
+                    </section>
+                </div>
+                <aside class="game-side">
+                    <p class="eyebrow">Who's playing</p>
+                    <h3 style="font:22px/1.2 var(--font-display);font-weight:400;margin-bottom:.5rem">Players</h3>
+                    <p><span class="clash">♛</span> <b style="font-weight:600">Roy</b></p>
+                    <p>Testy · Adam · Mira · Simon</p>
+                    <p class="meta" style="margin-top:.5rem">4 of 5 seats · sign-ups open</p>
+                    <p style="margin-top:1rem"><button class="btn" type="button">Withdraw</button> <span class="meta">your sign-up is pending</span></p>
+                </aside>
+            </div>
+        </div>`;
+    },
+
+    gameContent() {
+        return `${header('games', 'Kael')}
+        <div class="page">
+            ${gameHead('content', 2)}
+            ${contentSection(KAEL, false)}
+            <p style="margin-top:1rem"><a href="#">Your consent form</a></p>
+            <p class="hint" style="margin-top:1.5rem">The table's answers show here once you're in the game.</p>
+        </div>`;
+    },
+
+    table(short) {
+        const cols = PEOPLE.map(p => `<th scope="col"><span class="person"><span class="av">${p.name[0]}</span><span>${p.dm ? '<span class="crown">♛</span> ' : ''}${p.name}</span><small>${p.upd}</small></span></th>`).join('');
+        let body = '';
+        GROUPS.forEach(([g]) => {
+            if (short && !['Creatures', 'Violence and abuse'].includes(g)) return;
+            body += `<tr class="grp"><th colspan="${PEOPLE.length + 1}" scope="colgroup">${g}</th></tr>`;
+            TOPICS.filter(t => t.group === g).forEach(t => {
+                const may = CONTENT.includes(t.id);
+                const low = PEOPLE.some(p => p.a[t.id] && p.a[t.id] <= 2);
+                const clash = may && low;
+                body += `<tr class="${clash ? 'clash' : ''}" data-low="${low ? 1 : 0}" data-may="${may ? 1 : 0}">
+                    <td class="topic"><span class="tn">${esc(t.name)}</span>${t.isNew ? '<span class="new">New</span>' : ''}${may ? `<span class="may">${clash ? 'may come up · clash' : 'may come up'}</span>` : ''}</td>
+                    ${PEOPLE.map(p => `<td>${ans(p.a[t.id], p.changed && p.changed[t.id])}</td>`).join('')}
+                </tr>`;
+            });
+        });
+        return `${header('games', 'Roy')}
+        <div class="page">
+            ${gameHead('content', 0)}
+            ${short ? `<section class="content-sec"><div class="cs-top"><div><h2 class="sh">Content</h2><p class="meta">13 topics may come up (updated 3 Dec). Everything else won't.</p></div><button class="btn" type="button">Edit content list</button></div></section>` : contentSection(null, true)}
+            <section style="margin-top:2rem">
+                <h2 class="sh">The table</h2>
+                <p class="meta" style="margin-bottom:.5rem">♛ Roy and 4 players · 4 clashes with the content list</p>
+                ${legend()}
+                <div class="filters">
+                    <label><input type="checkbox" class="f-low"> Only topics marked 1 or 2 by someone</label>
+                    <label><input type="checkbox" class="f-may"> Only topics that may come up</label>
+                </div>
+                <div class="grid-wrap" tabindex="0" aria-label="Answers, scrolls sideways">
+                    <table class="cg">
+                        <thead><tr><th class="topic" scope="col">Topic</th>${cols}</tr></thead>
+                        <tbody>${body}</tbody>
+                    </table>
+                </div>
+                ${short ? '<p class="hint" style="margin-top:.5rem">… five more groups …</p>' : ''}
+                <p class="hint" style="margin-top:.5rem"><span class="ans a3" style="min-width:auto"><i class="dot" style="position:static;display:inline-block"></i></span> changed in the last 14 days</p>
+            </section>
+            <section style="margin-top:2rem">
+                <h2 class="sh">Other topics</h2>
+                <div class="others">${OTHERS.map(([n, d, txt]) => `<div class="o"><p><b>${n === 'Roy' ? '<span class="clash">♛</span> ' : ''}${n}</b> <span class="meta">· ${d}</span></p><p>${esc(txt)}</p></div>`).join('')}</div>
+            </section>
+        </div>`;
+    },
+
+    content() {
+        return `<div class="scrimbox">
+            <div class="sheet m" role="dialog" aria-labelledby="cdT">
+                <div class="sheet-head"><div><p class="eyebrow">Content</p><h3 class="sheet-title" id="cdT">What may come up in Curse of Strahd</h3></div><button class="x" aria-label="Close">×</button></div>
+                <div class="sheet-body">
+                    <p class="hint">Tick what may come up. Anything unticked won't. Everyone who can see the game sees this list, and players whose answers clash are told.</p>
+                    <div class="cd-groups">${GROUPS.map(([g]) => `
+                        <div class="cd-group">
+                            <h4>${g} <button class="tl" type="button">Tick all</button></h4>
+                            <div class="cd-list">${TOPICS.filter(t => t.group === g).map(t => `<label><input type="checkbox" ${CONTENT.includes(t.id) ? 'checked' : ''}> ${esc(t.name)}${t.isNew ? '<span class="new">New</span>' : ''}</label>`).join('')}</div>
+                        </div>`).join('')}
+                    </div>
+                </div>
+                <div class="sheet-foot"><button class="btn" type="button">Cancel</button><button class="btn pri" type="button">Save</button></div>
+            </div>
+        </div>`;
+    },
+
+    admin() {
+        const groupSel = cur => `<select aria-label="Group">${GROUPS.map(([g]) => `<option ${g === cur ? 'selected' : ''}>${g}</option>`).join('')}</select>`;
+        const row = (t, extra = {}) => `
+            <div class="ad-row${extra.isNew ? ' is-new' : ''}">
+                <span class="handle"><button type="button" aria-label="Move up">▲</button><button type="button" aria-label="Move down">▼</button></span>
+                <input value="${esc(t.name)}" aria-label="Topic">
+                <input class="hint-in" value="${esc(t.hint)}" placeholder="Hint (optional)" aria-label="Hint">
+                ${groupSel(t.group)}
+                <span>${extra.isNew ? '<span class="new">New</span> ' : ''}<button class="tl" type="button">${extra.isNew ? 'Remove' : 'Retire'}</button></span>
+                ${extra.was ? `<span class="was">Renamed from "${extra.was}". Answers stay.</span>` : ''}
+            </div>`;
+        const block = g => `
+            <div class="ad-group">
+                <div class="ad-group-h"><input value="${g}" aria-label="Group name"><span class="handle" style="display:inline-flex;gap:4px"><button class="btn" style="min-height:2rem;padding:0 .5rem" type="button" aria-label="Move group up">↑</button><button class="btn" style="min-height:2rem;padding:0 .5rem" type="button" aria-label="Move group down">↓</button></span><button class="tl" type="button">Retire group</button></div>
+                ${TOPICS.filter(t => t.group === g).map(t => row(t, { isNew: t.isNew, was: t.id === 'eyes' ? 'Eyeballs' : '' })).join('')}
+                <div class="ad-foot"><button class="tl" type="button">+ Add topic</button></div>
+            </div>`;
+        return `${header('admin')}
+        <div class="page">
+            <nav class="tabs" aria-label="Admin"><a href="#">Users</a><a href="#">Access rights</a><a href="#">Systems</a><a href="#">Integrations</a><a href="#">Discord</a><a href="#" class="on" aria-current="page">Consent</a></nav>
+            <h1 class="page-title"><span class="dc">C</span>onsent topics</h1>
+            <p class="subtitle">7 groups · 38 topics · 2 retired. Players answer each as "How OK are you with …?" on a 1-4 scale.</p>
+            ${block('Gore and the body')}
+            ${block('Survival')}
+            <p class="hint" style="margin-top:.75rem">… the other five groups …</p>
+            <p style="margin-top:1rem"><button class="btn" type="button">+ Add group</button></p>
+            <details class="retired" open>
+                <summary>Retired (2)</summary>
+                <ul>
+                    <li><span>Werewolves</span><span class="meta">Creatures · 9 answers kept</span><button class="tl" type="button">Restore</button></li>
+                    <li><span>Clowns</span><span class="meta">Creatures · 4 answers kept</span><button class="tl" type="button">Restore</button></li>
+                </ul>
+            </details>
+            <div class="savebar">
+                <span class="what"><b>Unsaved:</b> 3 new topics, 1 renamed</span>
+                <button class="btn" type="button">Discard</button>
+                <button class="btn pri" type="button">Save changes</button>
+            </div>
+        </div>
+        <div class="scrimbox">
+            <div class="sheet s" role="dialog" aria-labelledby="adC">
+                <div class="sheet-head"><div><p class="eyebrow">Consent topics</p><h3 class="sheet-title" id="adC">Save and notify?</h3></div><button class="x" aria-label="Close">×</button></div>
+                <div class="sheet-body">
+                    <p>This adds 3 topics: Heights, Drowning, Fire.</p>
+                    <p>14 people with a consent form and 2 DMs with a content list get one notification naming them.</p>
+                </div>
+                <div class="sheet-foot"><button class="btn" type="button">Cancel</button><button class="btn pri" type="button">Save and notify</button></div>
+            </div>
+        </div>`;
+    },
+};
+
+/* ---------- mount ---------- */
+document.querySelectorAll('.stage[data-screen]').forEach(st => {
+    st.innerHTML = SCREENS[st.dataset.screen](st.dataset.short === '1');
+});
+// grid filters
+document.querySelectorAll('.stage').forEach(st => {
+    const low = st.querySelector('.f-low'), may = st.querySelector('.f-may');
+    if (!low) return;
+    const apply = () => {
+        st.querySelectorAll('table.cg tbody tr:not(.grp)').forEach(tr => {
+            const hide = (low.checked && tr.dataset.low !== '1') || (may.checked && tr.dataset.may !== '1');
+            tr.classList.toggle('hidden', hide);
+        });
+        // hide group headers with nothing visible under them
+        st.querySelectorAll('table.cg tbody tr.grp').forEach(gr => {
+            let n = gr.nextElementSibling, any = false;
+            while (n && !n.classList.contains('grp')) { if (!n.classList.contains('hidden')) any = true; n = n.nextElementSibling; }
+            gr.classList.toggle('hidden', !any);
+        });
+    };
+    low.addEventListener('change', apply); may.addEventListener('change', apply);
+});
+// theme + width switches
+document.querySelectorAll('#themeSeg button').forEach(b => b.addEventListener('click', () => {
+    document.documentElement.dataset.theme = b.dataset.t;
+    document.querySelectorAll('#themeSeg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+}));
+document.querySelectorAll('#widthSeg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.stage.resp').forEach(s => s.classList.toggle('phone', b.dataset.w === 'phone'));
+    document.querySelectorAll('#widthSeg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+}));
+</script>
+</body>
+</html>

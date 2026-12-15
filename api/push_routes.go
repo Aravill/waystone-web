@@ -158,7 +158,12 @@ func deletePushSubscription(w http.ResponseWriter, userID, id string) {
 }
 
 func putPushToggles(w http.ResponseWriter, r *http.Request, userID string) {
-	var t models.PushToggles
+	// A field missing from the body keeps its stored value.
+	t, err := db.GetPushToggles(userID)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to load settings")
+		return
+	}
 	if !codexDecode(w, r, 4<<10, &t) {
 		return
 	}

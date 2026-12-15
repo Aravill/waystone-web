@@ -14,21 +14,13 @@ import (
 )
 
 // HandleProfileDiscord serves the signed-in user's own Discord link on Profile:
-// GET (state), PUT {sessions, signups, characters} (DM toggles) and DELETE (disconnect).
+// GET (state), PUT {sessions, signups, characters, consent} (DM toggles) and DELETE (disconnect).
 func HandleProfileDiscord(w http.ResponseWriter, r *http.Request) {
 	userID, _ := r.Context().Value("user_id").(string)
 	switch r.Method {
 	case http.MethodGet:
 		getProfileDiscord(w, r, userID)
 	case http.MethodPut:
-		var req struct {
-			Sessions   bool `json:"sessions"`
-			Signups    bool `json:"signups"`
-			Characters bool `json:"characters"`
-		}
-		if !codexDecode(w, r, 4<<10, &req) {
-			return
-		}
 		link, err := db.GetDiscordLink(userID)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "failed to load the Discord link")
@@ -38,7 +30,17 @@ func HandleProfileDiscord(w http.ResponseWriter, r *http.Request) {
 			writeJSONError(w, http.StatusNotFound, "Discord isn't connected")
 			return
 		}
-		if err := db.SetDiscordToggles(userID, req.Sessions, req.Signups, req.Characters); err != nil {
+		// A field missing from the body keeps its stored value.
+		req := struct {
+			Sessions   bool `json:"sessions"`
+			Signups    bool `json:"signups"`
+			Characters bool `json:"characters"`
+			Consent    bool `json:"consent"`
+		}{link.DMSessions, link.DMSignups, link.DMCharacters, link.DMConsent}
+		if !codexDecode(w, r, 4<<10, &req) {
+			return
+		}
+		if err := db.SetDiscordToggles(userID, req.Sessions, req.Signups, req.Characters, req.Consent); err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "failed to save")
 			return
 		}
@@ -67,7 +69,7 @@ func HandleProfileDiscord(w http.ResponseWriter, r *http.Request) {
 func getProfileDiscord(w http.ResponseWriter, r *http.Request, userID string) {
 	out := map[string]interface{}{
 		"enabled": discordEnabled(), "can_link": discordCanLink(), "linked": false,
-		"username": "", "toggles": map[string]bool{"sessions": true, "signups": true, "characters": true},
+		"username": "", "toggles": map[string]bool{"sessions": true, "signups": true, "characters": true, "consent": true},
 		"in_guild": nil, "invite_url": "", "dm_error": "", "dm_error_at": "",
 	}
 	if !discordEnabled() {
@@ -91,7 +93,7 @@ func getProfileDiscord(w http.ResponseWriter, r *http.Request, userID string) {
 	}
 	out["linked"] = true
 	out["username"] = link.DiscordUsername
-	out["toggles"] = map[string]bool{"sessions": link.DMSessions, "signups": link.DMSignups, "characters": link.DMCharacters}
+	out["toggles"] = map[string]bool{"sessions": link.DMSessions, "signups": link.DMSignups, "characters": link.DMCharacters, "consent": link.DMConsent}
 	out["dm_error"] = link.DMError
 	out["dm_error_at"] = link.DMErrorAt
 	if settings.GuildID != "" {

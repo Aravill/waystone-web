@@ -27,6 +27,7 @@ const (
 	NotificationDiscordChannelLost NotificationType = "discord_channel_lost"
 	NotificationAccessRequested    NotificationType = "access_requested"
 	NotificationAccessApproved     NotificationType = "access_approved"
+	NotificationConsentTopicsAdded NotificationType = "consent_topics_added"
 )
 
 type Notification struct {

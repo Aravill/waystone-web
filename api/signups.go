@@ -21,6 +21,8 @@ type signupPayload struct {
 	CreatedAt  string                 `json:"created_at"`
 	UpdatedAt  string                 `json:"updated_at"`
 	SignupUser map[string]interface{} `json:"signup_user"`
+	// Consent is the applicant's or player's consent form in short, for Pending and Accepted rows only.
+	Consent map[string]interface{} `json:"consent,omitempty"`
 }
 
 // HandleCampaignSignups handles /api/campaigns/{id}/signups (GET list, POST create).
@@ -220,16 +222,29 @@ func handleListSignups(w http.ResponseWriter, r *http.Request, campaignID string
 		return payload
 	}
 
+	consentOf, err := consentForSignups(campaign, signups)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "failed to retrieve consent forms")
+		return
+	}
+	withConsent := func(signup models.CampaignSignup) signupPayload {
+		p := enrich(signup)
+		if signup.Status == models.SignupPending || signup.Status == models.SignupAccepted {
+			p.Consent = consentOf(signup.UserID)
+		}
+		return p
+	}
+
 	result := make([]signupPayload, 0, len(signups))
 	hasRow := map[string]bool{}
 	for _, signup := range signups {
 		hasRow[signup.UserID] = true
-		result = append(result, enrich(signup))
+		result = append(result, withConsent(signup))
 	}
 	// Players added before sign-ups existed (e.g. seed data) have no row.
 	for _, playerID := range campaign.Players {
 		if !hasRow[playerID] {
-			result = append(result, enrich(models.CampaignSignup{
+			result = append(result, withConsent(models.CampaignSignup{
 				CampaignID: campaignID,
 				UserID:     playerID,
 				Status:     models.SignupAccepted,
@@ -301,6 +316,7 @@ func handleCreateSignup(w http.ResponseWriter, r *http.Request, campaignID strin
 		"status":  "success",
 		"message": "signed up successfully",
 		"signup":  signup,
+		"consent": consentSummary(userID),
 	})
 }
 
