@@ -52,7 +52,7 @@
         <template x-if="form">
             <div>
                 <p class="cf-intro" x-show="isOwn">How OK are you with each of these at the table? Your answers go to the DMs of games you join or apply to, and to the players you share a table with. Fill in what you can; it saves as you go.</p>
-                <p class="cf-intro" x-show="!isOwn">Consent form, read-only. <span x-text="form.updated_at ? 'Updated ' + day(form.updated_at) + '.' : 'Not started.'"></span></p>
+                <template x-if="!isOwn"><p class="cf-intro">Consent form, read-only. <span x-text="form.updated_at ? 'Updated ' + day(form.updated_at) + '.' : 'Not started.'"></span></p></template>
 
                 <div class="cf-head" x-show="isOwn">
                     <p class="cf-progress"><b x-text="form.started_at ? 'Answered ' + form.answered + ' of ' + form.total : 'Not started'"></b><span x-show="form.started_at && form.updated_at"> · <span class="form-hint" style="display:inline" x-text="'Updated ' + day(form.updated_at)"></span></span></p>
