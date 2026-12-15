@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=8"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=89">
+    <link rel="stylesheet" href="/static/styles.css?v=90">
     <link rel="stylesheet" href="dashboard.css?v=17">
     <link rel="stylesheet" href="/static/notifications.css?v=14">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
@@ -109,6 +109,23 @@
                 <span>Get your Waystone notifications on this device, even when Waystone isn't open.</span>
                 <button type="button" class="campaign-action-btn" :disabled="pushBusy" @click="pushTurnOn()">Turn on</button>
             </div>
+        </section>
+
+        <!-- Consent form nudge: its own card, never part of Getting started -->
+        <section class="consent-card" x-show="loaded && agenda.consent && agenda.consent.show" x-cloak aria-labelledby="consentHeading">
+            <div class="home-start-head">
+                <h2 id="consentHeading">Your consent form</h2>
+                <span class="home-start-count"></span>
+                <button type="button" class="home-hide" @click="consentNotNow()">Not now</button>
+            </div>
+            <p class="home-push-text" x-text="consentText"></p>
+            <template x-if="agenda.consent && agenda.consent.answered > 0">
+                <div>
+                    <div class="consent-bar" aria-hidden="true"><i :style="'width:' + consentPercent + '%'"></i></div>
+                    <p class="consent-count" x-text="agenda.consent.answered + ' of ' + agenda.consent.total + ' answered'"></p>
+                </div>
+            </template>
+            <p class="consent-acts"><a class="submit-btn consent-open" href="/profile/consent">Open the form</a></p>
         </section>
 
         <!-- Session in progress: the one filled block on the page -->
@@ -392,8 +409,8 @@
 
     <div class="message" :class="messageType" x-show="messageVisible" role="status" x-text="messageText"></div>
 
-    <script src="/static/notifications.js?v=21"></script>
-    <script src="/campaigns.js?v=72"></script>
-    <script src="dashboard.js?v=8"></script>
+    <script src="/static/notifications.js?v=22"></script>
+    <script src="/campaigns.js?v=73"></script>
+    <script src="dashboard.js?v=9"></script>
 </body>
 </html>

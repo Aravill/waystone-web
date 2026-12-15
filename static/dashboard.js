@@ -2,7 +2,7 @@
 // REPLY_GLYPHS, replyWord, formatShortDate, sessionRangeWithZone, timeWithZone, zoneAbbr, getSessionCounts, pluralCount and listJoin.
 // The inbox wording comes from notifications.js (window.notificationsInbox), so Unread reads like the header inbox.
 const INBOX = window.notificationsInbox ? window.notificationsInbox() : null;
-const EMPTY_AGENDA = () => ({ in_progress: [], awaiting: [], ahead: [], games: [], open_to_join_count: 0, steps: null, previously: [], characters: [], open_to_join: [] });
+const EMPTY_AGENDA = () => ({ in_progress: [], awaiting: [], ahead: [], games: [], open_to_join_count: 0, steps: null, previously: [], characters: [], open_to_join: [], consent: null });
 
 window.dashboardPage = function () {
     return {
@@ -361,6 +361,32 @@ window.dashboardPage = function () {
                 this.showMessage(error.message || 'Could not turn on push.', 'error');
             } finally {
                 this.pushBusy = false;
+            }
+        },
+
+        // The consent form card: what is left, in words.
+        get consentText() {
+            const c = this.agenda.consent;
+            if (!c) return '';
+            if (c.answered === 0) return 'Fill in your consent form: it tells your DMs which topics to avoid or warn you about.';
+            const names = c.new_topics || [];
+            if (names.length > 0 && names.length === c.total - c.answered) return 'New topics to answer: ' + names.join(', ');
+            const left = c.total - c.answered;
+            return left + (left === 1 ? ' topic' : ' topics') + ' left to answer';
+        },
+
+        get consentPercent() {
+            const c = this.agenda.consent;
+            return c && c.total > 0 ? Math.round(100 * c.answered / c.total) : 0;
+        },
+
+        async consentNotNow() {
+            try {
+                const response = await fetch('/api/consent/hide-nudge', { method: 'POST' });
+                if (!response.ok) throw new Error('request failed');
+                if (this.agenda.consent) this.agenda.consent.show = false;
+            } catch (error) {
+                this.showMessage('Error: ' + error.message, 'error');
             }
         },
 

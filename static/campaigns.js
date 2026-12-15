@@ -328,6 +328,68 @@ function userAvatarHtml(user, link = true) {
     return `<a href="${escapeHtml(href)}" class="user-avatar-link" title="${escapeHtml(name)}" aria-label="${escapeHtml(name)}">${inner}</a>`;
 }
 
+// Consent form (docs/design/consent-form.md): the four answers, worded in one place for every screen.
+const CONSENT_SCALE = [
+    { value: 1, label: 'Never mention it', short: 'Never', glyph: '✗' },
+    { value: 2, label: 'Warn me ahead of time', short: 'Warn me', glyph: '!' },
+    { value: 3, label: 'I can handle it', short: 'Can handle', glyph: '~' },
+    { value: 4, label: "I'm okay with it", short: 'Okay', glyph: '✓' }
+];
+
+// "15 Dec" for a stored timestamp, '' when there is none.
+function consentDay(iso) {
+    const d = iso ? new Date(iso) : null;
+    return d && !isNaN(d) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+}
+
+// An answer as a chip: glyph and number, never colour alone. 0 or undefined is "not answered".
+// An answer changed in the last 14 days carries a dot.
+function consentChipHtml(value, changedAt) {
+    const s = CONSENT_SCALE[value - 1];
+    if (!s) return '<span class="consent-ans consent-a0" title="Not answered">…<span class="visually-hidden">Not answered</span></span>';
+    const t = changedAt ? new Date(changedAt) : null;
+    const recent = t && !isNaN(t) && Date.now() - t.getTime() < 14 * 86400000;
+    const dotTitle = recent ? ` · Changed on ${consentDay(changedAt)}` : '';
+    return `<span class="consent-ans consent-a${s.value}" title="${escapeHtml(s.label + dotTitle)}"><span class="g" aria-hidden="true">${s.glyph}</span>${s.value}<span class="visually-hidden"> ${escapeHtml(s.label)}</span>${recent ? '<i class="dot" aria-hidden="true"></i>' : ''}</span>`;
+}
+
+// A whole consent form (the GET /api/consent/users/{id} payload) as grouped rows of name and chip.
+function consentFormHtml(form) {
+    const answers = form.answers || {};
+    return (form.groups || []).map((g) => {
+        const rows = (form.topics || []).filter((t) => t.group_id === g.id).map((t) => {
+            const a = answers[t.id];
+            return `<li><span>${escapeHtml(t.name)}</span>${consentChipHtml(a ? a.value : 0, a ? a.changed_at : '')}</li>`;
+        }).join('');
+        return rows ? `<div class="cf-full-group"><h4>${escapeHtml(g.name)}</h4><ul>${rows}</ul></div>` : '';
+    }).join('');
+}
+
+// State for the dialog after signing up with an unfinished consent form; spread into a page component as
+// ...signedUpDialogMixin(). Pass the sign-up response's `consent` to afterSignUp.
+function signedUpDialogMixin() {
+    return {
+        signedUp: { open: false, title: '', text: '' },
+
+        afterSignUp(title, consent) {
+            if (!consent || consent.complete) return;
+            const left = (consent.total || 0) - (consent.answered || 0);
+            this.signedUp = {
+                open: true,
+                title: `Signed up for ${title}`,
+                text: consent.answered === 0
+                    ? "Your DM will see that you haven't filled in your consent form."
+                    : `Your DM will see that ${left} ${left === 1 ? 'topic' : 'topics'} on your consent form ${left === 1 ? 'is' : 'are'} unanswered.`
+            };
+            this.$nextTick(() => document.getElementById('signedUpFill')?.focus());
+        },
+
+        closeSignedUp() {
+            this.signedUp.open = false;
+        }
+    };
+}
+
 // Reply glyphs for the calendar. The check and cross are inline SVG: the text glyphs fall back to a font where the check reads like a root sign.
 const REPLY_GLYPHS = {
     accepted: '<svg class="reply-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 6L20 5"/></svg>',
