@@ -246,6 +246,9 @@ h2.sh::before { content: "§ "; color: var(--rubric); }
 @container (max-width: 600px) { .content-groups .gl { min-width: 0; width: 100%; } }
 .clash-line { font-size: 15px; margin-bottom: .5rem; }
 .clash-line::before { content: "✦ "; color: var(--rubric); }
+.game-head--tabs { border-bottom: 0; margin-bottom: .5rem; }
+.game-tabs { margin-bottom: 1.5rem; border-bottom-color: var(--ink); }
+.tab-mark { color: var(--rubric); font-weight: 600; margin-left: 6px; }
 
 /* ---------- table consent screen ---------- */
 .cs-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: start; }
@@ -330,8 +333,8 @@ table.cg { border-collapse: separate; border-spacing: 0; width: 100%; font-size:
         <a href="#s1">1 · The player's form</a>
         <a href="#s2">2 · Nudges: Home and after signing up</a>
         <a href="#s3">3 · Sign-ups: an applicant's form</a>
-        <a href="#s4">4 · Game page: Content</a>
-        <a href="#s5">5 · The table's consent forms</a>
+        <a href="#s4">4 · Game page tabs</a>
+        <a href="#s5">5 · Content &amp; consent, as the DM</a>
         <a href="#s6">6 · Content list dialog</a>
         <a href="#s7">7 · Admin: topics</a>
         <a href="#s8">8 · Phones</a>
@@ -364,18 +367,21 @@ table.cg { border-collapse: separate; border-spacing: 0; width: 100%; font-size:
     <div class="stage resp" data-screen="signups"></div>
 
     <!-- 4 -->
-    <h2 class="sec" id="s4">4 · Game page: Content</h2>
+    <h2 class="sec" id="s4">4 · Game page tabs: Game | Content &amp; consent</h2>
     <ul class="notes">
-        <li>Shown to everyone who can see the game once the DM saved a list, so someone deciding whether to sign up sees it first. Unticked topics read as "won't come up".</li>
-        <li>Here Kael (not a member yet) looks at it: the two topics Kael answered 1 or 2 are flagged for Kael alone (red means you).</li>
-        <li>Members and admins also get "Consent forms of the table →". A DM without a list sees "Say what may come up in this game →" <span class="tag">variant, not drawn</span></li>
+        <li>The game page gets two link tabs under its head: <b>Game</b> (<code>/games/{id}</code>, the page as it is today, with nothing about consent) and <b>Content &amp; consent</b> (<code>/games/{id}/content</code>). The head stays the same on both.</li>
+        <li>The tab shows for everyone once the DM saved a content list, and always for the DM, players and admins. A visitor to a game without a list gets no tabs.</li>
+        <li>Here Kael, whose sign-up is pending, looks at the game. Two ticked topics clash with Kael's own answers, so the tab label carries a rubric <b>✦ 2</b> (red means you), and on the tab those chips are flagged for Kael alone.</li>
+        <li>Visitors and applicants see only § Content. The table's answers are for the DM, players and admins. A DM without a list sees "Nothing listed yet. Say what may come up in this game →" <span class="tag">variant, not drawn</span></li>
     </ul>
     <div class="stage resp" data-screen="game"></div>
+    <p class="hint" style="margin:18px 0 8px">The same game, Content &amp; consent tab, still as Kael:</p>
+    <div class="stage resp" data-screen="gameContent"></div>
 
     <!-- 5 -->
-    <h2 class="sec" id="s5">5 · The table's consent forms (/games/{id}/consent)</h2>
+    <h2 class="sec" id="s5">5 · The Content &amp; consent tab, seen by the DM</h2>
     <ul class="notes">
-        <li>Open to the DM, the players and admins, and everyone there sees the same thing. The DM is the first column (♛) because Roy has a form. Simon has none: his column is all "…".</li>
+        <li>Top to bottom: § Content (with Edit content list), § The table (the grid) and § Other topics. Players and admins see the same thing without the Edit button. The DM is the first column (♛) because Roy has a form. Simon has none, so his column is all "…".</li>
         <li>A row the content list ticks shows "may come up". If someone there answered 1 or 2 it's a clash: ✦ and a rubric edge.</li>
         <li>A red dot marks an answer changed in the last 14 days (Adam's Spiders, Testy's Torture). The topic column stays put while the grid scrolls sideways inside its frame, never the page.</li>
         <li>The two filters work in this mock-up.</li>
@@ -405,7 +411,7 @@ table.cg { border-collapse: separate; border-spacing: 0; width: 100%; font-size:
     </ul>
     <div class="phones">
         <figure><figcaption>The player's form</figcaption><div class="stage fixed-phone" data-screen="form" data-short="1"></div></figure>
-        <figure><figcaption>The table's grid</figcaption><div class="stage fixed-phone" data-screen="table" data-short="1"></div></figure>
+        <figure><figcaption>Content &amp; consent tab (DM)</figcaption><div class="stage fixed-phone" data-screen="table" data-short="1"></div></figure>
         <figure><figcaption>Sign-ups, Kael expanded</figcaption><div class="stage fixed-phone" data-screen="signups"></div></figure>
     </div>
 </div>
@@ -465,6 +471,41 @@ const header = (active, who = 'Testy') => `
         <div class="hdr-right"><span aria-hidden="true">☾</span><span aria-hidden="true">✉</span><span class="me"><span class="av">${who[0]}</span><span>${who} ▾</span></span></div>
     </div>`;
 const legend = () => `<div class="legend">${[1, 2, 3, 4].map(v => `<span>${ans(v)} ${SCALE[v].long}</span>`).join('')}<span>${ans(0)} Not answered</span></div>`;
+
+// the game page head: breadcrumb, kicker, title, lede, then the two tabs
+function gameHead(tab, clashes) {
+    const mark = clashes ? ` <span class="tab-mark" aria-hidden="true">✦ ${clashes}</span>` : '';
+    const label = clashes ? ` aria-label="Content &amp; consent, ${clashes} topics you asked to avoid may come up"` : '';
+    return `<p class="crumb"><a href="#">Games</a> › Curse of Strahd</p>
+        <div class="game-head game-head--tabs">
+            <div class="kicker"><span>Campaign, D&amp;D 5e</span><span class="badge">● Ongoing</span></div>
+            <h1 class="game-title">Curse of Strahd</h1>
+            <p class="game-lede">Gothic horror in the mists of Barovia. Every other Friday.</p>
+        </div>
+        <nav class="tabs game-tabs" aria-label="Game sections">
+            <a href="#"${tab === 'game' ? ' class="on" aria-current="page"' : ''}>Game</a>
+            <a href="#"${tab === 'content' ? ' class="on" aria-current="page"' : ''}${label}>Content &amp; consent${mark}</a>
+        </nav>`;
+}
+// § Content: the DM's list as chips; a viewer's own 1s and 2s are flagged (red means you)
+function contentSection(viewer, isDM) {
+    let n = 0;
+    const groups = GROUPS.map(([g]) => {
+        const ts = TOPICS.filter(t => t.group === g && CONTENT.includes(t.id));
+        if (!ts.length) return '';
+        return `<div><span class="gl">${g}</span>${ts.map(t => {
+            const v = viewer && viewer[t.id];
+            if (v && v <= 2) { n++; return `<span class="chip clash" title="You answered: ${SCALE[v].long}">${esc(t.name)} · you: ${SCALE[v].short}</span>`; }
+            return `<span class="chip">${esc(t.name)}</span>`;
+        }).join('')}</div>`;
+    }).join('');
+    return `<section class="content-sec" aria-labelledby="contentH">
+        <div class="cs-top"><div><h2 class="sh" id="contentH">Content</h2><p>May come up in this game:</p></div>${isDM ? '<button class="btn" type="button">Edit content list</button>' : ''}</div>
+        <div class="content-groups">${groups}</div>
+        ${n ? `<p class="clash-line">${n} topics you asked to avoid or be warned about may come up.</p>` : ''}
+        <p class="meta">Everything else on the consent form won't come up. Updated 3 Dec by ♛ Roy.</p>
+    </section>`;
+}
 
 /* ---------- screens ---------- */
 const SCREENS = {
@@ -597,38 +638,19 @@ const SCREENS = {
     },
 
     game() {
-        const viewer = KAEL;
-        const groups = GROUPS.map(([g]) => {
-            const ts = TOPICS.filter(t => t.group === g && CONTENT.includes(t.id));
-            if (!ts.length) return '';
-            return `<div><span class="gl">${g}</span>${ts.map(t => {
-                const v = viewer[t.id];
-                return v && v <= 2
-                    ? `<span class="chip clash" title="You answered: ${SCALE[v].long}">${esc(t.name)} · you: ${SCALE[v].short}</span>`
-                    : `<span class="chip">${esc(t.name)}</span>`;
-            }).join('')}</div>`;
-        }).join('');
         return `${header('games', 'Kael')}
         <div class="page">
-            <p class="crumb"><a href="#">Games</a> › Curse of Strahd</p>
-            <div class="game-head">
-                <div class="kicker"><span>Campaign, D&amp;D 5e</span><span class="badge">● Ongoing</span></div>
-                <h1 class="game-title">Curse of Strahd</h1>
-                <p class="game-lede">Gothic horror in the mists of Barovia. Every other Friday.</p>
-            </div>
+            ${gameHead('game', 2)}
             <div class="game-cols">
                 <div>
                     <section>
                         <h2 class="sh">About this game</h2>
                         <p>Under a sky that never clears, the village of Barovia waits for heroes. Expect dread more than splatter, and a villain who talks back.</p>
                     </section>
-                    <section class="content-sec" aria-labelledby="contentH">
-                        <h2 class="sh" id="contentH">Content</h2>
-                        <p>May come up in this game:</p>
-                        <div class="content-groups">${groups}</div>
-                        <p class="clash-line">2 topics you asked to avoid or be warned about may come up.</p>
-                        <p class="meta">Everything else on the consent form won't come up. Updated 3 Dec by ♛ Roy.</p>
-                        <p style="margin-top:.5rem"><a href="#">Your consent form</a> <span class="tag">members also get "Consent forms of the table →"</span></p>
+                    <section style="margin-top:2rem">
+                        <h2 class="sh">Sessions</h2>
+                        <p class="meta">Ahead: Fri, Dec 19 · 19:00–23:00 CET · Confirmed</p>
+                        <p class="meta">Played: 14 sessions</p>
                     </section>
                 </div>
                 <aside class="game-side">
@@ -640,6 +662,16 @@ const SCREENS = {
                     <p style="margin-top:1rem"><button class="btn" type="button">Withdraw</button> <span class="meta">your sign-up is pending</span></p>
                 </aside>
             </div>
+        </div>`;
+    },
+
+    gameContent() {
+        return `${header('games', 'Kael')}
+        <div class="page">
+            ${gameHead('content', 2)}
+            ${contentSection(KAEL, false)}
+            <p style="margin-top:1rem"><a href="#">Your consent form</a></p>
+            <p class="hint" style="margin-top:1.5rem">The table's answers show here once you're in the game.</p>
         </div>`;
     },
 
@@ -659,24 +691,13 @@ const SCREENS = {
                 </tr>`;
             });
         });
-        const chips = GROUPS.map(([g]) => {
-            const ts = TOPICS.filter(t => t.group === g && CONTENT.includes(t.id));
-            return ts.length ? `<div><span class="gl">${g}</span>${ts.map(t => `<span class="chip">${esc(t.name)}</span>`).join('')}</div>` : '';
-        }).join('');
         return `${header('games', 'Roy')}
         <div class="page">
-            <p class="crumb"><a href="#">Games</a> › <a href="#">Curse of Strahd</a> › Consent forms</p>
-            <h1 class="game-title">Consent forms</h1>
-            <p class="subtitle">Curse of Strahd · ♛ Roy and 4 players · 4 clashes with the content list</p>
-            <section style="margin-top:1.5rem">
-                <div class="cs-top">
-                    <div><h2 class="sh">Content</h2><p class="meta">May come up (updated 3 Dec). Everything else won't.</p></div>
-                    <button class="btn" type="button">Edit content list</button>
-                </div>
-                ${short ? '' : `<div class="content-groups">${chips}</div>`}
-            </section>
-            <section style="margin-top:1.5rem">
+            ${gameHead('content', 0)}
+            ${short ? `<section class="content-sec"><div class="cs-top"><div><h2 class="sh">Content</h2><p class="meta">13 topics may come up (updated 3 Dec). Everything else won't.</p></div><button class="btn" type="button">Edit content list</button></div></section>` : contentSection(null, true)}
+            <section style="margin-top:2rem">
                 <h2 class="sh">The table</h2>
+                <p class="meta" style="margin-bottom:.5rem">♛ Roy and 4 players · 4 clashes with the content list</p>
                 ${legend()}
                 <div class="filters">
                     <label><input type="checkbox" class="f-low"> Only topics marked 1 or 2 by someone</label>

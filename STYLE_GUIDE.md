@@ -21,7 +21,7 @@ The visual conventions for Waystone Web. Every page and feature follows them. Re
 | `timeline.html` | Timeline pages (built): the Alternating layout B, sticky year boxes, gap notes, Jump to and On the timeline boxes, the Add event, page type and Calendar dialogs. Layout A (Ledger) was not chosen |
 | `codex-map.html` | Map pages (built): the map stage with pins, preview, tools, ruler and scale, full screen, the Pins and Icons boxes, the pin dialog, the empty map and its History |
 | `codex-books.html` | The Codices home with each codex a bound book that opens on hover (built), see `CODEX_BOOK_DESIGN_GUIDE.md` |
-| `consent-form.html` | Consent form (design, not built yet): the player's form, the Home nudge, an applicant's form in Sign-ups, the game's Content section, the table grid, the content list dialog and the admin topic editor (spec: `consent-form.md`) |
+| `consent-form.html` | Consent form (design, not built yet): the player's form, the Home nudge, an applicant's form in Sign-ups, the game page's Content & consent tab (content list and the table grid), the content list dialog and the admin topic editor (spec: `consent-form.md`) |
 
 ## Design Philosophy
 

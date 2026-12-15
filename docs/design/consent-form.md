@@ -20,7 +20,7 @@ The form is **purely informative**. Nothing in the app requires it: anyone can s
 
   The value is never shown by colour alone: every cell has the glyph and the number.
 - **Other topics**: the last question, free text (at most 2000 characters), optional, for anything the list lacks.
-- **Content list**: per game, optional, filled in by the DM: for each topic, ticked = "may come up in this game", unticked = "won't come up". Shown to everyone who can see the game.
+- **Content list**: per game, optional, filled in by the DM: for each topic, ticked = "may come up in this game", unticked = "won't come up". Shown to everyone who can see the game, on its Content & consent tab.
 - **Clash**: a topic the game's content list ticks while someone at the table (or the viewer) answered 1 or 2. Computed when shown, never stored.
 
 ## Data model
@@ -66,7 +66,7 @@ Seeded once by `initSchema` when `consent_groups` is empty (so an admin's later 
 - **Each answer saves at once** (`PUT /api/consent/answers/{topicId}`), with a short "Saved" toast; a failure reverts the control and shows the error toast. An answer can be changed but not cleared back to blank.
 - Unanswered topics show a muted "…"; new topics (see above) carry a rubric "New" tag, and a line above the list says "3 new topics: Drowning, Fire, Heights" with a "Show only unanswered" toggle.
 - Other topics is a textarea with its own Save button (and a "Saved · 15 Dec" line).
-- If the user runs live games with a content list and there are topics added after that list was saved, a box above the form lists those games: "New topics since you saved the content list of Strahd: Drowning, Fire. Review the list →" (links to `/games/{id}/consent?edit=1`).
+- If the user runs live games with a content list and there are topics added after that list was saved, a box above the form lists those games: "New topics since you saved the content list of Strahd: Drowning, Fire. Review the list →" (links to `/games/{id}/content?edit=1`).
 - No history. No export or print (the browser can print the page).
 
 ### Nudges
@@ -88,7 +88,7 @@ One function, `canReadConsent(viewer, subject)`, in one place (`api/consent_acce
 Where forms show:
 - Someone else's `/profile?user_id=` shows a "Consent form" link under the name when the viewer may read it; it opens `/profile/consent?user_id=X`, the same page read-only (no tabs, the person's name as the heading, "Updated ..." line, unanswered as "…").
 - Admin users page: a "Consent form" link per user row.
-- The Sign-ups dialog and the game's consent screen (below).
+- The Sign-ups dialog and the game's Content & consent tab (below).
 
 ### Sign-ups dialog (DM)
 
@@ -96,24 +96,35 @@ Where forms show:
 - Expanded, it shows **lines first**: the topics answered 1 (Never mention it) and 2 (Warn me), grouped by value; their Other topics text; and, when the game has a content list, the clashes ("✦ May come up in this game: Spiders, Torture"). "Show all 35 answers" expands the whole form, grouped, inside the row.
 - `GET /api/campaigns/{id}/signups` adds to each row `consent: {started, answered, total, updated_at, lines: [{topic_id, name, value}], other, clashes: [topic_id]}`; the full answers come from `GET /api/consent/users/{id}` on "Show all" (the DM passes `canReadConsent` through the Pending sign-up).
 
+### Game page: the Content & consent tab
+
+- The game page gets two link tabs (`.page-tabs`, the profile's style) between the head and the panes: **Game** (`/games/{id}`, everything the page shows today) and **Content & consent** (`/games/{id}/content`). The head (kicker, title, lede, Calendar button) and the breadcrumb stay the same on both; only what's below the tabs changes. The Game tab shows nothing of the consent feature.
+- The tab is shown to everyone who can see the game once the DM saved a content list, and always to the game's DM, players and admins. A visitor of a game without a list gets no tabs at all.
+- When a ticked topic clashes with the viewer's own answer (1 or 2), the tab label carries a rubric `✦ 2` (red means you; `aria-label` "Content & consent, 2 topics you asked to avoid may come up"), so the visitor on the Game tab still notices it.
+- `?edit=1` on the tab opens the content list dialog for the DM (the new-topics links use it). Unknown viewers on `/games/{id}/content` for a game whose tab they can't see are redirected to `/games/{id}`.
+
+The tab holds, top to bottom:
+
+1. **`§ Content`**, for everyone who sees the tab: "May come up in this game:" then the ticked topics as square chips, by group, and "Everything else on the consent form won't come up. Updated 3 Dec by ♛ Roy." For a viewer whose own answer to a ticked topic is 1 or 2 the chip is outlined in rubric with "✦" and "· you: Never" (title "You answered: Never mention it"), and a line under the chips says "2 topics you asked to avoid or be warned about may come up." The DM gets "Edit content list"; a DM with no list sees "Nothing listed yet. Say what may come up in this game →" (opens the dialog).
+2. **`§ The table`**, only for the DM, players and admins: the grid (below).
+3. **`§ Other topics`**, same audience: one block per person who wrote something (name, date, text with `textContent`).
+
+A visitor (someone not at the table, a pending applicant included) sees only Content, with "Your consent form" as a link under it.
+
 ### Game content list (DM)
 
-- Optional. The DM (and admins) edit it in a "Content" dialog (M width, scrolling sheet) on the game's consent screen: every active topic by group as a checkbox "may come up", a "Tick all in group" text button per group, topics created after `content_saved_at` marked "New", Save / Cancel. Saving replaces the rows in one transaction and sets `content_saved_at`. `PUT /api/campaigns/{id}/content {topic_ids}`; unknown or retired ids are 400.
+- Optional. The DM (and admins) edit it in a "Content" dialog (M width, scrolling sheet) opened from the tab: every active topic by group as a checkbox "may come up", a "Tick all" text button per group, topics created after `content_saved_at` marked "New", Save / Cancel. Saving replaces the rows in one transaction and sets `content_saved_at`. `PUT /api/campaigns/{id}/content {topic_ids}`; unknown or retired ids are 400.
 - Unticked means "won't come up", including topics the admin adds later (the DM is told about them, see Notifications).
-- **Game page**: a `§ Content` section in the main column under About this game, shown to everyone who can see the game once the list was saved. "May come up:" then the ticked topics as square chips, by group, and "Everything else on the consent list won't come up." with "Updated 3 Dec". For a viewer whose own answer to a ticked topic is 1 or 2 the chip is outlined in rubric with "✦" and a title "You answered: Never mention it" (red means you); a line under the chips says "2 topics you asked to avoid or be warned about may come up." Members (DM and players) and admins also get "Consent forms of the table →". A DM with no list sees "Say what may come up in this game →" (to the dialog); others see nothing.
-- The game payload adds `content: {saved_at, topic_ids}` (only when saved), `content_clashes` for the viewer's own answers, and `can_see_consent` (viewer is DM, player or admin).
+- The game payload adds `content: {saved_at, topic_ids}` (only when saved), `content_clashes` for the viewer's own answers, and `can_see_consent` (viewer is DM, player or admin), which decide the tab and its marker.
 - Retired topics vanish from the list and the chips; their rows stay and come back on restore.
 
-### Game consent screen (table)
+### The table's grid
 
-- `/games/{id}/consent` (a route like `/games/{id}/calendar`): breadcrumb Games › {game} › Consent forms. Open to the game's DM, its players and admins; anyone else is redirected to the game page. `?edit=1` opens the Content dialog for the DM.
-- Top: the content list summary as on the game page, with "Edit content list" for the DM.
-- The **grid**: topics as rows (grouped, group names as row headers), people as columns: the DM first with the ♛ crown when the DM has a started form, then the players in display-name order. Column heads: avatar, name, "Updated 15 Dec" (or "No form yet", whose column is all "…"). Cells are the answer chips from the table above. A cell whose answer changed (`changed_at`) in the last 14 days gets a small rubric dot with the title "Changed on 12 Dec".
-- A row whose topic may come up shows a "may come up" mark in its first column; if that row also has a 1 or 2 it is a clash: rubric "✦" before the topic name and a rubric left edge on the row.
+- Topics as rows (grouped, group names as row headers), people as columns: the DM first with the ♛ crown when the DM has a started form, then the players in display-name order. Column heads: avatar, name, "Updated 15 Dec" (or "No form yet", whose column is all "…"). Cells are the answer chips from the table above. A cell whose answer changed (`changed_at`) in the last 14 days gets a small rubric dot with the title "Changed on 12 Dec".
+- A row whose topic may come up shows a "may come up" mark in its first column; if that row also has a 1 or 2 it is a clash: rubric "✦" before the topic name and a rubric left edge on the row. The subtitle line above the grid counts them ("♛ Roy and 4 players · 4 clashes with the content list").
 - Filters (checkboxes above the grid, not stored): "Only topics marked 1 or 2 by someone", "Only topics that may come up".
-- The topic column is sticky; the grid scrolls sideways inside its card on narrow screens, never the page. A legend (the five chips with their words) sits above it.
-- Below: `§ Other topics`, one block per person who wrote something (name, date, text with `textContent`).
-- `GET /api/campaigns/{id}/consent` returns groups, topics, people (user objects with `role`, `updated_at`, `started`), answers per person `{topic_id: {value, changed_at}}`, others' texts and the content list. Everybody who may open it sees the same data (no per-viewer filtering inside).
+- The topic column is sticky; the grid scrolls sideways inside its frame on narrow screens, never the page. A legend (the five chips with their words) sits above it.
+- `GET /api/campaigns/{id}/consent` returns groups, topics, people (user objects with `role`, `updated_at`, `started`), answers per person `{topic_id: {value, changed_at}}`, others' texts and the content list; 404 for anyone who isn't the DM, a player or an admin. Everybody who may call it sees the same data (no per-viewer filtering inside).
 
 ### Admin: topics
 
@@ -151,7 +162,7 @@ Where forms show:
 | `GET /api/consent/users/{id}` | `canReadConsent` | read-only form, 404 otherwise |
 | `GET /api/campaigns/{id}/consent` | DM, players, admins | grid data |
 | `PUT /api/campaigns/{id}/content` | DM, admins | `{topic_ids}` |
-| `/games/{id}/consent` | DM, players, admins | table screen |
+| `/games/{id}/content` | everyone once a list exists; DM, players, admins always | the game page's Content & consent tab (the grid and Other topics only for DM, players, admins) |
 | `/admin/consent`, `GET`/`PUT /api/admin/consent` | admins | topic editor |
 
 The `Store` interface gets the matching methods with package-level wrappers in `db/`.
