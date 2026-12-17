@@ -532,9 +532,30 @@ a {
     animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
-::view-transition-old(root),
+/* The header is its own group, the same on both pages, so it stays put. The rest (root) goes in
+   two steps: the old content fades out over the new page, whose content theme.js keeps hidden
+   until its data is in and then fades in (page-reveal, REVEAL_MIN in theme.js waits for this). */
+.header {
+    view-transition-name: site-header;
+}
+
+::view-transition-image-pair(root) {
+    isolation: auto;
+}
+
+::view-transition-old(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: vt-fade-out 0.2s ease-in both;
+}
+
 ::view-transition-new(root) {
-    animation-duration: 0.3s;
+    mix-blend-mode: normal;
+    animation: none;
+}
+
+@keyframes vt-fade-out {
+    to { opacity: 0; }
 }
 
 /* theme.js keeps everything under the header hidden until the page's first data is in, then

@@ -48,7 +48,7 @@
     // loading state after REVEAL_CAP ms. Never before REVEAL_MIN ms, so the fade-in can be seen and
     // doesn't run under the cross-fade from the previous page. Off under reduced motion and on the
     // login pages.
-    const REVEAL_MIN = 150;
+    const REVEAL_MIN = 200; // the old page's fade-out (styles.css, vt-fade-out)
     const REVEAL_CAP = 900;
     const loadStart = performance.now();
     if (!location.pathname.startsWith('/login')
