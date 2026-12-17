@@ -690,7 +690,7 @@ button.wikilink {
     display: none !important;
 }
 
-/* The top bar is the one dark band on the page, in both themes (the guide's ink on parchment, a deeper brown on candlelight). */
+/* The dark band: box headings and dialog headers in both themes, the top bar only in the dark theme (see .cx-top below). */
 .codex-page {
     --cx-bar: #2B241C;
     --cx-bar-text: #F2EAD8;
@@ -719,6 +719,14 @@ button.wikilink {
         --bk-tool: #E8DCC4;
         --bk-paper: #1D1812;
     }
+
+    :root:not([data-theme="light"]) .codex-page .cx-top {
+        --cx-bar: #0C0A07;
+        --cx-bar-text: #E8DCC4;
+        --cx-bar-accent: #D9735C;
+        --cx-bar-line: rgba(232, 220, 196, 0.2);
+        --cx-bar-fill: #2A231B;
+    }
 }
 
 :root[data-theme="dark"] .codex-page {
@@ -731,7 +739,23 @@ button.wikilink {
     --bk-paper: #1D1812;
 }
 
-/* Top bar */
+:root[data-theme="dark"] .codex-page .cx-top {
+    --cx-bar: #0C0A07;
+    --cx-bar-text: #E8DCC4;
+    --cx-bar-accent: #D9735C;
+    --cx-bar-line: rgba(232, 220, 196, 0.2);
+    --cx-bar-fill: #2A231B;
+}
+
+/* Top bar: parchment in the light theme, the dark band in the dark one (the rules above) */
+.codex-page .cx-top {
+    --cx-bar: var(--folio);
+    --cx-bar-text: var(--ink);
+    --cx-bar-accent: var(--rubric);
+    --cx-bar-line: var(--line);
+    --cx-bar-fill: var(--bg);
+}
+
 .cx-top {
     position: sticky;
     top: 0;
