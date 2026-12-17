@@ -211,6 +211,8 @@
     --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
     --font-title: 'IM Fell English SC', 'Waystone Fell', serif;
     --font-black: 'UnifrakturMaguntia', serif;
+    /* Logo smoulder: halo and flare colours, and the gilt edge the letters get while it breathes */
+    --logo-glow: #B8470E; --logo-ember: #C2410C; --logo-edge: #B8860B;
     /* Standing-stone brand mark, used as a CSS mask so it follows currentColor */
     --stone-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 56'%3E%3Cg fill='none' stroke='black' stroke-width='3'%3E%3Cpath d='M8 54L10 14Q22 0 34 14L36 54Z'/%3E%3Cpath d='M22 18V42M16 26L22 32L28 26'/%3E%3Cpath d='M2 54H42'/%3E%3C/g%3E%3C/svg%3E");
 }
@@ -221,6 +223,7 @@
         --line: rgba(232, 220, 196, 0.3);
         --ctl: rgba(232, 220, 196, 0.5);
         --rubric: #D9735C; --verdigris: #7FB09E; --ochre: #D4A94A;
+        --logo-glow: #E0912F; --logo-ember: #FF8A3D; --logo-edge: transparent;
         --backdrop: rgba(0, 0, 0, 0.6);
         --shadow: rgba(0, 0, 0, 0.7);
         --scrim: rgba(0, 0, 0, 0.74);
@@ -233,6 +236,7 @@
     --line: rgba(232, 220, 196, 0.3);
     --ctl: rgba(232, 220, 196, 0.5);
     --rubric: #D9735C; --verdigris: #7FB09E; --ochre: #D4A94A;
+    --logo-glow: #E0912F; --logo-ember: #FF8A3D; --logo-edge: transparent;
     --backdrop: rgba(0, 0, 0, 0.6);
     --shadow: rgba(0, 0, 0, 0.7);
     --scrim: rgba(0, 0, 0, 0.74);
@@ -333,6 +337,95 @@ a {
 
 .logo:hover {
     color: var(--rubric);
+}
+
+/* Smouldering logo. The word sits in .logo-word, which carries its own text twice as pseudo-elements
+   (data-t, with an empty alt so screen readers still read "Waystone" once): ::before is a blurred warm
+   copy under the ink that breathes, ::after is an ember flare clipped to the letters that crosses them
+   every 13 s. .logo::after is a soft halo behind the stone. Opacity, transform and background-position
+   only, long cycles, no JS; hovering plays the flare once at once. */
+.logo {
+    position: relative;
+    isolation: isolate;
+}
+
+.logo-word {
+    position: relative;
+    display: inline-block;
+    isolation: isolate;
+    -webkit-text-stroke: 0.35px var(--logo-edge);
+}
+
+.logo-word::before,
+.logo-word::after {
+    content: attr(data-t);
+    content: attr(data-t) / '';
+    position: absolute;
+    inset: 0;
+    color: transparent;
+    pointer-events: none;
+    user-select: none;
+    -webkit-text-stroke: 0;
+}
+
+.logo-word::before {
+    z-index: -1;
+    color: var(--logo-glow);
+    filter: blur(2.5px);
+    opacity: 0.3;
+}
+
+.logo-word::after {
+    background: radial-gradient(closest-side, var(--logo-ember) 0, color-mix(in srgb, var(--logo-ember) 65%, transparent) 60%, transparent 100%) -10% 50% / 34% 160% no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    opacity: 0;
+}
+
+.logo::after {
+    content: '';
+    position: absolute;
+    left: -0.5rem;
+    top: 50%;
+    width: 2.5rem;
+    height: 2.75rem;
+    margin-top: -1.375rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--logo-glow), transparent 62%);
+    filter: blur(3px);
+    opacity: 0.3;
+    z-index: -1;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .logo-word { animation: logo-edge 5.5s ease-in-out infinite alternate; }
+    .logo-word::before { animation: logo-breathe 5.5s ease-in-out infinite alternate; }
+    .logo-word::after { animation: logo-flare 13s ease-in-out infinite; }
+    .logo::after { animation: logo-breathe 5.5s ease-in-out infinite alternate; }
+    .logo:hover .logo-word::after { animation: logo-flare-once 1.4s ease-in-out 1; }
+}
+
+@keyframes logo-breathe {
+    from { opacity: 0.3; }
+    to { opacity: 0.85; }
+}
+
+@keyframes logo-edge {
+    from { -webkit-text-stroke-color: transparent; }
+    to { -webkit-text-stroke-color: var(--logo-edge); }
+}
+
+@keyframes logo-flare {
+    0%, 60% { background-position: -10% 50%; opacity: 0; }
+    64%, 74% { opacity: 1; }
+    80%, 100% { background-position: 110% 50%; opacity: 0; }
+}
+
+@keyframes logo-flare-once {
+    0% { background-position: -10% 50%; opacity: 0; }
+    15%, 85% { opacity: 1; }
+    100% { background-position: 110% 50%; opacity: 0; }
 }
 
 .header-right {
@@ -4888,6 +4981,13 @@ select option {
 
     .logo {
         font-size: 1.75rem;
+    }
+
+    .logo::after {
+        left: -0.4rem;
+        width: 2.15rem;
+        height: 2.4rem;
+        margin-top: -1.2rem;
     }
 
     .logo::before {

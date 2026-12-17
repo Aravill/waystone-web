@@ -70,12 +70,19 @@
         });
     };
 
+    // Moving the header across cancels its CSS animations, so the logo's smouldering would start over at
+    // every page change (and a 13 s flare would never come round for someone who clicks around). Note where
+    // each one was before the swap and put it back after.
+    const logoClock = (header) => (header ? header.getAnimations({ subtree: true }).filter((a) => /^logo-/.test(a.animationName)) : []);
+
     let oldBody = null;
+    let logoSaved = [];
     document.addEventListener('turbo:before-render', (event) => {
         const page = event.detail.newBody.querySelector('.nav-bar .nav-item.active')?.dataset.page || '';
         const header = document.getElementById('site-header');
         const render = event.detail.render;
         event.detail.render = (current, next) => {
+            logoSaved = logoClock(header).map((a) => [a.animationName, a.currentTime, performance.now()]);
             window.waystoneRevealAgain?.();
             oldBody = current;
             // Turbo swaps the body first and moves the header across only afterwards; Alpine, seeing
@@ -95,6 +102,12 @@
     // By now the header is in the new body: already initialised, so initTree leaves it alone, while
     // the old body holds only Turbo's plain copy of it.
     document.addEventListener('turbo:render', () => {
+        const now = performance.now();
+        logoClock(document.getElementById('site-header')).forEach((a) => {
+            const was = logoSaved.find((x) => x[0] === a.animationName);
+            if (was) a.currentTime = was[1] + (now - was[2]);
+        });
+        logoSaved = [];
         if (!oldBody || !window.Alpine) return;
         window.Alpine.destroyTree(oldBody);
         oldBody = null;
