@@ -11,7 +11,7 @@
     <script src="/static/theme.js?v=18"></script>
     <link rel="stylesheet" href="/static/styles.css?v=99">
     <link rel="stylesheet" href="/static/notifications.css?v=15">
-    <link rel="stylesheet" href="/static/codex.css?v=63" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/codex.css?v=64" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
@@ -20,13 +20,13 @@
     <script defer src="/static/notifications.js?v=22"></script>
     <script defer src="/static/campaigns.js?v=75"></script>
     <script defer src="/static/codex-editor.js?v=10"></script>
-    <script defer src="/static/codex-graph.js?v=5"></script>
+    <script defer src="/static/codex-graph.js?v=6"></script>
     <script defer src="/static/codex-help.js?v=13"></script>
     <script defer src="/static/codex-books.js?v=1"></script>
     <script defer src="/static/codex-pins.js?v=1"></script>
     <script defer src="/static/codex-map.js?v=2"></script>
-    <script defer src="/static/codex-map-page.js?v=3"></script>
-    <script defer src="/static/codex.js?v=58"></script>
+    <script defer src="/static/codex-map-page.js?v=4"></script>
+    <script defer src="/static/codex.js?v=59"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -133,18 +133,19 @@
             </div>
         </aside>
 
-        <main class="cx-main" :inert="navOpen ? '' : null">
+        <main class="cx-main" :inert="navOpen ? '' : null" :aria-busy="navPending ? 'true' : null">
             <!-- Recently opened pages of this codex -->
-            <nav class="cx-tabs" x-show="screen !== 'home' && screen !== 'help' && (tabs.length || screen === 'graph' || screen === 'inbox' || screen === 'attachments')" x-cloak aria-label="Recently opened pages">
-                <template x-for="t in tabs" :key="t.id">
-                    <span class="cx-tab" :class="{ on: t.id === currentPageId }">
-                        <a :href="pageUrl(t)" :aria-current="t.id === currentPageId ? 'page' : null" x-text="t.title"></a>
-                        <button type="button" class="cx-tab-x" :aria-label="'Close the tab ' + t.title" @click="closeTab(t)">&times;</button>
+            <nav class="cx-tabs" :class="{ 'ink-on': inkOn }" x-ref="tabsNav" x-show="screen !== 'home' && screen !== 'help' && (tabs.length || tabsClosing.length || screen === 'graph' || screen === 'inbox' || screen === 'attachments')" x-cloak aria-label="Recently opened pages">
+                <i class="cx-ink" x-ref="tabInk" aria-hidden="true"></i>
+                <template x-for="t in tabRows" :key="t.k">
+                    <span class="cx-tab" :data-k="t.k" :class="{ on: tabOn(t), closing: t.closing, 'cx-tab--in': tabAnim.k === t.k && tabAnim.kind === 'in', 'cx-tab--bg': tabAnim.k === t.k && tabAnim.kind === 'bg' }" :aria-hidden="t.closing ? 'true' : null">
+                        <a :href="pageUrl(t)" :aria-current="t.id === currentPageId ? 'page' : null" :tabindex="t.closing ? -1 : null"><span class="lbl" x-text="t.title"></span></a>
+                        <button type="button" class="cx-tab-x" :aria-label="'Close the tab ' + t.title" :tabindex="t.closing ? -1 : null" @click="closeTab(t)">&times;</button>
                     </span>
                 </template>
-                <span class="cx-tab on" x-show="screen === 'graph'"><a :href="graphUrl()" aria-current="page">Graph</a></span>
-                <span class="cx-tab on" x-show="screen === 'inbox'"><a :href="inboxUrl()" aria-current="page">Inbox</a></span>
-                <span class="cx-tab on" x-show="screen === 'attachments'"><a :href="attachmentsUrl()" aria-current="page">Attachments</a></span>
+                <span class="cx-tab on" x-show="screen === 'graph'"><a :href="graphUrl()" aria-current="page"><span class="lbl">Graph</span></a></span>
+                <span class="cx-tab on" x-show="screen === 'inbox'"><a :href="inboxUrl()" aria-current="page"><span class="lbl">Inbox</span></a></span>
+                <span class="cx-tab on" x-show="screen === 'attachments'"><a :href="attachmentsUrl()" aria-current="page"><span class="lbl">Attachments</span></a></span>
             </nav>
 
             <div class="cx-inner">

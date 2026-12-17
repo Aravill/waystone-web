@@ -69,3 +69,25 @@ on Home, Games and Characters (2026-12-17), then extended to all nav pages.
 pages use it instead of `window.location.href = ...` (after a save, rename, move or delete in the
 codex, a game banner click, ...). Redirects to the login page and the reload-only pages (invite,
 change password) still assign `location`.
+
+## Codices: in-app navigation
+
+The one exception to "every nav page changes through Turbo": between two `/codices*` URLs there is
+no Turbo visit and no document load at all. The Codices area behaves like an editor with tabs, so
+`static/codex.js` moves the history itself and swaps its own screen (design and rules:
+`docs/design/codex-in-app-nav.md`).
+
+- Turbo's `LinkClickObserver` runs on `window` in the bubble phase and skips a click that is
+  `defaultPrevented`, so the component's click listener on the body (`onLinkClick`) is enough; no
+  `data-turbo="false"`. The Firefox leave handler in `theme.js` skips defaulted clicks too.
+- `window.waystoneGo` is wrapped while the component lives: `/codices*` goes to `navigate()`, all
+  else to Turbo (restored in `destroy()`).
+- History entries are written through `Turbo.session.history` (`push`/`replace`) so Turbo's entry
+  index and restoration id stay right; Back from a codex entry to Home, and Back into one, is then an
+  ordinary Turbo restore. A popstate between two `/codices*` entries is taken before Turbo (our
+  listener is put ahead of Turbo's, `codexListenPopFirst`), Turbo's history is moved in step
+  (`codexTurboFollow`) and the move is a `navigate(..., {pop: true})`.
+- Turbo prefetch is cancelled for in-app links (`turbo:before-prefetch`), and `history.scrollRestoration`
+  is `manual` while the page lives (the component restores scroll itself).
+- Leaving `/codices` (Home, Games, ...) and arriving at it are normal Turbo visits, including the
+  unsaved-edit confirm from `turbo:before-visit`.

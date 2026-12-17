@@ -1333,3 +1333,102 @@ test.describe('Codices writing guide in Czech', () => {
     await expect(page.locator('h1.cx-title')).toHaveText('Průvodce psaním');
   });
 });
+
+test.describe('Codices in-app navigation', () => {
+  let editor;
+  let codex;
+  const ids = {};
+
+  test.beforeEach(async () => {
+    editor = await apiAs('roy');
+    const home = await (await editor.get('/api/codices')).json();
+    codex = home.codices.find((c) => c.can_edit);
+    expect(codex, 'roy can edit a codex').toBeTruthy();
+    const filler = Array.from({ length: 60 }, (_, i) => `Paragraph ${i} of the long page.`).join('\n\n');
+    const make = async (key, title, body) => {
+      const res = await editor.post('/api/codices/pages', { data: { title, codex_id: codex.id, body } });
+      expect(res.status(), `create ${title}`).toBe(201);
+      ids[key] = (await res.json()).page.id;
+    };
+    await make('b', 'E2E nav B', 'Page B.');
+    await make('c', 'E2E nav C', 'Page C.');
+    await make('a', 'E2E nav A', `${filler}\n\nGo on to [[E2E nav B]] or [[E2E nav C]].`);
+  });
+
+  test.afterEach(async () => {
+    for (const id of Object.values(ids)) await editor.delete(`/api/codices/pages/${id}`);
+    await editor.dispose();
+  });
+
+  const urlOf = (key, slug, tail = '') => `/codices/p/${ids[key]}/${slug}${tail}`;
+  const tabs = (page) => page.locator('.cx-tabs .cx-tab[data-k]');
+  const treeLink = (page, title) => page.locator('.codex-tree a', { hasText: title }).first();
+
+  test('links, tabs, search, Back and Forward stay in one document', async ({ page }) => {
+    await loginAs(page, 'roy');
+    await page.goto(urlOf('a', 'e2e-nav-a'));
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav A');
+    await page.evaluate(() => { window.__m = 1; });
+    const marker = () => page.evaluate(() => window.__m);
+    await expect(tabs(page)).toHaveCount(1);
+
+    // A left click on a link replaces the active tab (the page it leaves is only a Back away) and Back puts the scroll back.
+    await page.evaluate(() => window.scrollTo(0, 500));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    await page.locator('.codex-text a.wikilink', { hasText: 'E2E nav B' }).click();
+    await expect(page).toHaveURL(new RegExp(`/codices/p/${ids.b}/`));
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav B');
+    await expect(tabs(page)).toHaveCount(1);
+    await expect(tabs(page).first()).toContainText('E2E nav B');
+    await expect(page.locator('.cx-tab[data-k].on')).toContainText('E2E nav B');
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/codices/p/${ids.a}/`));
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav A');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100); // where it was, not the top
+    await page.goForward();
+    await expect(page).toHaveURL(new RegExp(`/codices/p/${ids.b}/`));
+
+    // A middle click on a tree link adds a tab in the background: same page, same address.
+    await treeLink(page, 'E2E nav C').click({ button: 'middle' });
+    await expect(tabs(page)).toHaveCount(2);
+    await expect(page).toHaveURL(new RegExp(`/codices/p/${ids.b}/`));
+    await expect(page.locator('.cx-tab[data-k].on')).toContainText('E2E nav B');
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav B');
+
+    // Clicking that tab, a crumb and a search result all stay in the document too.
+    await tabs(page).filter({ hasText: 'E2E nav C' }).locator('a').click();
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav C');
+    await expect(tabs(page)).toHaveCount(2);
+    await page.locator('.cx-crumb a').nth(1).click();
+    await expect(page).toHaveURL(new RegExp(`/codices/c/${codex.id}$`));
+    await page.locator('#cxSearch').fill('E2E nav A');
+    await page.locator('#cxSearch').press('Enter');
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav A');
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/codices/c/${codex.id}$`));
+    expect(await marker(), 'no document load happened').toBe(1);
+  });
+
+  test('leaving an unsaved edit asks first; Stay keeps it, Leave keeps the draft', async ({ page }) => {
+    await loginAs(page, 'roy');
+    await page.goto(urlOf('b', 'e2e-nav-b', '/edit'));
+    await page.evaluate(() => { window.__m = 1; });
+    await page.locator('.cm-content').click();
+    await page.keyboard.type('Unsaved words');
+    await expect(page.getByText('Draft kept on this device')).toBeVisible();
+
+    page.once('dialog', (d) => d.dismiss());
+    await treeLink(page, 'E2E nav C').click();
+    await expect(page).toHaveURL(new RegExp(`/codices/p/${ids.b}/e2e-nav-b/edit`));
+    await expect(page.locator('.cm-content')).toContainText('Unsaved words');
+
+    page.once('dialog', (d) => d.accept());
+    await treeLink(page, 'E2E nav C').click();
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav C');
+    expect(await page.evaluate(() => window.__m)).toBe(1);
+
+    await page.goto(urlOf('b', 'e2e-nav-b', '/edit'));
+    await expect(page.getByText('You have unsaved changes from')).toBeVisible();
+  });
+});

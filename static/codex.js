@@ -819,6 +819,113 @@ function codexFolderDefault(folders, folderId) {
     return '';
 }
 
+// ---- In-app navigation ----
+// Every move between two /codices* URLs happens inside the page (no Turbo visit, no body swap):
+// the component pushes history itself and swaps its own screen (docs/design/codex-in-app-nav.md).
+
+// A URL of the Codices area (same origin, /codices or below).
+function codexInApp(url) {
+    try {
+        const u = new URL(url, location.href);
+        return u.origin === location.origin && (u.pathname === '/codices' || u.pathname.startsWith('/codices/'));
+    } catch (e) {
+        return false;
+    }
+}
+
+// The id in /codices/p/{id}[/...], else ''.
+function codexPageIdOf(pathname) {
+    const m = /^\/codices\/p\/([^/]+)/.exec(pathname);
+    if (!m) return '';
+    try {
+        return decodeURIComponent(m[1]);
+    } catch (e) {
+        return m[1];
+    }
+}
+
+function codexMotion() {
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+// Turbo's own History, so its entry index and restoration id follow our pushes (Back from here to a
+// page of another area is then a normal Turbo restore). Not public API: all of it stays in these helpers.
+function codexTurboHistory() {
+    const h = window.Turbo && window.Turbo.session && window.Turbo.session.history;
+    return h && h.started ? h : null;
+}
+function codexRandomId() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+// mode 'push' or 'replace'.
+function codexHistory(mode, url) {
+    const target = new URL(url, location.href);
+    const h = codexTurboHistory();
+    if (h) {
+        if (mode === 'replace') h.replace(target);
+        else h.push(target);
+        try {
+            window.Turbo.session.view.lastRenderedLocation = new URL(location.href);
+        } catch (e) { /* Turbo's internals moved: only its page-refresh check is affected */ }
+        return;
+    }
+    const idx = (history.state && history.state.codexIdx) || 0;
+    history[mode + 'State']({ codexKey: codexRandomId(), codexIdx: mode === 'push' ? idx + 1 : idx }, '', target.href);
+}
+// Our popstate listener has to run before Turbo's (Chromium runs listeners on the window in the order they were
+// added, whatever their capture flag), so Turbo's is taken off and put back behind ours. Returns the remover.
+function codexListenPopFirst(handler) {
+    const h = codexTurboHistory();
+    const turboPop = h && h.onPopState;
+    if (turboPop) window.removeEventListener('popstate', turboPop, false);
+    window.addEventListener('popstate', handler, true);
+    if (turboPop) window.addEventListener('popstate', turboPop, false);
+    return () => window.removeEventListener('popstate', handler, true);
+}
+// What identifies the history entry on screen (Turbo's restoration id, else ours), and its position.
+function codexEntryKey() {
+    const s = history.state;
+    return (s && s.turbo && s.turbo.restorationIdentifier) || (s && s.codexKey) || '';
+}
+function codexEntryIdx(state = history.state) {
+    if (state && state.turbo && typeof state.turbo.restorationIndex === 'number') return state.turbo.restorationIndex;
+    return state && typeof state.codexIdx === 'number' ? state.codexIdx : null;
+}
+// Keeps Turbo's History in step with an entry reached by Back/Forward that Turbo itself never saw.
+function codexTurboFollow() {
+    const h = codexTurboHistory();
+    if (!h) return;
+    h.location = new URL(location.href);
+    const st = history.state;
+    if (st && st.turbo) {
+        h.restorationIdentifier = st.turbo.restorationIdentifier;
+        h.currentIndex = st.turbo.restorationIndex;
+    } else {
+        h.currentIndex++;
+        h.replace(new URL(location.href));
+    }
+    try {
+        window.Turbo.session.view.lastRenderedLocation = new URL(location.href);
+    } catch (e) { /* see codexHistory */ }
+}
+
+// Scroll position per history entry (survives a reload of the tab) and per page tab (this visit only).
+const codexScrollMemo = (() => {
+    try {
+        return JSON.parse(sessionStorage.getItem('codex-scroll')) || {};
+    } catch (e) {
+        return {};
+    }
+})();
+const codexTabScroll = {};
+function codexSaveScrollMemo() {
+    const keys = Object.keys(codexScrollMemo);
+    keys.slice(0, Math.max(0, keys.length - 100)).forEach((k) => delete codexScrollMemo[k]);
+    try {
+        sessionStorage.setItem('codex-scroll', JSON.stringify(codexScrollMemo));
+    } catch (e) { /* not kept */ }
+}
+
 window.codexPage = function () {
     return window.codexWithMap({ // adds the map part, codex-map-page.js
         displayName: window.waystoneCachedName || 'User',
@@ -926,6 +1033,14 @@ window.codexPage = function () {
         searchLoading: false,
         searchTitles: [],
         tabs: [],
+        tabHi: null, // the tab lit ahead of the content (a click on a tab), by key
+        tabAnim: { k: '', kind: '' }, // the tab that just opened ('in') or was opened in the background ('bg')
+        tabsClosing: [], // tabs shrinking away (they stay in the list until the animation ends)
+        inkOn: false, // the sliding bar under the active tab (off with reduced motion)
+        navPending: false, // an in-app navigation is waiting for its data
+        shownUrl: '', // path and query of the screen on show
+        entryKey: '', // the history entry on show
+        entryIdx: null,
         moreOpen: false,
         // Timeline pages
         tlActiveYear: null, // the year in view, for Jump to
@@ -956,7 +1071,8 @@ window.codexPage = function () {
                 if (w === 'medium' || w === 'wide') this.pageWidth = w;
             } catch (e) { /* storage blocked: stay thin */ }
             this.helpLang = codexHelpLangStart();
-            this.route = this.parseRoute();
+            const first = this.parseRoute();
+            this.route = first;
             if (!this.route) {
                 this.route = { screen: 'home', id: '' };
                 this.notFound = true;
@@ -965,6 +1081,25 @@ window.codexPage = function () {
             }
             this.loadUsers();
             this.tagFilter = (new URLSearchParams(location.search).get('tag') || '').trim();
+            this.entryKey = codexEntryKey();
+            this.entryIdx = codexEntryIdx();
+            this.inkOn = codexMotion();
+            try {
+                this._prevScrollRestoration = history.scrollRestoration;
+                history.scrollRestoration = 'manual'; // we put the scroll back ourselves
+            } catch (e) { /* not supported */ }
+            // Links and Back/Forward inside /codices never reach Turbo (see navigate).
+            this.listen(this.$el, 'click', (event) => this.onLinkClick(event));
+            this.listen(this.$el, 'auxclick', (event) => this.onAuxClick(event));
+            (this._unlisten ||= []).push(codexListenPopFirst((event) => this.onPop(event)));
+            this.listen(document, 'turbo:before-prefetch', (event) => {
+                if (event.target && event.target.href && codexInApp(event.target.href)) event.preventDefault();
+            });
+            this.listen(window, 'resize', () => this.placeInk());
+            const turboGo = window.waystoneGo;
+            this._turboGo = turboGo;
+            this._go = (url) => (codexInApp(url) ? this.navigate(url) : turboGo(url));
+            window.waystoneGo = this._go;
             this.listen(document, 'keydown', (event) => this.onGlobalKey(event));
             this.listen(document, 'click', (event) => this.onImageClick(event));
             this.listen(window, 'hashchange', () => {
@@ -974,6 +1109,7 @@ window.codexPage = function () {
             this.listen(window, 'scroll', () => {
                 if (this.peek.open) this.hidePeek();
                 if (this.searchOpen) this.placeResults();
+                this.noteScroll();
             }, { passive: true });
             // A file dropped outside the drop targets of the editor would make the browser open it and
             // leave the draft: take it as an upload instead.
@@ -984,7 +1120,7 @@ window.codexPage = function () {
                 if (this.screen === 'edit' && this.hasFiles(event)) this.onDrop(event);
             });
             this.listen(window, 'beforeunload', (event) => {
-                if (this.isDirty || this.uploading || this.attach.busy || this.mapUp.busy) {
+                if (this.leaveBlocked) {
                     event.preventDefault();
                     event.returnValue = '';
                 }
@@ -992,10 +1128,13 @@ window.codexPage = function () {
             // A tab closed within the 800 ms wait still keeps the last keystrokes.
             this.listen(window, 'pagehide', () => {
                 if (this.draftTimer) this.writeDraft();
+                codexSaveScrollMemo();
             });
             codexDraftPrune();
-            await this.load();
+            await this.load(first);
             this.showArrivalMessage();
+            this.syncShown();
+            this.$nextTick(() => this.placeInk(true));
         },
 
         // Window and document listeners, kept so destroy() can remove them: Turbo swaps the page away
@@ -1010,7 +1149,16 @@ window.codexPage = function () {
             (this._unlisten || []).forEach((off) => off());
             this._unlisten = [];
             this.unmountMap?.();
+            window.unmountCodexGraph?.(document.getElementById('gvRoot'));
             clearTimeout(this._widthTimer);
+            clearTimeout(this._flashTimer);
+            if (this._scrollRaf) cancelAnimationFrame(this._scrollRaf);
+            if (window.waystoneGo === this._go) window.waystoneGo = this._turboGo;
+            codexSaveScrollMemo();
+            try {
+                if (this._prevScrollRestoration) history.scrollRestoration = this._prevScrollRestoration;
+            } catch (e) { /* not supported */ }
+            if (document.body) document.body.classList.remove('mp-full-on');
         },
 
         // /codices, /codices/help, /codices/c/{id}[/slug], /codices/c/{id}/graph, /codices/c/{id}/inbox, /codices/c/{id}/attachments, /codices/p/{id}/{slug}[/edit|/history]
@@ -1163,38 +1311,49 @@ window.codexPage = function () {
             this.pagers[key] = Math.max(0, Math.min(this.pageLast(list), this.pageCur(list, key) + d));
         },
 
-        async load() {
+        // Fetches the screen for route r (the current one for a plain reload). A route that differs from the
+        // one on show is committed only once its data is in (or has failed), so the old screen stays until
+        // then. Resolves to false when it didn't commit (a newer load took over, or the login expired).
+        async load(r) {
+            const explicit = !!r;
+            r = r || this.route;
+            if (!explicit && this.navPending) return false; // the navigation under way fetches fresh data anyway
             const seq = ++this.loadSeq; // an older response must not overwrite a newer one
+            const pageRoute = r.screen === 'page' || r.screen === 'edit' || r.screen === 'history';
+            const codexRoute = r.screen === 'codex' || r.screen === 'graph' || r.screen === 'inbox' || r.screen === 'attachments';
             try {
-                const r = this.route;
                 if (r.screen === 'help') {
+                    if (r !== this.route) {
+                        this.commitRoute(r);
+                        this.helpLang = codexHelpLangStart();
+                    }
                     document.title = 'Waystone - Writing guide';
                     this.notFound = false;
                     this.loadError = '';
                     this.loadCodexList().catch(() => {}); // the picker and search cover every codex
-                    return;
-                }
-                if (r.id !== this.pagerId) {
-                    this.pagerId = r.id;
-                    this.pagers = { homeRecent: 0, recent: 0, wanted: 0 };
+                    return true;
                 }
                 const url = r.screen === 'home' ? '/api/codices'
-                    : r.screen === 'codex' || r.screen === 'graph' || r.screen === 'inbox' || r.screen === 'attachments' ? `/api/codices/c/${encodeURIComponent(r.id)}`
+                    : codexRoute ? `/api/codices/c/${encodeURIComponent(r.id)}`
                     : `/api/codices/pages/${encodeURIComponent(r.id)}`;
                 const { response, data } = await this.send(url, 'GET');
                 if (response.status === 401) {
                     window.location.href = '/login.html';
-                    return;
+                    return false;
                 }
-                if (seq !== this.loadSeq) return;
-                if (response.status === 404) {
-                    this.notFound = true;
-                    this.loadError = '';
-                    return;
+                if (seq !== this.loadSeq) return false;
+                const switching = r !== this.route;
+                if (switching) this.commitRoute(r);
+                if (r.id !== this.pagerId) {
+                    this.pagerId = r.id;
+                    this.pagers = { homeRecent: 0, recent: 0, wanted: 0 };
                 }
-                if (!response.ok) {
-                    this.loadError = data.error || 'Failed to load the codices';
-                    return;
+                if (response.status === 404 || !response.ok) {
+                    if (switching && pageRoute) this.pageData = null;
+                    if (switching && codexRoute && this.codex && this.codex.codex.id !== r.id) this.codex = null;
+                    this.notFound = response.status === 404;
+                    this.loadError = response.status === 404 ? '' : data.error || 'Failed to load the codices';
+                    return true;
                 }
                 this.notFound = false;
                 this.loadError = '';
@@ -1202,7 +1361,7 @@ window.codexPage = function () {
                     this.home = data;
                     this.allCodices = data.codices;
                     document.title = 'Waystone - Codices';
-                } else if (r.screen === 'codex' || r.screen === 'graph' || r.screen === 'inbox' || r.screen === 'attachments') {
+                } else if (codexRoute) {
                     codexLoadOpenState(data.codex.id);
                     if (!this.folderRevealed) {
                         this.folderRevealed = true;
@@ -1217,22 +1376,27 @@ window.codexPage = function () {
                     else this.$nextTick(() => this.scrollToFolder());
                 } else {
                     if (r.screen === 'edit' && (!data.can_edit || data.page.kind === 'map')) { // a map has no text
-                        window.location.replace(this.pageUrl(data.page));
-                        return;
+                        this.navigate(this.pageUrl(data.page), { replace: true, tab: (this._appliedIntent && this._appliedIntent.tab) || 'add' });
+                        return false;
                     }
+                    if (this.codex && this.codex.codex.id !== data.page.codex.id) this.codex = null; // loadNav brings the other codex's tree
                     this.pageData = data;
+                    const intent = this._appliedIntent;
+                    this._appliedIntent = null;
+                    this.applyTab(data.page, intent);
                     this.ensureCodices(true); // the codices Copy page can go to
-                    this.trackTab(data.page);
                     this.navPromise = this.loadNav(data.page);
                     if (r.screen === 'page') {
                         this.loadLocalGraph(data);
                         this.loadMentions(data.page.id);
+                        this.$nextTick(() => this.buildToc());
                     }
                     if (r.screen === 'page' && data.page.kind === 'timeline') this.$nextTick(() => this.scrollToEventHash());
                     if (r.screen === 'page' && data.page.kind === 'map') this.$nextTick(() => this.mountMap());
                     document.title = 'Waystone - ' + data.page.title;
                     if (location.pathname !== this.pageUrl(data.page) + (r.screen === 'page' ? '' : '/' + r.screen)) {
                         history.replaceState(null, '', this.pageUrl(data.page) + (r.screen === 'page' ? '' : '/' + r.screen) + location.search + location.hash);
+                        this.syncShown();
                     }
                     if (r.screen === 'edit' && !this.draft) await this.initDraft();
                     if (r.screen === 'history' && data.page.kind === 'map') {
@@ -1241,11 +1405,364 @@ window.codexPage = function () {
                         await this.loadHistory(Number(new URLSearchParams(location.search).get('r')) || 0);
                     }
                 }
+                return seq === this.loadSeq;
             } catch (error) {
-                if (seq === this.loadSeq) this.loadError = 'Could not load the codices: ' + error.message;
+                if (seq !== this.loadSeq) return false;
+                if (r !== this.route) { // the address already changed: show where we are, with the error
+                    this.commitRoute(r);
+                    if (pageRoute) this.pageData = null;
+                }
+                this.loadError = 'Could not load the codices: ' + error.message;
+                return true;
             } finally {
                 if (seq === this.loadSeq) this.loading = false;
             }
+        },
+
+        // ---- In-app navigation (docs/design/codex-in-app-nav.md) ----
+        // Work that would be lost by leaving: unsaved text, a running upload.
+        get leaveBlocked() {
+            return !this.saved && (this.isDirty || !!this.uploading || this.attach.busy || this.mapUp.busy);
+        },
+        confirmLeave() {
+            return !this.leaveBlocked || window.confirm('Leave this page? Changes you made may not be saved.');
+        },
+        syncShown() {
+            this.shownUrl = location.pathname + location.search;
+        },
+        syncEntry() {
+            this.entryKey = codexEntryKey();
+            this.entryIdx = codexEntryIdx();
+        },
+        // Back/Forward that we refuse (unsaved work): step back to where the screen is.
+        undoPop(state) {
+            const from = this.entryIdx, to = codexEntryIdx(state);
+            if (from === null || to === null || from === to) return;
+            this._ignorePop = true;
+            history.go(from - to);
+        },
+        noteScroll() {
+            if (this._scrollHold || this._scrollRaf) return;
+            this._scrollRaf = requestAnimationFrame(() => {
+                this._scrollRaf = 0;
+                if (this._scrollHold) return;
+                codexScrollMemo[this.entryKey] = window.scrollY;
+                if (this.screen === 'page' && this.page) codexTabScroll[this.page.id] = window.scrollY;
+            });
+        },
+        // What is open and transient goes at once when a navigation starts.
+        closeTransient() {
+            this.pickOpen = false;
+            this.moreOpen = false;
+            this.searchOpen = false;
+            this.hidePeek();
+            this.closeFolderMenu();
+            this.closeNav(false);
+        },
+
+        // Moves to another /codices* URL without leaving the document: history is pushed (or replaced)
+        // here, the old screen stays until the new one's data is in (load -> commitRoute), then scroll and
+        // focus are set. tab: 'add' (default), 'replace' (a left click on a link), 'switch' (a tab) or 'pop'.
+        // Anything outside /codices goes to Turbo as before.
+        async navigate(url, { replace = false, pop = false, tab = 'add', guard = true } = {}) {
+            if (!codexInApp(url)) {
+                (this._turboGo || window.waystoneGo)(url);
+                return;
+            }
+            const to = new URL(url, location.href);
+            if (!pop && to.href === location.href && !this.navPending) { // the page we are on
+                this.followHash(false);
+                return;
+            }
+            if (!this.navPending && to.pathname + to.search === this.shownUrl) { // only the #hash changes
+                if (!pop) {
+                    codexScrollMemo[this.entryKey] = window.scrollY;
+                    codexHistory(replace ? 'replace' : 'push', to.href);
+                }
+                this.syncEntry();
+                this.followHash(pop);
+                return;
+            }
+            if (guard && !this.confirmLeave()) {
+                if (pop) this.undoPop(history.state);
+                return;
+            }
+            if (!pop) {
+                codexScrollMemo[this.entryKey] = window.scrollY;
+                if (this.screen === 'page' && this.page) codexTabScroll[this.page.id] = window.scrollY;
+                codexSaveScrollMemo();
+            }
+            if (this.draftTimer) this.writeDraft();
+            try { history.scrollRestoration = 'manual'; } catch (e) { /* not supported */ }
+            const fromPageId = this.currentPageId;
+            this.closeTransient();
+            if (!pop) codexHistory(replace ? 'replace' : 'push', to.href);
+            const token = this._navToken = (this._navToken || 0) + 1;
+            const intent = { tab, pop, fromPageId, key: codexEntryKey(), idx: codexEntryIdx() };
+            if (tab === 'switch' || tab === 'pop') { // the tab lights up before the data is in
+                const t = this.tabs.find((x) => x.id === codexPageIdOf(to.pathname));
+                if (t) {
+                    this.tabHi = t.k;
+                    this.$nextTick(() => this.placeInk());
+                }
+            }
+            this._navIntent = intent;
+            this.navPending = true;
+            let committed = false;
+            try {
+                const r = this.parseRoute();
+                if (r) {
+                    committed = await this.load(r);
+                } else {
+                    this.commitRoute({ screen: 'home', id: '' });
+                    this.notFound = true;
+                    committed = true;
+                }
+            } finally {
+                if (token === this._navToken) {
+                    this.navPending = false;
+                    this.tabHi = null;
+                    this.$nextTick(() => this.placeInk());
+                }
+            }
+            if (committed && token === this._navToken) this.afterNav(intent);
+        },
+        // The route's data is in (or failed): the old screen goes, the new one takes its place. Synchronous.
+        commitRoute(r) {
+            const intent = this._navIntent || null;
+            this._navIntent = null;
+            this._appliedIntent = intent;
+            this.resetScreen(r);
+            this.route = r;
+            this._scrollHold = true;
+            this.syncEntry();
+            if (intent && intent.pop && codexScrollMemo[intent.key] !== undefined) {
+                this.tocHashDone = true; // the remembered scroll wins over the #heading
+                this.hashScrolled = true;
+            }
+            this.$nextTick(() => requestAnimationFrame(() => this.restoreScroll(intent, r))); // once the new content has its height
+        },
+        restoreScroll(intent, r) {
+            let y = null;
+            if (intent && intent.pop) y = codexScrollMemo[intent.key] ?? 0;
+            else if (intent && intent.tab === 'switch' && r.screen === 'page') y = codexTabScroll[r.id] ?? 0;
+            else if (intent && !location.hash) y = 0;
+            if (y !== null) window.scrollTo(0, y);
+            requestAnimationFrame(() => { this._scrollHold = false; });
+        },
+        afterNav(intent) {
+            this.showArrivalMessage();
+            this.syncShown();
+            this.$nextTick(() => requestAnimationFrame(() => {
+                document.querySelector('.cx-main h1.cx-title')?.focus({ preventScroll: true });
+                this.drawTitle();
+                this.placeInk();
+            }));
+        },
+        // Only the #hash changed (a heading, a folder, an event), or the link points at the screen we are on.
+        followHash(pop) {
+            this.tagFilter = (new URLSearchParams(location.search).get('tag') || '').trim();
+            if (pop && codexScrollMemo[this.entryKey] !== undefined) {
+                window.scrollTo(0, codexScrollMemo[this.entryKey]);
+                return;
+            }
+            if (!location.hash) {
+                window.scrollTo(0, 0);
+                return;
+            }
+            if (this.screen === 'page' && this.page) {
+                if (/^#ev-/.test(location.hash)) this.scrollToEventHash();
+                else this.goToSection();
+            } else if (this.onCodexScreen && this.codex) {
+                this.folderRevealed = false;
+                this.hashScrolled = false;
+                this.revealFolderFromHash(this.codex.folders);
+                this.codex = { ...this.codex }; // draws the opened folders
+                this.$nextTick(() => this.scrollToFolder());
+            }
+        },
+        // A rubric line draws under the title when the content changes (off with reduced motion).
+        drawTitle() {
+            if (!codexMotion()) return;
+            const head = document.querySelector('.cx-main h1.cx-title')?.closest('.cx-head');
+            if (!head) return;
+            head.classList.remove('cx-head--draw');
+            void head.offsetWidth;
+            head.classList.add('cx-head--draw');
+            const done = (event) => {
+                if (event && event.animationName !== 'cx-draw') return;
+                head.classList.remove('cx-head--draw');
+                head.removeEventListener('animationend', done);
+            };
+            head.addEventListener('animationend', done);
+        },
+
+        linkUrl(a) {
+            try {
+                return new URL(a.getAttribute('href'), location.href);
+            } catch (e) {
+                return null;
+            }
+        },
+        onLinkClick(event) {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            const a = event.target instanceof Element ? event.target.closest('a[href]') : null;
+            if (!a || a.hasAttribute('download') || (a.target && a.target !== '_self') || a.dataset.turbo === 'false') return;
+            const raw = a.getAttribute('href');
+            if (raw === '#' || raw === '') return;
+            const to = this.linkUrl(a);
+            if (!to || !codexInApp(to.href)) return;
+            event.preventDefault();
+            this.navigate(to.href, { tab: a.closest('.cx-tabs') ? 'switch' : 'replace' });
+        },
+        // A middle click on a link to a page of this codex opens it as one more tab in the background; on a
+        // tab it closes it. Anything else keeps the browser's own behaviour.
+        onAuxClick(event) {
+            if (event.button !== 1 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            const a = event.target instanceof Element ? event.target.closest('a[href]') : null;
+            if (!a) return;
+            const tabEl = a.closest('.cx-tab[data-k]');
+            if (tabEl) {
+                const t = this.tabs.find((x) => x.k === tabEl.dataset.k);
+                if (t) {
+                    event.preventDefault();
+                    this.closeTab(t);
+                }
+                return;
+            }
+            const to = this.linkUrl(a);
+            if (!to || !codexInApp(to.href) || !/^\/codices\/p\/[^/]+(\/[^/]+)?\/?$/.test(to.pathname)) return;
+            const p = this.codex && this.codex.pages.find((x) => x.id === codexPageIdOf(to.pathname));
+            if (!p) return;
+            event.preventDefault();
+            this.addBackgroundTab(p.id, p.title);
+        },
+        // Back and Forward. Capture phase on window, so Turbo's own listener never sees a move inside /codices.
+        onPop(event) {
+            const inApp = codexInApp(location.href);
+            if (this._ignorePop) {
+                this._ignorePop = false;
+                event.stopImmediatePropagation();
+                if (inApp) codexTurboFollow();
+                this.syncEntry();
+                return;
+            }
+            if (!inApp) { // Turbo restores the other area, unless there is unsaved work
+                if (this.leaveBlocked && !window.confirm('Leave this page? Changes you made may not be saved.')) {
+                    event.stopImmediatePropagation();
+                    this.undoPop(event.state);
+                    return;
+                }
+                codexSaveScrollMemo();
+                return;
+            }
+            event.stopImmediatePropagation();
+            codexTurboFollow();
+            this.navigate(location.href, { pop: true, tab: 'pop' });
+        },
+
+        // Resets everything that belongs to the screen being left, so nothing of it shows on (or acts for)
+        // the next one. Called by commitRoute, just before the route changes; not for a plain reload.
+        // Kept across screens: users, allCodices, codexChoices, tplBuiltin, pageWidth, helpLang, pagers, home.
+        resetScreen(next) {
+            const pageScreen = next.screen === 'page' || next.screen === 'edit' || next.screen === 'history';
+            // Editor
+            if (this.draftTimer) this.writeDraft();
+            try { this.editor?.view?.destroy(); } catch (e) { /* already gone */ }
+            this.editor = null;
+            this.editorReady = false;
+            this.draft = null;
+            this.draftStart = '';
+            this.draftOffer = null;
+            this.draftStatus = '';
+            this.conflict = null;
+            this.saved = false;
+            // History
+            this.revisions = [];
+            this.pruned = false;
+            this.currentRevision = 0;
+            this.historyLoading = false;
+            this.historyMode = 'changes';
+            this.selected = 0;
+            this.selectedDiff = null;
+            this.selectedBody = '';
+            this.bodyLoading = false;
+            this.bodies = {};
+            this.deltas = {};
+            this.diffSeq++;
+            // Graph, local graph, mentions, the codex payload fetch
+            window.unmountCodexGraph?.(document.getElementById('gvRoot'));
+            this.graphLoading = false;
+            this.graphError = '';
+            this.graphReady = false;
+            this.graphFrom = null;
+            this.graphSummary = '';
+            this.localGraph = false;
+            this.localSeq++;
+            this.mentions = { loaded: false, total: 0, list: [], can_edit: false, busy: false, progress: '' };
+            this.mentionSeq++;
+            this.navSeq++;
+            // Inbox and attachments
+            this.notes = [];
+            this.notesLoading = false;
+            this.notesError = '';
+            this.files = [];
+            this.filesTotal = 0;
+            this.filesLoading = false;
+            this.filesError = '';
+            // Map
+            this.unmountMap?.();
+            this.mapMode = '';
+            this.mapOpenId = '';
+            this.mapCardPos = { x: 8, y: 8 };
+            this.mapFull = false;
+            document.body.classList.remove('mp-full-on');
+            this.mapHidden = [];
+            this.mapQ = '';
+            this.mapRuler = { points: 0, legs: [], total: 0 };
+            this.mapScalePts = [];
+            this.mapMoveId = '';
+            this.mapError = '';
+            this.mapHist = { loading: false, events: [], images: [] };
+            if (!this.mapUp.busy) this.mapUp = { busy: false, pct: 0, over: false };
+            // The page, the codex screen and the tree
+            this.toc = [];
+            this.tocActive = '';
+            this.tocHashDone = false;
+            this.pageFilter = '';
+            this.folderTarget = '';
+            this.folderRevealed = false;
+            this.hashScrolled = false;
+            this.toggledBy = null;
+            this.closeFolderMenu();
+            this.dragOn = false;
+            this.treeDrag = null;
+            this.springId = '';
+            clearTimeout(this.springTimer);
+            this.dragOver = false;
+            this.picBusy = false;
+            this.tagFilter = (new URLSearchParams(location.search).get('tag') || '').trim();
+            this.tlActiveYear = null;
+            this.tlJustAdded = '';
+            clearTimeout(this.tlJustTimer);
+            if (!pageScreen) this.pageData = null;
+            // Dialogs, search and the toast belong to the screen they were opened on
+            this.dlg = { type: '' };
+            if (this.confirmDialog.open) this.closeConfirm(false);
+            if (this.$refs.lightbox?.open) this.$refs.lightbox.close();
+            this.pickOpen = false;
+            this.moreOpen = false;
+            this.hidePeek();
+            this.closeNav(false);
+            document.body.style.overflow = '';
+            this.searchOpen = false;
+            this.searchQ = '';
+            this.searchIdx = -1;
+            this.searchKey = '';
+            this.searchTitles = [];
+            clearTimeout(this.messageTimer);
+            this.messageVisible = false;
+            this.messageAction = null;
         },
 
         // ---- Helpers ----
@@ -1778,7 +2295,8 @@ window.codexPage = function () {
         },
         // The graph screen: fetches the codex's graph and hands it to codex-graph.js to draw.
         async loadGraph() {
-            const id = this.route.id;
+            const r = this.route;
+            const id = r.id;
             this.graphLoading = true;
             this.graphError = '';
             this.graphReady = false;
@@ -1788,6 +2306,7 @@ window.codexPage = function () {
                     window.location.href = '/login.html';
                     return;
                 }
+                if (this.route !== r) return; // navigated away while it loaded
                 if (!response.ok) {
                     this.graphError = data.error || 'Could not load the graph';
                     return;
@@ -1801,6 +2320,7 @@ window.codexPage = function () {
                 this.graphSummary = `${this.countLabel(pages, 'page')} · ${this.countLabel(pairs, 'link')}` + (wanted ? ` · ${wanted} not written yet` : '');
                 this.graphReady = true;
                 await this.$nextTick();
+                if (this.route !== r) return;
                 await window.mountCodexGraph(document.getElementById('gvRoot'), {
                     data,
                     codexId: id,
@@ -1810,10 +2330,11 @@ window.codexPage = function () {
                     onCreate: (title) => this.openCreatePage(title),
                 });
             } catch (error) {
+                if (this.route !== r) return;
                 this.graphError = 'Could not draw the graph: ' + error.message;
                 this.graphReady = false;
             } finally {
-                this.graphLoading = false;
+                if (this.route === r) this.graphLoading = false;
             }
         },
         // The page screen's Local graph box: only fetched when the page has links either way.
@@ -1846,8 +2367,7 @@ window.codexPage = function () {
             }
         },
         // Links the mentions in one page; returns 'linked', 'stale' or 'failed' (failures are reported here).
-        async linkMentionsIn(m, quiet) {
-            const id = this.page.id;
+        async linkMentionsIn(m, quiet, id = this.page.id) {
             const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(id)}/mentions/link`, 'POST', { from_page_id: m.page.id, base_revision: m.current_revision });
             if (response.status === 409 && data.code === 'stale_base') return 'stale';
             if (!response.ok) {
@@ -1883,12 +2403,14 @@ window.codexPage = function () {
         async linkAllMentions() {
             if (this.mentions.busy) return;
             const todo = [...this.mentions.list];
+            const id = this.page.id; // the page the list belongs to, whatever is on screen when each one lands
             this.mentions.busy = true;
             let pages = 0, mentions = 0, stale = 0;
             try {
                 for (const m of todo) {
+                    if (!this.page || this.page.id !== id) return; // navigated away: the rest is not done
                     this.mentions.progress = `Linking ${pages + stale + 1} of ${todo.length}…`;
-                    const res = await this.linkMentionsIn(m, true);
+                    const res = await this.linkMentionsIn(m, true, id);
                     if (res === 'failed') break;
                     if (res === 'stale') stale++;
                     else {
@@ -1956,7 +2478,7 @@ window.codexPage = function () {
             if (refocus) this.$nextTick(() => this.$refs.menuBtn?.focus()); // once the page is no longer inert
         },
         onNavClick(event) {
-            if (event.target.closest('a')) this.closeNav();
+            if (event.target.closest('a')) this.closeNav(false);
         },
         async loadCodexList() {
             if (this.allCodices) return this.allCodices;
@@ -2067,10 +2589,12 @@ window.codexPage = function () {
             }
         },
         async loadInbox() {
+            const r = this.route;
             this.notesLoading = true;
             this.notesError = '';
             try {
-                const { response, data } = await this.send(`/api/codices/c/${encodeURIComponent(this.route.id)}/notes`, 'GET');
+                const { response, data } = await this.send(`/api/codices/c/${encodeURIComponent(r.id)}/notes`, 'GET');
+                if (this.route !== r) return;
                 if (!response.ok) {
                     this.notesError = response.status === 401 ? 'Your login has expired. Log in again, then reload.' : this.sentence(data.error || 'Could not load your inbox');
                     return;
@@ -2078,17 +2602,19 @@ window.codexPage = function () {
                 this.notes = data.notes;
                 this.setNoteCount(this.canEdit ? data.notes.length : 0);
             } catch (error) {
-                this.notesError = 'Could not load your inbox: ' + error.message;
+                if (this.route === r) this.notesError = 'Could not load your inbox: ' + error.message;
             } finally {
-                this.notesLoading = false;
+                if (this.route === r) this.notesLoading = false;
             }
         },
         // The Attachments screen: every file on the pages of this codex (read-only).
         async loadAttachments() {
+            const r = this.route;
             this.filesLoading = true;
             this.filesError = '';
             try {
-                const { response, data } = await this.send(`/api/codices/c/${encodeURIComponent(this.route.id)}/attachments`, 'GET');
+                const { response, data } = await this.send(`/api/codices/c/${encodeURIComponent(r.id)}/attachments`, 'GET');
+                if (this.route !== r) return;
                 if (!response.ok) {
                     this.filesError = response.status === 401 ? 'Your login has expired. Log in again, then reload.' : this.sentence(data.error || 'Could not load the files');
                     return;
@@ -2096,9 +2622,9 @@ window.codexPage = function () {
                 this.files = data.attachments;
                 this.filesTotal = data.total_size;
             } catch (error) {
-                this.filesError = 'Could not load the files: ' + error.message;
+                if (this.route === r) this.filesError = 'Could not load the files: ' + error.message;
             } finally {
-                this.filesLoading = false;
+                if (this.route === r) this.filesLoading = false;
             }
         },
         noteWhen(n) {
@@ -2238,7 +2764,7 @@ window.codexPage = function () {
                 this.searchIdx = (n + list.length) % list.length;
             } else if (event.key === 'Enter') {
                 const r = list[this.searchIdx >= 0 ? this.searchIdx : 0];
-                if (r) window.waystoneGo(this.pageUrl(r));
+                if (r) this.navigate(this.pageUrl(r), { tab: 'replace' });
             } else return;
             event.preventDefault();
         },
@@ -2253,7 +2779,7 @@ window.codexPage = function () {
         },
         writeTabs(codexId, list) {
             try {
-                localStorage.setItem('codex-tabs:' + codexId, JSON.stringify(list));
+                localStorage.setItem('codex-tabs:' + codexId, JSON.stringify(list.map((t) => ({ id: t.id, title: t.title }))));
             } catch (error) {
                 // storage may be blocked; the tabs just don't persist
             }
@@ -2263,25 +2789,189 @@ window.codexPage = function () {
             const byId = new Map(data.pages.map((p) => [p.id, p]));
             const list = this.readTabs(data.codex.id).filter((t) => byId.has(t.id)).map((t) => ({ id: t.id, title: byId.get(t.id).title }));
             this.writeTabs(data.codex.id, list);
-            this.tabs = list;
+            this.tabs = this.keyTabs(list);
         },
-        trackTab(page) {
-            const list = this.readTabs(page.codex.id);
-            const i = list.findIndex((t) => t.id === page.id);
-            if (i >= 0) list[i].title = page.title;
-            else list.push({ id: page.id, title: page.title });
-            while (list.length > 6) list.splice(Math.max(0, list.findIndex((t) => t.id !== page.id)), 1);
-            this.writeTabs(page.codex.id, list);
-            this.tabs = list;
+        // A tab keeps its key (and so its element) while its page changes, which is what lets a replaced
+        // tab animate in place instead of being rebuilt.
+        keyTabs(list) {
+            const keys = (this._tabKeys ||= {});
+            return list.map((t) => ({ id: t.id, title: t.title, k: (keys[t.id] ||= 'k' + (this._tabSeq = (this._tabSeq || 0) + 1)) }));
         },
-        closeTab(t) {
+        // The tabs as drawn: the open ones, plus the ones shrinking away at their old places.
+        get tabRows() {
+            const rows = this.tabs.map((t) => ({ ...t, closing: false }));
+            for (const g of this.tabsClosing) rows.splice(Math.min(g.index, rows.length), 0, g);
+            return rows;
+        },
+        tabOn(t) {
+            if (this.tabHi !== null) return t.k === this.tabHi;
+            return t.closing ? t.wasOn : t.id === this.currentPageId;
+        },
+        tabEl(k) {
+            return this.$refs.tabsNav ? this.$refs.tabsNav.querySelector(`.cx-tab[data-k="${k}"]`) : null;
+        },
+        // Where the page being shown goes in the tabs, by how it was reached (intent.tab): a tab already open is
+        // switched to, a left click replaces the tab of the page it leaves, anything else adds one. The
+        // 6-tab limit drops the oldest that is neither this page nor (for a background tab) the one just added.
+        applyTab(page, intent) {
+            const cid = page.codex.id;
+            const list = this.readTabs(cid);
+            const from = (intent && intent.fromPageId) || '';
+            let mode = (intent && intent.tab) || 'add';
+            const at = list.findIndex((t) => t.id === page.id);
+            if (mode === 'pop') mode = at >= 0 ? 'switch' : list.some((t) => t.id === from) ? 'replace' : 'add';
+            const keys = (this._tabKeys ||= {});
+            const before = this.tabs.map((t, index) => ({ ...t, index }));
+            let relabel = null;
+            let opened = false;
+            if (at >= 0) {
+                list[at].title = page.title;
+            } else {
+                const j = mode === 'replace' ? list.findIndex((t) => t.id === from) : -1;
+                if (j >= 0) {
+                    relabel = { old: list[j].title };
+                    if (keys[list[j].id]) keys[page.id] = keys[list[j].id];
+                    delete keys[list[j].id];
+                    list[j] = { id: page.id, title: page.title };
+                } else {
+                    list.push({ id: page.id, title: page.title });
+                    opened = true;
+                }
+            }
+            const dropped = this.trimTabs(list, [page.id]);
+            this.writeTabs(cid, list);
+            if (!intent) { // first load: nothing animates
+                dropped.forEach((t) => delete keys[t.id]);
+                this.tabs = this.keyTabs(list);
+                return;
+            }
+            if (relabel) this.cueRelabel(keys[page.id], relabel.old);
+            this.closeAnim(before.filter((b) => dropped.some((d) => d.id === b.id)));
+            const keyed = this.keyTabs(list);
+            this.tabs = keyed;
+            if (opened) this.flashTab(keys[page.id], 'in');
+            this.trackInk(260);
+        },
+        trimTabs(list, keep) {
+            const dropped = [];
+            while (list.length > 6) {
+                const i = list.findIndex((t) => !keep.includes(t.id));
+                if (i < 0) break;
+                dropped.push(list.splice(i, 1)[0]);
+            }
+            return dropped;
+        },
+        // A tab opens (kind 'in': grows in) or lights up for a moment (kind 'bg': opened in the background).
+        flashTab(k, kind) {
+            if (!k) return;
+            this.tabAnim = { k, kind };
+            clearTimeout(this._flashTimer);
+            this._flashTimer = setTimeout(() => { this.tabAnim = { k: '', kind: '' }; }, 1500);
+        },
+        // The tabs in rows (with their old place in the row) shrink to nothing in 200 ms and are then dropped
+        // from the list; their key is forgotten, so the same page can open again straight away.
+        closeAnim(rows) {
+            const keys = (this._tabKeys ||= {});
+            for (const g of rows) {
+                delete keys[g.id];
+                const el = codexMotion() ? this.tabEl(g.k) : null;
+                if (!el) continue;
+                const w = el.getBoundingClientRect().width;
+                this.tabsClosing.push({ ...g, closing: true, wasOn: this.tabOn(g) });
+                const anim = el.animate([{ width: w + 'px', opacity: 1 }, { width: '0px', opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' });
+                anim.onfinish = () => {
+                    this.tabsClosing = this.tabsClosing.filter((x) => x.k !== g.k);
+                    this.placeInk();
+                };
+            }
+        },
+        // A left click replaced this tab's page: the old label slides up and out, the new one comes from below,
+        // and the tab grows or shrinks to the new label (the width is measured before Alpine writes it).
+        cueRelabel(k, oldTitle) {
+            const el = codexMotion() ? this.tabEl(k) : null;
+            if (!el) return;
+            const w0 = el.getBoundingClientRect().width;
+            this.$nextTick(() => {
+                const lbl = el.querySelector('.lbl');
+                const a = el.querySelector('a');
+                if (!lbl || !a) return;
+                const w1 = el.getBoundingClientRect().width;
+                const opt = { duration: 180, easing: 'ease-out' };
+                if (w0 !== w1) el.animate([{ width: w0 + 'px' }, { width: w1 + 'px' }], opt);
+                lbl.animate([{ transform: 'translateY(70%)', opacity: 0 }, { transform: 'none', opacity: 1 }], opt);
+                const ghost = document.createElement('span');
+                ghost.className = 'ghost';
+                ghost.textContent = oldTitle;
+                a.appendChild(ghost);
+                ghost.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-70%)', opacity: 0 }], { ...opt, fill: 'forwards' }).onfinish = () => ghost.remove();
+                this.trackInk(220);
+            });
+        },
+        // Middle click on a link to a page of this codex: one more tab, no navigation.
+        addBackgroundTab(id, title) {
+            const cid = this.currentCodexId;
+            if (!cid) return;
+            const list = this.readTabs(cid);
+            const keys = (this._tabKeys ||= {});
+            if (!list.some((t) => t.id === id)) {
+                const before = this.tabs.map((t, index) => ({ ...t, index }));
+                list.push({ id, title });
+                const dropped = this.trimTabs(list, [id, this.currentPageId]);
+                this.writeTabs(cid, list);
+                this.closeAnim(before.filter((b) => dropped.some((d) => d.id === b.id)));
+                this.tabs = this.keyTabs(list);
+            }
+            this.flashTab(keys[id], 'bg');
+            this.trackInk(260);
+        },
+        async closeTab(t) {
+            if (t.closing) return;
             const i = this.tabs.findIndex((x) => x.id === t.id);
+            if (i < 0) return;
+            const active = t.id === this.currentPageId;
+            if (active && !this.confirmLeave()) return;
             const left = this.tabs.filter((x) => x.id !== t.id);
+            this.closeAnim([{ ...this.tabs[i], index: i }]);
             this.tabs = left;
             this.writeTabs(this.currentCodexId, left);
-            if (t.id !== this.currentPageId) return;
+            this.trackInk(260);
+            if (!active) return;
             const next = left[Math.min(i, left.length - 1)];
-            window.waystoneGo(next ? this.pageUrl(next) : '/codices/c/' + encodeURIComponent(this.currentCodexId));
+            this.navigate(next ? this.pageUrl(next) : '/codices/c/' + encodeURIComponent(this.currentCodexId), { replace: true, tab: 'switch', guard: false });
+        },
+        // The sliding bar under the active tab (it moves with CSS transitions; trackInk follows tabs that resize).
+        placeInk(snap = false) {
+            const nav = this.$refs.tabsNav, ink = this.$refs.tabInk;
+            if (!nav || !ink || !this.inkOn) return;
+            const el = Array.from(nav.querySelectorAll('.cx-tab.on:not(.closing)')).find((e) => e.offsetParent !== null);
+            if (!el || nav.offsetParent === null) {
+                ink.style.opacity = '0';
+                this._inkShown = false;
+                return;
+            }
+            const jump = snap || !this._inkShown;
+            if (jump) ink.classList.add('cx-ink--jump');
+            ink.style.opacity = '1';
+            ink.style.left = el.offsetLeft + 1 + 'px';
+            ink.style.width = el.offsetWidth - 2 + 'px';
+            ink.style.top = el.offsetTop + 1 + 'px';
+            this._inkShown = true;
+            if (jump) {
+                void ink.offsetWidth;
+                requestAnimationFrame(() => ink.classList.remove('cx-ink--jump'));
+            }
+        },
+        trackInk(ms) {
+            const ink = this.$refs.tabInk;
+            if (!ink || !this.inkOn) return;
+            const end = performance.now() + ms;
+            ink.classList.add('cx-ink--track');
+            const step = () => {
+                this.placeInk();
+                if (performance.now() < end) requestAnimationFrame(step);
+                else ink.classList.remove('cx-ink--track');
+            };
+            requestAnimationFrame(step);
         },
         // More menu on the page screens
         moreItems() {
@@ -3324,6 +4014,8 @@ window.codexPage = function () {
                 ? await this.send(`/api/codices/c/${encodeURIComponent(d.codex.id)}`, 'PUT', body)
                 : await this.send('/api/codices', 'POST', body);
             if (response.ok && !d.codex) {
+                this.allCodices = null; // the picker and Home list the new codex
+                this.codicesLoaded = false;
                 window.waystoneGo('/codices/c/' + encodeURIComponent(data.codex.id));
             } else if (response.ok) {
                 this.closeDlg();
@@ -3351,6 +4043,7 @@ window.codexPage = function () {
             }
             const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(this.page.id)}/title`, 'PUT', { title });
             if (response.ok) {
+                delete codexPeekCache[this.page.id];
                 window.waystoneGo(codexPageUrl({ id: this.page.id, title: data.title }) + `?renamed=${data.rewritten}`);
                 return;
             }
@@ -3466,6 +4159,7 @@ window.codexPage = function () {
             if (d.tag && codexNorm(this.tagFilter) === codexNorm(d.tag.name)) {
                 this.tagFilter = name;
                 history.replaceState(null, '', location.pathname + '?tag=' + encodeURIComponent(name) + location.hash);
+                this.syncShown();
             }
             this.closeDlg();
             await this.load();
@@ -3492,6 +4186,7 @@ window.codexPage = function () {
                 if (codexNorm(this.tagFilter) === codexNorm(t.name)) {
                     this.tagFilter = '';
                     history.replaceState(null, '', location.pathname + '#tags');
+                    this.syncShown();
                 }
                 await this.load();
                 this.showMessage(response.ok ? 'Tag deleted' : 'That tag was already gone', response.ok ? 'success' : 'info');
@@ -3568,14 +4263,16 @@ window.codexPage = function () {
                 this.showMessage('Choose PNG, JPEG, WebP or GIF images. Other files go in the Attachments box on the page.', 'error');
                 return;
             }
+            const pageId = this.page.id; // the page the files were dropped on, whatever is on screen when each one lands
             for (const [i, file] of list.entries()) {
+                if (!this.page || this.page.id !== pageId) break;
                 if (file.size > 25 << 20) {
                     this.showMessage(`${file.name} is larger than 25 MB.`, 'error');
                     continue;
                 }
                 this.uploading = `Uploading ${file.name}${list.length > 1 ? ` (${i + 1} of ${list.length})` : ''}...`;
                 try {
-                    const response = await fetch(`/api/codices/pages/${encodeURIComponent(this.page.id)}/pictures`, {
+                    const response = await fetch(`/api/codices/pages/${encodeURIComponent(pageId)}/pictures`, {
                         method: 'POST',
                         signal: AbortSignal.timeout(180000), // a hung upload mustn't keep Save disabled
                         headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name || 'image') },
@@ -3590,6 +4287,7 @@ window.codexPage = function () {
                         this.showMessage(`${file.name}: ${this.sentence(data.error || 'upload failed')}`, 'error');
                         continue;
                     }
+                    if (!this.page || this.page.id !== pageId) break;
                     const img = data.image;
                     this.pageData.images = [...this.pageData.images, img];
                     this.pageData.image_index = { ...this.pageData.image_index, [img.name]: { name: img.name, url: img.url, width: img.width, height: img.height } };
@@ -3656,8 +4354,10 @@ window.codexPage = function () {
             this.uploadPictures(files);
         },
         async setCover(img) {
+            const pageId = this.page.id;
             try {
-                const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(this.page.id)}/cover`, 'PUT', { image_id: img ? img.id : '' });
+                const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(pageId)}/cover`, 'PUT', { image_id: img ? img.id : '' });
+                if (!this.page || this.page.id !== pageId) return;
                 if (!response.ok) {
                     this.showMessage(response.status === 401 ? 'Your login has expired. Log in again in another tab, then try again.' : this.sentence(data.error || 'Could not set the cover'), 'error');
                     return;
@@ -3787,8 +4487,10 @@ window.codexPage = function () {
                 danger: true
             });
             if (!ok) return;
+            const pageId = this.page.id;
             try {
-                const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(this.page.id)}/attachments/${encodeURIComponent(a.id)}`, 'DELETE');
+                const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(pageId)}/attachments/${encodeURIComponent(a.id)}`, 'DELETE');
+                if (!this.page || this.page.id !== pageId) return;
                 if (!response.ok && response.status !== 404) {
                     this.showMessage(response.status === 401 ? 'Your login has expired. Log in again in another tab, then try again.' : this.sentence(data.error || 'Could not remove the file'), 'error');
                     return;
@@ -3848,6 +4550,8 @@ window.codexPage = function () {
             try {
                 const { response, data } = await this.send(`/api/codices/c/${encodeURIComponent(w.id)}`, 'DELETE');
                 if (response.ok) {
+                    this.allCodices = null;
+                    this.codicesLoaded = false;
                     window.waystoneGo('/codices');
                 } else if (data.code === 'codex_in_use') {
                     const parts = [];
@@ -3975,6 +4679,7 @@ window.codexPage = function () {
                 const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(this.page.id)}`, 'PUT', { base_revision: d.base, body: d.body, note: d.note.trim() });
                 if (response.ok) {
                     this.saved = true;
+                    delete codexPeekCache[this.page.id]; // the preview card would show the old text
                     this.clearDraft();
                     const after = this.pageUrl(this.page) + (response.status === 201 ? `?saved=${data.revision.number}` : '?unchanged=1');
                     const missing = response.status === 201 ? codexNewMissing(d.initial.body, d.body, this.titleLookup) : [];
@@ -4019,9 +4724,11 @@ window.codexPage = function () {
             return this.revisions.find((r) => r.number === this.selected - 1) || null;
         },
         async loadHistory(select) {
+            const r = this.route;
             this.historyLoading = true;
             try {
-                const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(this.route.id)}/revisions`, 'GET');
+                const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(r.id)}/revisions`, 'GET');
+                if (this.route !== r) return;
                 if (!response.ok) {
                     this.loadError = data.error || 'Failed to load the history';
                     return;
@@ -4032,16 +4739,18 @@ window.codexPage = function () {
                 this.selected = select && this.revisions.some((r) => r.number === select) ? select : this.currentRevision;
                 this.updateDiff();
             } catch (error) {
-                this.loadError = 'Could not load the history: ' + error.message;
+                if (this.route === r) this.loadError = 'Could not load the history: ' + error.message;
             } finally {
-                this.historyLoading = false;
+                if (this.route === r) this.historyLoading = false;
             }
         },
         // The list has no bodies; a revision's text (kept revisions never change) is fetched when needed.
         async revisionBody(n) {
             if (this.bodies[n] === undefined) {
-                const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(this.route.id)}/revisions/${n}`, 'GET');
+                const r = this.route;
+                const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(r.id)}/revisions/${n}`, 'GET');
                 if (!response.ok) throw new Error(data.error || 'request failed');
+                if (this.route !== r) return ''; // another page's history is on screen now
                 this.bodies[n] = data.revision.body;
             }
             return this.bodies[n];
@@ -4101,6 +4810,7 @@ window.codexPage = function () {
             try {
                 const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(this.page.id)}/revisions/${r.number}/restore`, 'POST', { base_revision: this.currentRevision });
                 if (response.ok && response.status === 201) {
+                    delete codexPeekCache[this.page.id];
                     await this.loadHistory(data.revision.number);
                     this.showMessage(`Restored revision ${r.number} as revision ${data.revision.number}`, 'success');
                 } else if (response.ok) {
