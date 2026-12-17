@@ -1720,12 +1720,24 @@ button.wikilink {
 }
 
 .cx-width--wide .cx-inner {
-    max-width: none;
+    max-width: 100%; /* not none, so the change can be animated */
 }
 
 .cx-shell:is(.cx-width--medium, .cx-width--wide) .codex-text :is(p, ul, ol, blockquote),
 .cx-shell:is(.cx-width--medium, .cx-width--wide) .cx-help-intro {
-    max-width: none;
+    max-width: 100%;
+}
+
+/* Switching the width (only then: setPageWidth adds the class for the length of the change)
+   stretches or squeezes the page instead of jumping. */
+.cx-width-anim :is(.cx-inner, .codex-text p, .codex-text ul, .codex-text ol, .codex-text blockquote, .cx-help-intro, .codex-shelf) {
+    transition: max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1), padding-left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cx-width-anim :is(.cx-inner, .codex-text p, .codex-text ul, .codex-text ol, .codex-text blockquote, .cx-help-intro, .codex-shelf) {
+        transition: none;
+    }
 }
 
 /* Wide: the first book of a row still needs room for its cover */
