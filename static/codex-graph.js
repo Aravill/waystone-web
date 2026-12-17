@@ -191,6 +191,13 @@
         return true;
     };
 
+    // Stops a mounted graph (its listeners and the simulation) when the screen goes without the page unloading.
+    window.unmountCodexGraph = function (root) {
+        if (!root) return;
+        if (root._gv) root._gv.abort();
+        if (root._gvSim) root._gvSim.stop();
+    };
+
     // The full graph. root holds the stage, the filters and the card (see codex.html).
     // opts: { data, codexId, currentId, canEdit, pageUrl(node), onCreate(title) }
     // Meta pages are left out of the layout unless "Journal and meta pages" is on (kept per codex in

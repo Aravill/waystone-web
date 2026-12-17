@@ -1639,6 +1639,7 @@ button.wikilink {
     border-bottom: 1px solid var(--line);
     overflow-x: auto;
     font-size: 0.8125rem;
+    position: relative;
 }
 
 .cx-tab {
@@ -1647,17 +1648,142 @@ button.wikilink {
     flex: none;
     max-width: 15rem;
     height: 2.125rem;
+    overflow: hidden;
     color: var(--muted);
     white-space: nowrap;
 }
 
 .cx-tab a {
+    position: relative;
+    display: flex;
+    align-items: center;
     min-width: 0;
+    height: 100%;
     padding: 0 0.25rem 0 0.875rem;
     overflow: hidden;
     color: inherit;
-    text-overflow: ellipsis;
     text-decoration: none;
+}
+
+.cx-tab .lbl {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The old label while a replaced tab swaps to the new one (codex.js cueRelabel). */
+.cx-tab .ghost {
+    position: absolute;
+    inset: 0 auto 0 0.875rem;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.cx-tab.closing {
+    pointer-events: none;
+}
+
+/* The bar over the active tab slides from tab to tab (codex.js placeInk); without it (reduced motion) the
+   tab keeps its own inset bar. */
+.cx-ink {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    display: none;
+    height: 2px;
+    background: var(--rubric);
+    opacity: 0;
+    pointer-events: none;
+    transition: left 0.2s ease-out, width 0.2s ease-out, top 0.2s ease-out, opacity 0.12s;
+}
+
+.cx-tabs.ink-on .cx-ink {
+    display: block;
+}
+
+.cx-tabs.ink-on .cx-tab.on {
+    box-shadow: none;
+}
+
+.cx-ink.cx-ink--jump {
+    transition: none;
+}
+
+.cx-ink.cx-ink--track {
+    transition: opacity 0.12s;
+}
+
+@keyframes cx-tab-flash {
+    0% {
+        background: color-mix(in srgb, var(--rubric) 38%, var(--folio));
+    }
+
+    100% {
+        background: transparent;
+    }
+}
+
+@keyframes cx-tab-in {
+    from {
+        max-width: 0;
+        opacity: 0;
+    }
+
+    to {
+        max-width: 15rem;
+        opacity: 1;
+    }
+}
+
+.cx-tab--in {
+    animation: cx-tab-in 0.25s ease-out;
+}
+
+.cx-tab--bg {
+    animation: cx-tab-in 0.25s ease-out, cx-tab-flash 1.4s ease-out;
+}
+
+/* A rubric line draws under the title when the content changes (codex.js drawTitle). */
+@keyframes cx-draw {
+    from {
+        transform: scaleX(0);
+    }
+
+    to {
+        transform: scaleX(1);
+    }
+}
+
+.cx-head--draw {
+    position: relative;
+    border-bottom-color: color-mix(in srgb, var(--rubric) 30%, transparent);
+}
+
+.cx-head--draw::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: -2px;
+    left: 0;
+    height: 2px;
+    background: var(--rubric);
+    transform-origin: left;
+    animation: cx-draw 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cx-tab--in,
+    .cx-tab--bg,
+    .cx-head--draw::after {
+        animation: none;
+    }
+
+    .cx-ink {
+        transition: none;
+    }
 }
 
 .cx-tab a:hover {
