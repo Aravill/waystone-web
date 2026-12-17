@@ -2271,7 +2271,8 @@ a.cx-chip--tag[aria-current] {
 }
 
 html:has(dialog.cx-lightbox[open]) {
-    overflow: hidden;
+    overflow-x: clip;
+    overflow-y: hidden;
 }
 
 .cx-lightbox figure {
@@ -2712,7 +2713,7 @@ h4:hover > .cx-sec-copy,
 .cx-peek {
     position: fixed;
     z-index: 50;
-    width: min(18.75rem, calc(100vw - 1rem));
+    width: min(18.75rem, calc(100% - 1rem));
     padding: 0.75rem 0.875rem;
     background: var(--bg);
     border: 1px solid var(--ink);

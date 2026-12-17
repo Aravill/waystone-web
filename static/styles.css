@@ -246,7 +246,7 @@
    pokes past the edge (Android zooms out instead). html's value goes to the viewport;
    body's clip (not hidden, so no scroll container and sticky still works) cuts the overflow
    itself. Pinch-zoom keeps working. */
-html { overflow-x: hidden; }
+html { overflow-x: clip; }
 
 body {
     font: 1rem/1.55 var(--font-text);
@@ -294,10 +294,9 @@ a {
 .header::after {
     content: '';
     position: absolute;
-    left: 50%;
+    left: -100vmax;
+    right: -100vmax;
     bottom: -3px;
-    width: 100vw;
-    transform: translateX(-50%);
     border-bottom: 3px double var(--ink);
     pointer-events: none;
 }
