@@ -50,37 +50,41 @@
     // login pages.
     const REVEAL_MIN = 200; // the old page's fade-out (styles.css, vt-fade-out)
     const REVEAL_CAP = 900;
-    const loadStart = performance.now();
+    let loadStart = performance.now();
     if (!location.pathname.startsWith('/login')
         && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         root.classList.add('page-loading');
+        // gen tells one page's reveal from the next when Turbo swaps the body (waystoneRevealAgain).
+        let gen = 0;
         let inflight = 0;
         let domReady = false;
         let revealed = false;
-        const reveal = () => {
-            if (revealed) return;
+        const reveal = (g) => {
+            if (g !== gen || revealed) return;
             const wait = REVEAL_MIN - (performance.now() - loadStart);
             if (wait > 0) {
-                setTimeout(reveal, wait);
+                setTimeout(() => reveal(g), wait);
                 return;
             }
             revealed = true;
             root.classList.remove('page-loading');
             root.classList.add('page-reveal');
-            setTimeout(() => root.classList.remove('page-reveal'), 400);
+            setTimeout(() => { if (g === gen) root.classList.remove('page-reveal'); }, 400);
         };
         const check = () => {
             if (revealed || !domReady || inflight > 0) return;
+            const g = gen;
             requestAnimationFrame(() => requestAnimationFrame(() => {
-                if (inflight === 0) reveal();
+                if (inflight === 0) reveal(g);
             }));
         };
         const realFetch = window.fetch;
         window.fetch = function (...args) {
             const req = realFetch.apply(this, args);
             if (!revealed) {
+                const g = gen;
                 inflight++;
-                const done = () => { inflight--; check(); };
+                const done = () => { if (g !== gen) return; inflight--; check(); };
                 req.then(done, done);
             }
             return req;
@@ -89,7 +93,19 @@
             domReady = true;
             check();
         });
-        setTimeout(reveal, REVEAL_CAP);
+        setTimeout(() => reveal(0), REVEAL_CAP);
+        // Turbo spike (turbo-glue.js): hide the new body's content again and reveal it once its data is in.
+        window.waystoneRevealAgain = () => {
+            const g = ++gen;
+            revealed = false;
+            inflight = 0;
+            domReady = true;
+            loadStart = performance.now();
+            root.classList.remove('page-reveal');
+            root.classList.add('page-loading');
+            setTimeout(() => reveal(g), REVEAL_CAP);
+            check();
+        };
 
         // Browsers without cross-document view transitions (Firefox for now) get the same leave in
         // JS: a plain left click on a link to another page of the app moves the tab underline at
@@ -169,6 +185,7 @@
             };
             applyNav(nav);
             try { localStorage.setItem(NAV_KEY, JSON.stringify(nav)); } catch (e) { /* not cached */ }
+            window.dispatchEvent(new CustomEvent('waystone:user', { detail: nav }));
             // Codex links start hidden and show only when the server allows it (the See Codices right, or admin).
             codexLinks.forEach((el) => { el.hidden = !nav.codex; });
             adminLinks.forEach((el) => { el.hidden = !nav.admin; });

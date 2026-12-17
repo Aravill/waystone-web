@@ -206,9 +206,10 @@ function bannerFrame(now) {
             g.setAttribute('transform', `translate(${(p[0] - at[0]).toFixed(2)} ${(p[1] - at[1]).toFixed(2)})`);
         }
     }
-    requestAnimationFrame(bannerFrame);
+    if (document.getElementById('campaignsList')) requestAnimationFrame(bannerFrame);
+    else bannerLoop = false; // left the Games page (Turbo spike); startBanners starts it again
 }
-if (document.getElementById('campaignsList')) requestAnimationFrame(bannerFrame);
+let bannerLoop = false;
 
 // Clicking the banner cloth opens its game page; the empty corners around the
 // silhouette, the banner's own links and buttons and the medallion don't.
@@ -227,7 +228,7 @@ function bannerGameUrl(event) {
     if (String(window.getSelection?.() || '')) return ''; // let people select text
     return card.querySelector('.campaign-title-link')?.getAttribute('href') || '';
 }
-const bannerList = document.getElementById('campaignsList');
+let bannerList = null; // the current page's #campaignsList (a Turbo swap brings a new one)
 // Hover (gust, outline colour, cursor) follows the cloth's silhouette, not the card's
 // rectangle: .on-cloth stands in for :hover. Only real mice count (touch has no hover).
 // Re-checked on scroll and after a re-render, since the page can move under a still pointer.
@@ -242,7 +243,19 @@ function updateClothHover() {
     hoverCard = card;
     if (card) card.classList.toggle('on-cloth', !!el.closest('.banner-type') || bannerOnCloth(card, clothPointer));
 }
-if (bannerList) {
+window.addEventListener('scroll', () => { if (clothPointer) updateClothHover(); }, { passive: true });
+// Runs on load and after every Turbo swap: a new #campaignsList needs its listeners and the frame loop.
+function startBanners() {
+    const list = document.getElementById('campaignsList');
+    if (!list) return;
+    if (!bannerLoop) {
+        bannerLoop = true;
+        requestAnimationFrame(bannerFrame);
+    }
+    if (list === bannerList) return;
+    bannerList = list;
+    hoverCard = null;
+    clothPointer = null;
     bannerList.addEventListener('pointermove', (event) => {
         if (event.pointerType !== 'mouse') return;
         clothPointer = { clientX: event.clientX, clientY: event.clientY };
@@ -259,7 +272,6 @@ if (bannerList) {
         updateClothHover();
         bannerList.querySelectorAll('.on-cloth').forEach((c) => c.classList.remove('on-cloth'));
     });
-    window.addEventListener('scroll', () => { if (clothPointer) updateClothHover(); }, { passive: true });
     bannerList.addEventListener('click', (event) => {
         const url = bannerGameUrl(event);
         if (!url) return;
@@ -271,6 +283,8 @@ if (bannerList) {
         if (url) window.open(url, '_blank', 'noopener');
     });
 }
+startBanners();
+document.addEventListener('turbo:load', startBanners);
 
 // Banner order: those needing the user's action first, then by status. Array.sort is stable,
 // so ties keep the API's order.
@@ -776,6 +790,13 @@ window.campaignsPage = function () {
                 this.systems = [];
                 this.showMessage('Failed to load systems', 'error');
             }
+        },
+
+        // Turbo spike: the page is swapped away, so its document/window listeners must go too.
+        destroy() {
+            if (this._signupButtonHandler) document.removeEventListener('click', this._signupButtonHandler);
+            if (this._notificationsHandler) window.removeEventListener('notifications:new', this._notificationsHandler);
+            if (this._pageshowHandler) window.removeEventListener('pageshow', this._pageshowHandler);
         },
 
         async handleLogout() {

@@ -47,11 +47,26 @@ window.dashboardPage = function () {
             // A session can start or end while the page is open: refresh every minute while visible,
             // when a notification arrives and when the tab comes back.
             const refresh = () => { this.loadAgenda(true); this.loadUnread(); };
-            setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+            // Kept so destroy() can remove them when Turbo swaps the page away (spike).
+            const onRead = () => this.loadUnread();
+            const onVisible = () => { if (!document.hidden) refresh(); };
+            const onPageshow = (event) => { if (event.persisted) refresh(); };
+            const timer = setInterval(() => { if (!document.hidden) refresh(); }, 60000);
             window.addEventListener('notifications:new', refresh);
-            window.addEventListener('notifications:read', () => this.loadUnread());
-            document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-            window.addEventListener('pageshow', (event) => { if (event.persisted) refresh(); });
+            window.addEventListener('notifications:read', onRead);
+            document.addEventListener('visibilitychange', onVisible);
+            window.addEventListener('pageshow', onPageshow);
+            this._cleanup = () => {
+                clearInterval(timer);
+                window.removeEventListener('notifications:new', refresh);
+                window.removeEventListener('notifications:read', onRead);
+                document.removeEventListener('visibilitychange', onVisible);
+                window.removeEventListener('pageshow', onPageshow);
+            };
+        },
+
+        destroy() {
+            this._cleanup?.();
         },
 
         // quiet: a background refresh that keeps what is shown if it fails.
