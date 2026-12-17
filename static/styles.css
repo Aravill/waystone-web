@@ -667,6 +667,18 @@ html.theme-switching::view-transition-image-pair(theme-toggle) {
     view-transition-name: nav-ink;
 }
 
+/* The underline's snapshots keep their aspect ratio by default (height: auto), so between tabs of
+   different widths the old one grew taller, its bar slid down, and two bars cross-faded. Stretch
+   the new one to the group's box instead and drop the old one: one bar slides and resizes. */
+::view-transition-old(nav-ink) {
+    display: none;
+}
+
+::view-transition-new(nav-ink) {
+    height: 100%;
+    animation: none;
+}
+
 /* Moving between pages: the header stays put (it renders the same on both), the content
    cross-fades and the tab underline slides. Browsers without cross-document view transitions
    (Firefox for now) just load the page as before. */
