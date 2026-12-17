@@ -9,17 +9,17 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=19"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=100">
-    <link rel="stylesheet" href="/static/notifications.css?v=15">
+    <link rel="stylesheet" href="/static/styles.css?v=101">
+    <link rel="stylesheet" href="/static/notifications.css?v=16">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=22"></script>
-    <script defer src="/static/campaigns.js?v=75"></script>
+    <script defer src="/static/notifications.js?v=23"></script>
+    <script defer src="/static/campaigns.js?v=77"></script>
     <script defer src="/static/characters.js?v=6"></script>
-    <script defer src="/static/game.js?v=22"></script>
+    <script defer src="/static/game.js?v=23"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="page-game" x-data="gamePage()">
@@ -57,7 +57,7 @@
             <p x-show="loading">Loading game…</p>
             <div class="game-error" role="alert" x-show="loadError">
                 <p x-text="loadError"></p>
-                <button type="button" class="campaign-action-btn" @click="load()">Try again</button>
+                <button type="button" class="btn btn--action btn--sm" @click="load()">Try again</button>
             </div>
             <template x-if="notFound">
                 <p>This game could not be found. It may have been deleted.</p>
@@ -79,7 +79,7 @@
                             </div>
                             <h1 class="page-title game-title" x-text="campaign.title"></h1>
                             <p class="game-lede" x-text="campaign.summary"></p>
-                            <p class="pending-notice" x-show="pendingNotice"><span aria-hidden="true">✦</span> <span x-text="pendingNotice"></span> <button type="button" class="text-link" x-show="noticeIsCharacterNudge" @click="openPicker()">Choose →</button></p>
+                            <p class="pending-notice" x-show="pendingNotice"><span aria-hidden="true">✦</span> <span x-text="pendingNotice"></span> <button type="button" class="btn btn--plain btn--sm" x-show="noticeIsCharacterNudge" @click="openPicker()">Choose</button></p>
 
                             <!-- Phones: the reply you owe sits right under the lede, before the tale -->
                             <template x-if="replyRow">
@@ -104,13 +104,13 @@
                             </template>
                         </div>
                         <div class="game-head-actions">
-                            <a class="campaign-action-btn game-calendar-btn" x-show="isMember" :href="'/games/' + encodeURIComponent(campaign.id) + '/calendar'"
+                            <button type="button" class="btn btn--plain btn--sm game-jukebox-btn" x-show="jukeboxRole === 'dm'" @click="openJukebox()"
+                                    x-text="jukeboxLive ? (jukeboxPaused ? 'Jukebox: paused' : 'Jukebox: live') : 'Start jukebox'"></button>
+                            <button type="button" class="btn btn--plain btn--sm game-jukebox-btn" :class="{ 'is-offair': !jukeboxLive }" x-show="jukeboxRole === 'listener'" @click="openJukebox()"
+                                    :title="jukeboxLive ? null : 'Off air: the DM is not broadcasting. The window waits and starts when they do.'">Listen<span class="game-jukebox-state" x-text="jukeboxLive ? (jukeboxPaused ? ': paused' : ': live') : ': off air'"></span></button>
+                            <a class="btn btn--action btn--sm game-calendar-btn" x-show="isMember" :href="'/games/' + encodeURIComponent(campaign.id) + '/calendar'"
                                :title="unansweredCount > 0 ? pluralCount(unansweredCount, 'poll') + ' awaiting your reply' : null"
                                :aria-label="unansweredCount > 0 ? 'Calendar, ' + unansweredCount + ' awaiting your reply' : null">Calendar<span class="campaign-action-count" x-show="unansweredCount > 0" x-text="unansweredCount"></span></a>
-                            <button type="button" class="campaign-action-btn game-jukebox-btn" x-show="jukeboxRole === 'dm'" @click="openJukebox()"
-                                    x-text="jukeboxLive ? (jukeboxPaused ? 'Jukebox: paused' : 'Jukebox: live') : 'Start jukebox'"></button>
-                            <button type="button" class="campaign-action-btn game-jukebox-btn" :class="{ 'is-offair': !jukeboxLive }" x-show="jukeboxRole === 'listener'" @click="openJukebox()"
-                                    :title="jukeboxLive ? null : 'Off air: the DM is not broadcasting. The window waits and starts when they do.'">Listen<span class="game-jukebox-state" x-text="jukeboxLive ? (jukeboxPaused ? ' ◐ Paused' : ' ● Live') : ' ○ Off air'"></span></button>
                         </div>
                     </header>
 
@@ -186,7 +186,7 @@
                                                     <span class="entry-none">No entry yet</span>
                                                 </template>
                                                 <template x-if="!s.journal && canWriteJournal">
-                                                    <span class="session-by"><button type="button" class="text-link" :disabled="busy" @click="writeEntry(s)">✎ Write the entry →</button></span>
+                                                    <span class="session-by"><button type="button" class="btn btn--plain btn--sm" :disabled="busy" @click="writeEntry(s)">Write the entry</button></span>
                                                 </template>
                                             </div>
                                         </li>
@@ -246,17 +246,17 @@
                                                 </div>
                                                 <div class="panel-dm-actions" x-show="isDM">
                                                     <div class="session-actions">
-                                                        <button type="button" class="btn-action btn-action-confirm" x-show="s.status === 'Suggested'" :disabled="busy" @click="setSessionStatus('Confirmed', s)">Confirm</button>
-                                                        <button type="button" class="btn-action btn-action-cancel" :disabled="busy" x-text="s.status === 'Suggested' ? 'Withdraw' : 'Cancel'" @click="setSessionStatus('Cancelled', s)"></button>
+                                                        <button type="button" class="btn btn--danger btn--sm" :disabled="busy" x-text="s.status === 'Suggested' ? 'Withdraw' : 'Cancel'" @click="setSessionStatus('Cancelled', s)"></button>
+                                                        <button type="button" class="btn btn--action btn--sm" x-show="s.status === 'Suggested'" :disabled="busy" @click="setSessionStatus('Confirmed', s)">Confirm</button>
                                                     </div>
                                                 </div>
                                             </div>
                                             </template>
                                             <div class="poll-card-foot panel-dm-actions" x-show="isDM && g.pollId">
                                                 <div class="session-actions">
-                                                    <a class="text-link" :href="g.pollId ? addDateUrl(g.pollId) : '#'">+ Add a date</a>
-                                                    <button type="button" class="text-link" :disabled="busy" @click="openRepeat(campaign.id, g.pollId, g.sessions)">Repeat…</button>
-                                                    <button type="button" class="btn-action btn-action-cancel" x-show="g.multi" :disabled="busy" @click="withdrawPoll(g.pollId, g.sessions)">Withdraw poll</button>
+                                                    <button type="button" class="btn btn--danger btn--sm" x-show="g.multi" :disabled="busy" @click="withdrawPoll(g.pollId, g.sessions)">Withdraw poll</button>
+                                                    <button type="button" class="btn btn--plain btn--sm" :disabled="busy" @click="openRepeat(campaign.id, g.pollId, g.sessions)">Repeat…</button>
+                                                    <a class="btn btn--plain btn--sm" :href="g.pollId ? addDateUrl(g.pollId) : '#'">+ Add a date</a>
                                                 </div>
                                             </div>
                                             </div>
@@ -278,8 +278,8 @@
                                                         <p class="journal-excerpt" x-text="journalExcerpt(s.journal.excerpt_source)"></p>
                                                         <p class="session-by" x-text="journalByline(s.journal)"></p>
                                                         <div class="journal-actions">
-                                                            <a class="submit-btn" :href="journalUrl(s.journal)">Read the entry</a>
-                                                            <a class="campaign-action-btn" :href="journalUrl(s.journal, '/history')" x-text="'History · ' + s.journal.revisions"></a>
+                                                            <a class="btn btn--plain" :href="journalUrl(s.journal, '/history')" x-text="'History · ' + s.journal.revisions"></a>
+                                                            <a class="btn btn--action" :href="journalUrl(s.journal)">Read the entry</a>
                                                         </div>
                                                     </div>
                                                 </template>
@@ -292,7 +292,7 @@
                                                     <div class="panel-journal-entry">
                                                         <p class="panel-empty">Nobody has written the entry for this session yet.</p>
                                                         <div class="journal-actions" x-show="canWriteJournal">
-                                                            <button type="button" class="submit-btn" :disabled="busy" @click="writeEntry(s)">Write the entry</button>
+                                                            <button type="button" class="btn btn--action" :disabled="busy" @click="writeEntry(s)">Write the entry</button>
                                                         </div>
                                                         <p class="entry-none" x-show="journalHint">Link a codex in Edit game to keep a journal.</p>
                                                     </div>
@@ -321,8 +321,8 @@
                                                 </div>
                                                 <div class="panel-dm-actions" x-show="isDM">
                                                     <div class="session-actions">
-                                                        <button type="button" class="btn-action" :disabled="busy" @click="startEdit(s)" x-text="s.manual ? 'Edit' : 'Edit attendance'"></button>
-                                                        <button type="button" class="btn-action btn-action-cancel" :disabled="busy" x-show="s.manual" @click="deletePlayed(s)">Delete</button>
+                                                        <button type="button" class="btn btn--danger btn--sm" :disabled="busy" x-show="s.manual" @click="deletePlayed(s)">Delete</button>
+                                                        <button type="button" class="btn btn--action btn--sm" :disabled="busy" @click="startEdit(s)" x-text="s.manual ? 'Edit' : 'Edit attendance'"></button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -350,7 +350,7 @@
                                                             <template x-if="r.character"><span class="character-as"><span class="character-as-word"><span aria-hidden="true">❦ </span>as</span> <a class="character-as-name" :title="r.character.name" :href="'/characters/' + encodeURIComponent(r.character.id)" x-text="r.character.name"></a></span></template>
                                                             <template x-if="!r.character"><span class="roster-character-tbd">character TBD</span></template>
                                                             <template x-if="r.user.id === currentUserId && canPickCharacter">
-                                                                <button type="button" class="text-link" @click="openPicker()" x-text="r.character ? 'Change character' : 'Choose your character'"></button>
+                                                                <button type="button" class="btn btn--plain btn--sm" @click="openPicker()" x-text="r.character ? 'Change character' : 'Choose your character'"></button>
                                                             </template>
                                                         </span>
                                                     </div>
@@ -410,51 +410,51 @@
                                             <label for="recGuest">Guest (optional)</label>
                                             <div class="game-guest-add">
                                                 <input id="recGuest" type="text" maxlength="64" autocomplete="off" placeholder="Someone not in the game" x-model="form.guestDraft" @keydown.enter.prevent="addGuest()">
-                                                <button type="button" class="btn-action" @click="addGuest()">+ Add</button>
+                                                <button type="button" class="btn btn--plain btn--sm" @click="addGuest()">+ Add</button>
                                             </div>
                                         </div>
                                         <p class="game-form-error" role="alert" x-show="form.error" x-text="'✗ ' + form.error"></p>
                                         <div class="game-form-btns">
-                                            <button type="submit" class="btn-create" :disabled="busy" x-text="editingId ? 'Save' : 'Record'"></button>
-                                            <button type="button" class="btn-cancel" :disabled="busy" @click="cancelRecord()">Cancel</button>
+                                            <button type="button" class="btn btn--plain" :disabled="busy" @click="cancelRecord()">Cancel</button>
+                                            <button type="submit" class="btn btn--action" :disabled="busy" x-text="editingId ? 'Save' : 'Record'"></button>
                                         </div>
                                     </form>
                                 </template>
 
                                 <p class="game-repeat" x-show="isDM && schedule">
                                     <span x-text="schedule ? repeatLine(schedule) : ''"></span>
-                                    <button type="button" class="text-link" :disabled="busy" @click="openRepeatEdit(campaign.id, schedule)">Edit</button>
-                                    <button type="button" class="text-link" :disabled="busy" @click="togglePauseSchedule()" x-text="schedule && schedule.paused ? 'Resume' : 'Pause'"></button>
-                                    <button type="button" class="text-link" :disabled="busy" @click="stopSchedule()">Stop</button>
+                                    <button type="button" class="btn btn--plain btn--sm" :disabled="busy" @click="openRepeatEdit(campaign.id, schedule)">Edit</button>
+                                    <button type="button" class="btn btn--plain btn--sm" :disabled="busy" @click="togglePauseSchedule()" x-text="schedule && schedule.paused ? 'Resume' : 'Pause'"></button>
+                                    <button type="button" class="btn btn--danger btn--sm" :disabled="busy" @click="stopSchedule()">Stop</button>
                                 </p>
 
-                                <p class="game-leave" x-show="isPlayer && !isDM"><button type="button" class="text-link" :disabled="busy" @click="withdraw()">Leave this game</button></p>
+                                <p class="game-leave" x-show="isPlayer && !isDM"><button type="button" class="btn btn--danger btn--sm" :disabled="busy" @click="withdraw()">Leave this game</button></p>
 
                                 <div class="game-foot" x-show="isDM || (!isMember && currentUserId) || campaign.can_manage || isAdmin">
-                                    <template x-if="isDM">
-                                        <a class="campaign-action-btn" :href="'/campaigns?signups=' + encodeURIComponent(campaign.id)"
-                                           :title="pendingCount > 0 ? pendingCount + ' pending sign-up' + (pendingCount === 1 ? '' : 's') + ' awaiting your decision' : null"
-                                           :aria-label="pendingCount > 0 ? 'Sign-ups, ' + pendingCount + ' pending' : null">Sign-ups<span class="campaign-action-count" x-show="pendingCount > 0" x-text="pendingCount"></span></a>
-                                    </template>
+                                    <button type="button" class="btn btn--danger btn--sm" x-show="isAdmin" :disabled="busy" @click="deleteGame()">Delete game</button>
+                                    <a class="btn btn--plain btn--sm" x-show="campaign.can_manage" :href="'/campaigns?edit=' + encodeURIComponent(campaign.id)">Edit</a>
                                     <template x-if="!isMember && currentUserId">
-                                        <button type="button" class="campaign-action-btn" @click="toggleFollow()" :disabled="busy"
+                                        <button type="button" class="btn btn--plain btn--sm" @click="toggleFollow()" :disabled="busy"
                                                 :title="campaign.is_following ? 'Stop getting notifications for this game' : 'Get notified about status changes, sign-ups and sessions'"
                                                 x-text="campaign.is_following ? 'Unfollow' : 'Follow'"></button>
                                     </template>
                                     <template x-if="!isMember && signupStatus === 'Pending'">
-                                        <button type="button" class="campaign-action-btn" title="Withdraw your sign-up" :disabled="busy" @click="withdraw()">Withdraw</button>
+                                        <button type="button" class="btn btn--danger btn--sm" title="Withdraw your sign-up" :disabled="busy" @click="withdraw()">Withdraw</button>
                                     </template>
                                     <template x-if="!isMember && signupStatus === 'Declined'">
-                                        <button type="button" class="campaign-action-btn campaign-signup-btn" disabled aria-disabled="true">Declined</button>
+                                        <button type="button" class="btn btn--plain btn--sm campaign-signup-btn" disabled aria-disabled="true">Declined</button>
                                     </template>
                                     <template x-if="!isMember && signupStatus === 'Kicked'">
-                                        <button type="button" class="campaign-action-btn campaign-signup-btn" disabled aria-disabled="true">Removed</button>
+                                        <button type="button" class="btn btn--plain btn--sm campaign-signup-btn" disabled aria-disabled="true">Removed</button>
+                                    </template>
+                                    <template x-if="isDM">
+                                        <a class="btn btn--plain btn--sm" :href="'/campaigns?signups=' + encodeURIComponent(campaign.id)"
+                                           :title="pendingCount > 0 ? pendingCount + ' pending sign-up' + (pendingCount === 1 ? '' : 's') + ' awaiting your decision' : null"
+                                           :aria-label="pendingCount > 0 ? 'Sign-ups, ' + pendingCount + ' pending' : null">Sign-ups<span class="campaign-action-count" x-show="pendingCount > 0" x-text="pendingCount"></span></a>
                                     </template>
                                     <template x-if="!isMember && signupStatus !== 'Pending' && signupStatus !== 'Declined' && signupStatus !== 'Kicked'">
-                                        <button type="button" class="campaign-action-btn campaign-signup-btn" :disabled="!campaign.sign_ups_open || busy" :aria-disabled="!campaign.sign_ups_open" @click="signUp()">Sign-up</button>
+                                        <button type="button" class="btn btn--action btn--sm campaign-signup-btn" :disabled="!campaign.sign_ups_open || busy" :aria-disabled="!campaign.sign_ups_open" @click="signUp()">Sign-up</button>
                                     </template>
-                                    <a class="campaign-action-btn" x-show="campaign.can_manage" :href="'/campaigns?edit=' + encodeURIComponent(campaign.id)">Edit</a>
-                                    <button type="button" class="btn-danger" x-show="isAdmin" :disabled="busy" @click="deleteGame()">Delete game</button>
                                 </div>
                             </div>
                         </aside>
@@ -467,7 +467,7 @@
                                     <h2 class="section-header" id="contentHeading">Content</h2>
                                     <p x-show="campaign.content && contentGroups.length > 0">May come up in this game:</p>
                                 </div>
-                                <button type="button" class="campaign-action-btn" x-show="campaign.can_manage" @click="openContent()" x-text="campaign.content ? 'Edit content list' : 'Add a content list'"></button>
+                                <button type="button" class="btn btn--plain" x-show="campaign.can_manage" @click="openContent()" x-text="campaign.content ? 'Edit content list' : 'Add a content list'"></button>
                             </div>
                             <template x-if="campaign.content">
                                 <div>
@@ -488,7 +488,7 @@
                             </template>
                             <template x-if="!campaign.content">
                                 <div>
-                                    <p x-show="campaign.can_manage">Nothing listed yet. <button type="button" class="text-link" @click="openContent()">Say what may come up in this game &rarr;</button></p>
+                                    <p x-show="campaign.can_manage">Nothing listed yet. <button type="button" class="btn btn--plain btn--sm" @click="openContent()">Say what may come up in this game</button></p>
                                     <p x-show="!campaign.can_manage">The DM hasn’t listed what may come up in this game yet.</p>
                                 </div>
                             </template>
@@ -601,8 +601,8 @@
                 <p class="form-hint" x-show="repeat.existing && !repeat.edit" x-text="'This replaces the current schedule: ' + repeatReplaces() + '.'"></p>
                 <p class="poll-error" role="alert" x-show="repeat.error" x-text="repeat.error"></p>
                 <div class="modal-actions">
-                    <button type="submit" class="btn-create" :disabled="repeat.busy" x-text="repeat.edit ? 'Save' : 'Repeat'"></button>
-                    <button type="button" class="btn-cancel" :disabled="repeat.busy" @click="closeRepeat()">Cancel</button>
+                    <button type="button" class="btn btn--plain" :disabled="repeat.busy" @click="closeRepeat()">Cancel</button>
+                    <button type="submit" class="btn btn--action" :disabled="repeat.busy" x-text="repeat.edit ? 'Save' : 'Repeat'"></button>
                 </div>
             </form>
         </div>
@@ -618,8 +618,18 @@
             <div class="modal-form">
                 <p class="confirm-modal-message" x-text="confirmDialog.message"></p>
                 <div class="modal-actions">
-                    <button type="button" class="btn-confirm-danger" @click="closeConfirm(true)" x-text="confirmDialog.confirmLabel"></button>
-                    <button type="button" class="btn-cancel" x-ref="confirmCancelBtn" @click="closeConfirm(false)">Cancel</button>
+                    <template x-if="confirmDialog.danger">
+                        <button type="button" class="btn btn--danger" @click="closeConfirm(true)">Yes</button>
+                    </template>
+                    <template x-if="confirmDialog.danger">
+                        <button type="button" class="btn btn--action" x-ref="confirmCancelBtn" @click="closeConfirm(false)">No</button>
+                    </template>
+                    <template x-if="!confirmDialog.danger">
+                        <button type="button" class="btn btn--plain" x-ref="confirmCancelBtn" @click="closeConfirm(false)">Cancel</button>
+                    </template>
+                    <template x-if="!confirmDialog.danger">
+                        <button type="button" class="btn btn--action" @click="closeConfirm(true)" x-text="confirmDialog.confirmLabel"></button>
+                    </template>
                 </div>
             </div>
         </div>
@@ -636,8 +646,8 @@
                 <p class="confirm-modal-message" x-text="signedUp.text"></p>
                 <p class="form-hint">It’s optional, but it helps the DM plan around what you’d rather not meet at the table.</p>
                 <div class="modal-actions">
-                    <a class="submit-btn" id="signedUpFill" href="/profile/consent">Fill it in</a>
-                    <button type="button" class="btn-cancel" @click="closeSignedUp()">Close</button>
+                    <button type="button" class="btn btn--plain" @click="closeSignedUp()">Close</button>
+                    <a class="btn btn--action" id="signedUpFill" href="/profile/consent">Fill it in</a>
                 </div>
             </div>
         </div>
@@ -658,7 +668,7 @@
                 <div class="cd-groups">
                     <template x-for="g in dialogGroups()" :key="g.id">
                         <div class="cd-group">
-                            <h4><span x-text="g.name"></span> <button type="button" class="text-link" @click="tickAll(g)" x-text="g.topics.every((t) => contentDlg.ticked[t.id]) ? 'Untick all' : 'Tick all'"></button></h4>
+                            <h4><span x-text="g.name"></span> <button type="button" class="btn btn--plain btn--sm" @click="tickAll(g)" x-text="g.topics.every((t) => contentDlg.ticked[t.id]) ? 'Untick all' : 'Tick all'"></button></h4>
                             <div class="cd-list">
                                 <template x-for="t in g.topics" :key="t.id">
                                     <label><input type="checkbox" :checked="!!contentDlg.ticked[t.id]" @change="contentDlg.ticked[t.id] = $event.target.checked"> <span x-text="t.name"></span><span class="cf-new" x-show="isNewTopic(t)">New</span></label>
@@ -669,8 +679,8 @@
                 </div>
                 <p class="game-form-error" role="alert" x-show="contentDlg.error" x-text="'✗ ' + contentDlg.error"></p>
                 <div class="modal-actions">
-                    <button type="submit" class="btn-create" :disabled="contentDlg.busy" x-text="contentDlg.busy ? 'Saving...' : 'Save'"></button>
-                    <button type="button" class="btn-cancel" :disabled="contentDlg.busy" @click="closeContent()">Cancel</button>
+                    <button type="button" class="btn btn--plain" :disabled="contentDlg.busy" @click="closeContent()">Cancel</button>
+                    <button type="submit" class="btn btn--action" :disabled="contentDlg.busy" x-text="contentDlg.busy ? 'Saving...' : 'Save'"></button>
                 </div>
             </form>
         </div>
@@ -694,8 +704,8 @@
                 </div>
                 <p class="game-form-error" role="alert" x-show="noteDlg.error" x-text="'✗ ' + noteDlg.error"></p>
                 <div class="modal-actions">
-                    <button type="submit" class="btn-create" :disabled="noteDlg.busy" x-text="noteDlg.busy ? 'Saving...' : 'Save to inbox'"></button>
-                    <button type="button" class="btn-cancel" @click="closeNote()">Cancel</button>
+                    <button type="button" class="btn btn--plain" @click="closeNote()">Cancel</button>
+                    <button type="submit" class="btn btn--action" :disabled="noteDlg.busy" x-text="noteDlg.busy ? 'Saving...' : 'Save to inbox'"></button>
                 </div>
             </form>
         </div>
@@ -719,8 +729,8 @@
                 </div>
                 <p class="game-form-error" role="alert" x-show="entryDlg.error" x-text="'✗ ' + entryDlg.error"></p>
                 <div class="modal-actions">
-                    <button type="submit" class="btn-create" :disabled="entryDlg.busy" x-text="entryDlg.busy ? 'Starting...' : 'Start writing'"></button>
-                    <button type="button" class="btn-cancel" @click="closeEntry()">Cancel</button>
+                    <button type="button" class="btn btn--plain" @click="closeEntry()">Cancel</button>
+                    <button type="submit" class="btn btn--action" :disabled="entryDlg.busy" x-text="entryDlg.busy ? 'Starting...' : 'Start writing'"></button>
                 </div>
             </form>
         </div>
@@ -753,21 +763,21 @@
                 </fieldset>
                 <p class="panel-empty" x-show="!picker.loading && picker.characters.length === 0">You don’t have any characters in this system yet.</p>
 
-                <button type="button" class="text-link" x-show="!picker.loading && !picker.creating" @click="picker.creating = true">+ New character</button>
+                <button type="button" class="btn btn--plain btn--sm" x-show="!picker.loading && !picker.creating" @click="picker.creating = true">+ New character</button>
                 <div class="picker-new" x-show="picker.creating && !picker.loading">
                     <div class="form-group">
                         <label for="pickerName">New character</label>
                         <input id="pickerName" type="text" maxlength="64" autocomplete="off" placeholder="Name" x-model="picker.form.name" @keydown.enter.prevent="createPickerCharacter()">
                         <p class="form-hint" x-text="'Made in ' + (campaign ? campaign.system : '') + '. Add a description later from Characters.'"></p>
                     </div>
-                    <button type="button" class="btn-action" :disabled="picker.busy" @click="createPickerCharacter()">Create and choose</button>
+                    <button type="button" class="btn btn--plain btn--sm" :disabled="picker.busy" @click="createPickerCharacter()">Create and choose</button>
                 </div>
 
                 <p class="game-form-error" role="alert" x-show="picker.error" x-text="'✗ ' + picker.error"></p>
                 <div class="modal-actions">
-                    <button type="button" class="text-link" x-show="myCharacter" :disabled="picker.busy" @click="clearCharacter()">Clear character (back to TBD)</button>
-                    <button type="button" class="btn-create" :disabled="picker.busy || !picker.selected" @click="confirmCharacter()">Confirm</button>
-                    <button type="button" class="btn-cancel" @click="closePicker()">Cancel</button>
+                    <button type="button" class="btn btn--danger" x-show="myCharacter" :disabled="picker.busy" @click="clearCharacter()">Clear character (back to TBD)</button>
+                    <button type="button" class="btn btn--plain" @click="closePicker()">Cancel</button>
+                    <button type="button" class="btn btn--action" :disabled="picker.busy || !picker.selected" @click="confirmCharacter()">Confirm</button>
                 </div>
             </div>
         </div>

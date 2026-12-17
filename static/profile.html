@@ -9,8 +9,8 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=19"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=100">
-    <link rel="stylesheet" href="/static/notifications.css?v=15">
+    <link rel="stylesheet" href="/static/styles.css?v=101">
+    <link rel="stylesheet" href="/static/notifications.css?v=16">
     <style data-turbo-track="dynamic">
         .password-rules { list-style: none; margin: 10px 0 0; padding: 0; font-size: 0.85em; color: var(--muted); }
         .password-rules li { margin-bottom: 4px; }
@@ -21,8 +21,8 @@
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=22"></script>
-    <script defer src="/static/campaigns.js?v=75"></script>
+    <script defer src="/static/notifications.js?v=23"></script>
+    <script defer src="/static/campaigns.js?v=77"></script>
     <script defer src="/static/characters.js?v=6"></script>
     <script defer src="/static/change-password.js?v=6"></script>
     <script defer src="/static/profile.js?v=19"></script>
@@ -61,7 +61,7 @@
         <div class="profile-page">
             <div class="profile-setup-banner" x-show="isSelf && needsProfileSetup" x-cloak>
                 <p><strong>Welcome to Waystone!</strong> Set up your profile: use the pencils to pick a nickname and an avatar so other players can recognise you.</p>
-                <button type="button" class="profile-setup-done" @click="finishSetup()">Done</button>
+                <button type="button" class="btn btn--action" @click="finishSetup()">Done</button>
             </div>
             <div class="profile-card" id="profileCard">
                 <p x-show="loading">Loading profile…</p>
@@ -199,16 +199,16 @@
                         <p class="form-hint">Subscribe in Google Calendar or any calendar app. Google refreshes subscriptions every few hours (up to ~24h). Anyone with this link can see your sessions.</p>
                         <template x-if="!calendarToken">
                             <div class="profile-actions">
-                                <button type="button" class="campaign-link-button" @click="enableOrRegenerateCalendar()">Enable Calendar Sync</button>
+                                <button type="button" class="btn btn--action" @click="enableOrRegenerateCalendar()">Enable Calendar Sync</button>
                             </div>
                         </template>
                         <template x-if="calendarToken">
                             <div class="calendar-sync-box">
                                 <input type="text" id="calendarUrl" readonly :value="calendarUrl" @focus="$event.target.select()">
                                 <div class="profile-actions">
-                                    <button type="button" class="campaign-link-button" @click="copyCalendarUrl()">Copy</button>
-                                    <a :href="googleCalendarUrl" target="_blank" rel="noopener" class="campaign-link-button">Add to Google Calendar</a>
-                                    <button type="button" class="danger-btn" @click="enableOrRegenerateCalendar()">Regenerate Link</button>
+                                    <button type="button" class="btn btn--danger" @click="enableOrRegenerateCalendar()">Regenerate Link</button>
+                                    <a :href="googleCalendarUrl" target="_blank" rel="noopener" class="btn btn--plain">Add to Google Calendar</a>
+                                    <button type="button" class="btn btn--action" @click="copyCalendarUrl()">Copy</button>
                                 </div>
                             </div>
                         </template>
@@ -224,7 +224,7 @@
                 </h2>
                 <div id="accountPanel" x-show="accountOpen" x-cloak>
                     <div class="profile-actions" x-show="!isEnvAdmin && hasPassword">
-                        <a href="/change-password" class="campaign-link-button">Change Password</a>
+                        <a href="/change-password" class="btn btn--plain">Change Password</a>
                     </div>
                     <form id="setPasswordForm" class="profile-subblock" x-show="!isEnvAdmin && !hasPassword" x-cloak @submit.prevent="setPassword()">
                         <h3 class="profile-subheader">Set a password</h3>
@@ -242,11 +242,11 @@
                             <label for="setPwConfirm">Confirm new password</label>
                             <input id="setPwConfirm" type="password" x-model="setPw.confirm" autocomplete="new-password" minlength="10" required>
                         </div>
-                        <button type="submit" class="submit-btn" :disabled="setPw.saving">Set password</button>
+                        <button type="submit" class="btn btn--action" :disabled="setPw.saving">Set password</button>
                     </form>
                     <div class="danger-zone">
                         <p>Delete your account. Your personal data is erased and you are removed from all games.</p>
-                        <button @click="deleteProfile()" class="danger-btn">Delete Account</button>
+                        <button @click="deleteProfile()" class="btn btn--danger">Delete Account</button>
                     </div>
                 </div>
             </div>
@@ -265,8 +265,8 @@
             <div class="modal-form">
                 <p class="confirm-modal-message" x-text="confirmDialog.message"></p>
                 <div class="modal-actions">
-                    <button type="button" class="btn-confirm-danger" @click="closeConfirm(true)" x-text="confirmDialog.confirmLabel"></button>
-                    <button type="button" class="btn-cancel" x-ref="confirmCancelBtn" @click="closeConfirm(false)">Cancel</button>
+                    <button type="button" class="btn btn--danger" @click="closeConfirm(true)">Yes</button>
+                    <button type="button" class="btn btn--action" x-ref="confirmCancelBtn" @click="closeConfirm(false)">No</button>
                 </div>
             </div>
         </div>

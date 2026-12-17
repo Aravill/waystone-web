@@ -61,7 +61,7 @@ test('a player answers, signs up, and the DM sees the lines and the grid', async
   const dialog = page.locator('#signedUpModal');
   await expect(dialog.getByRole('heading', { name: `Signed up for ${world.title}` })).toBeVisible();
   await expect(dialog).toContainText('32 topics');
-  await dialog.locator('.btn-cancel').click();
+  await dialog.locator('.modal-actions').getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toBeHidden();
 
   // 4. the DM opens the sign-ups and sees the lines first

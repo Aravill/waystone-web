@@ -9,9 +9,9 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=19"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=100">
-    <link rel="stylesheet" href="/static/notifications.css?v=15">
-    <link rel="stylesheet" href="/static/admin.css?v=5" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/styles.css?v=101">
+    <link rel="stylesheet" href="/static/notifications.css?v=16">
+    <link rel="stylesheet" href="/static/admin.css?v=6" data-turbo-track="dynamic">
     <style data-turbo-track="dynamic">
         .dc-field { display: block; margin-bottom: 1rem; max-width: 32rem; }
         .dc-field > span { display: block; margin-bottom: 0.25rem; color: var(--muted); font-size: 0.875rem; }
@@ -32,9 +32,9 @@
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=22"></script>
+    <script defer src="/static/notifications.js?v=23"></script>
     <script defer src="/static/admin-tabs.js?v=2"></script>
-    <script defer src="/static/admin-discord.js?v=4"></script>
+    <script defer src="/static/admin-discord.js?v=5"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="adminDiscordPage()">
@@ -105,7 +105,7 @@
                         </template>
                     </fieldset>
                     <div class="dc-actions">
-                        <button type="button" class="submit-btn" style="width: auto; padding: 0.625rem 1.25rem;" :disabled="saving" @click="save()">Save</button>
+                        <button type="button" class="btn btn--action" :disabled="saving" @click="save()">Save</button>
                     </div>
                 </section>
 
@@ -131,7 +131,7 @@
                                             </template>
                                         </select>
                                     </td>
-                                    <td><button type="button" class="campaign-link-button" :disabled="!g.channel_id" @click="testGame(g)">Send test</button></td>
+                                    <td><button type="button" class="btn btn--plain btn--sm" :disabled="!g.channel_id" @click="testGame(g)">Send test</button></td>
                                     <td><label class="check-label"><input type="checkbox" :checked="g.events" :disabled="!data.guild_id" :aria-label="'Discord events for ' + g.title" @change="setEvents(g, $event)"> <span x-text="g.events ? 'On' : 'Off'"></span></label></td>
                                     <td>
                                         <select :aria-label="'Voice channel for ' + g.title" :disabled="!data.guild_id" :class="{ 'dc-missing': g.missing === 'voice_channel_id' }" @change="setVoice(g, $event)">
@@ -144,8 +144,8 @@
                                     <td>
                                         <div class="dc-cover">
                                             <img x-show="g.cover" :src="g.cover ? coverUrl(g) : ''" alt="" :title="'Event cover of ' + g.title">
-                                            <button type="button" class="campaign-link-button" :disabled="!data.guild_id || g.uploading" @click="$el.closest('.dc-cover').querySelector('input[type=file]').click()" x-text="g.uploading ? 'Uploading…' : (g.cover ? 'Replace' : 'Upload')" :aria-label="(g.cover ? 'Replace' : 'Upload') + ' the event cover of ' + g.title"></button>
-                                            <button type="button" class="campaign-link-button" x-show="g.cover" @click="removeCover(g)" :aria-label="'Remove the event cover of ' + g.title">Remove</button>
+                                            <button type="button" class="btn btn--plain btn--sm" :disabled="!data.guild_id || g.uploading" @click="$el.closest('.dc-cover').querySelector('input[type=file]').click()" x-text="g.uploading ? 'Uploading…' : (g.cover ? 'Replace' : 'Upload')" :aria-label="(g.cover ? 'Replace' : 'Upload') + ' the event cover of ' + g.title"></button>
+                                            <button type="button" class="btn btn--danger btn--sm" x-show="g.cover" @click="askRemoveCover(g)" :aria-label="'Remove the event cover of ' + g.title">Remove</button>
                                             <input type="file" accept="image/png,image/jpeg,image/webp" hidden @change="uploadCover(g, $event)">
                                         </div>
                                     </td>
@@ -190,8 +190,8 @@
             <div class="modal-form">
                 <p class="confirm-modal-message" x-text="confirmDialog.message"></p>
                 <div class="modal-actions">
-                    <button type="button" class="btn-confirm-danger" @click="closeConfirm(true)" x-text="confirmDialog.confirmLabel"></button>
-                    <button type="button" class="btn-cancel" x-ref="confirmCancelBtn" @click="closeConfirm(false)">Cancel</button>
+                    <button type="button" class="btn btn--danger" @click="closeConfirm(true)">Yes</button>
+                    <button type="button" class="btn btn--action" x-ref="confirmCancelBtn" @click="closeConfirm(false)">No</button>
                 </div>
             </div>
         </div>

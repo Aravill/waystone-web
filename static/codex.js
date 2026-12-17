@@ -2639,6 +2639,7 @@ window.codexPage = function () {
             this.openCreatePage(this.noteTitle(n.body), null, '', n);
         },
         async deleteNote(n) {
+            if (!(await this.askConfirm({ eyebrow: 'Quick note', title: 'Delete this note?', message: 'The note is removed from your inbox.' }))) return;
             try {
                 const { response, data } = await this.send(`/api/codices/notes/${encodeURIComponent(n.id)}`, 'DELETE');
                 if (!response.ok && response.status !== 404) {
@@ -4659,6 +4660,9 @@ window.codexPage = function () {
             this.draftOffer = null;
             this.clearDraft();
         },
+        async askDiscardDraftOffer() {
+            if (await this.askConfirm({ eyebrow: 'Page', title: 'Discard the unsaved changes?', message: 'The changes kept on this device are deleted.' })) this.discardDraftOffer();
+        },
         async cancelEdit() {
             if (this.isDirty) {
                 const ok = await this.askConfirm({
@@ -4709,6 +4713,9 @@ window.codexPage = function () {
             this.draft.initial.body = this.conflict.latest.body;
             this.conflict = null;
             await this.save();
+        },
+        async askDiscardMine() {
+            if (await this.askConfirm({ eyebrow: 'Page', title: 'Discard your changes?', message: 'Your text is thrown away and the page shows the newest revision.' })) this.discardMine();
         },
         discardMine() {
             this.saved = true;

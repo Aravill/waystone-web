@@ -167,6 +167,7 @@ test('Notifications page sets push toggles, lists the devices and removes one', 
     await expect(block.getByText('Chrome on Android')).toBeVisible();
     await expect(block.getByRole('button', { name: 'Turn on for this device' })).toBeVisible();
     await block.getByRole('button', { name: 'Remove' }).click();
+    await page.getByRole('dialog', { name: 'Remove device' }).getByRole('button', { name: 'Yes' }).click();
     await expect(block.getByText('Chrome on Android')).toHaveCount(0);
     expect(await devicesOf(page.request)).toHaveLength(0);
   } finally {

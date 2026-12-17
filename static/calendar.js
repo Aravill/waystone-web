@@ -47,6 +47,7 @@ window.calendarPage = function () {
         hoverDay: '',
         pendingPollWithdraw: '',
         ...repeatDialogMixin(),
+        ...confirmDialogMixin(),
         sessionsMonth: '',
         sessionsLoadSeq: 0,
 
@@ -869,6 +870,20 @@ window.calendarPage = function () {
             }
             this.pendingPollWithdraw = '';
 
+            // Cancel and Withdraw are Danger buttons: they always ask in the confirm dialog.
+            if (status === 'Cancelled') {
+                this.selectedSession = session;
+                this.pendingSessionAction = status;
+                const message = this.getSessionStatusWarning();
+                this.pendingSessionAction = '';
+                this.selectedSession = null;
+                const withdrawing = session.status === 'Suggested';
+                if (await this.askConfirm({ title: withdrawing ? 'Withdraw date' : 'Cancel session', message })) {
+                    await this.updateSessionStatus(status, session);
+                }
+                return;
+            }
+
             if (this.selectedSession?.id !== session.id || this.pendingSessionAction !== status) {
                 this.selectedSession = session;
                 this.pendingSessionAction = status;
@@ -902,16 +917,13 @@ window.calendarPage = function () {
             }
         },
 
-        // Withdraw the poll: two steps, like Confirm.
+        // Withdraw the poll: asks in the confirm dialog.
         async requestPollWithdraw(info) {
             if (!info) return;
-            if (this.pendingPollWithdraw !== info.id) {
-                this.pendingPollWithdraw = info.id;
-                this.pendingSessionAction = '';
-                this.selectedSession = null;
-                return;
-            }
             this.pendingPollWithdraw = '';
+            this.pendingSessionAction = '';
+            this.selectedSession = null;
+            if (!(await this.askConfirm({ title: 'Withdraw poll', message: this.getPollWithdrawWarning(info) }))) return;
             try {
                 const response = await fetch(`/api/campaigns/${this.currentCampaignId}/polls/${encodeURIComponent(info.id)}`, { method: 'DELETE' });
                 const data = await response.json().catch(() => ({}));

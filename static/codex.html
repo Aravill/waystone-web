@@ -9,24 +9,24 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=19"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=100">
-    <link rel="stylesheet" href="/static/notifications.css?v=15">
-    <link rel="stylesheet" href="/static/codex.css?v=64" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/styles.css?v=101">
+    <link rel="stylesheet" href="/static/notifications.css?v=16">
+    <link rel="stylesheet" href="/static/codex.css?v=65" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=22"></script>
-    <script defer src="/static/campaigns.js?v=75"></script>
+    <script defer src="/static/notifications.js?v=23"></script>
+    <script defer src="/static/campaigns.js?v=77"></script>
     <script defer src="/static/codex-editor.js?v=10"></script>
     <script defer src="/static/codex-graph.js?v=6"></script>
     <script defer src="/static/codex-help.js?v=13"></script>
     <script defer src="/static/codex-books.js?v=1"></script>
     <script defer src="/static/codex-pins.js?v=1"></script>
     <script defer src="/static/codex-map.js?v=2"></script>
-    <script defer src="/static/codex-map-page.js?v=4"></script>
-    <script defer src="/static/codex.js?v=59"></script>
+    <script defer src="/static/codex-map-page.js?v=5"></script>
+    <script defer src="/static/codex.js?v=60"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -107,7 +107,7 @@
                 </div>
                 <template x-if="codex">
                     <div>
-                        <button type="button" class="cx-new" x-show="canEdit" @click="closeNav(); openCreatePage()">+ New page</button>
+                        <button type="button" class="btn btn--action btn--block cx-new" x-show="canEdit" @click="closeNav(); openCreatePage()">+ New page</button>
                         <p class="cx-nav-title">Pages</p>
                         <p class="cx-nav-empty" x-show="codex.pages.length === 0 && codex.folders.length === 0">No pages yet.</p>
                         <div class="codex-tree-wrap" @dragstart="onTreeDragStart($event)" @dragover="onTreeDragOver($event)" @dragleave="onTreeDragLeave($event)" @drop="onTreeDrop($event)" @dragend="clearTreeDrag()" @click.window="folderMenu.id && !$event.target.closest('.codex-menu, .codex-menu-btn') && closeFolderMenu()">
@@ -115,7 +115,7 @@
                             <div class="codex-tree" x-html="treeHtml" @click="onTreeClick($event)" @toggle.capture="onFolderToggle($event)"></div>
                             <div class="codex-menu" role="menu" x-ref="folderMenu" x-show="folderMenu.id" x-html="folderMenu.html" :style="'top:' + folderMenu.top + 'px;right:' + folderMenu.right + 'px'" @click="onMenuClick($event)" @keydown="onMenuKey($event)"></div>
                         </div>
-                        <p class="cx-nav-foot" x-show="canEdit"><button type="button" class="text-link" id="new-folder-btn" @click="closeNav(); openNewFolder('')">+ New folder</button></p>
+                        <p class="cx-nav-foot" x-show="canEdit"><button type="button" class="btn btn--plain btn--sm" id="new-folder-btn" @click="closeNav(); openNewFolder('')">+ New folder</button></p>
                         <div class="cx-nav-group">
                             <p class="cx-nav-title">This codex</p>
                             <a :href="'/codices/c/' + encodeURIComponent(codex.codex.id)" :aria-current="screen === 'codex' ? 'page' : null">Codex home</a>
@@ -159,7 +159,7 @@
                 <p x-show="loading">Loading…</p>
                 <div class="game-error" role="alert" x-show="loadError">
                     <p x-text="loadError"></p>
-                    <button type="button" class="campaign-action-btn" @click="load()">Try again</button>
+                    <button type="button" class="btn btn--action btn--sm" @click="load()">Try again</button>
                 </div>
                 <template x-if="notFound">
                     <p>That page or codex could not be found. It may have been deleted. <a href="/codices">Back to the codices</a></p>
@@ -175,7 +175,7 @@
                                 <h1 class="cx-title" id="inboxTitle" tabindex="-1">Your inbox</h1>
                             </div>
                             <div class="cx-actions">
-                                <button type="button" class="cx-act cx-act--primary" x-show="canEdit" @click="openQuickNote()">+ Quick note</button>
+                                <button type="button" class="btn btn--action btn--sm" x-show="canEdit" @click="openQuickNote()">+ Quick note</button>
                             </div>
                         </header>
                         <p class="cx-sub">Notes you jotted down in this codex. Only you can see them until you file them into a page.</p>
@@ -188,10 +188,10 @@
                                     <p class="note-t" x-text="n.body"></p>
                                     <div class="note-m" x-text="noteWhen(n)"></div>
                                     <div class="note-a">
-                                        <button type="button" class="cx-act" x-show="canEdit" @click="fileNoteAsPage(n)">New page</button>
-                                        <button type="button" class="cx-act" x-show="canEdit" @click="openAddToPage(n)">Add to page…</button>
-                                        <button type="button" class="cx-act" x-show="canEdit" @click="openQuickNote(n)">Edit</button>
-                                        <button type="button" class="text-link" @click="deleteNote(n)">Delete</button>
+                                        <button type="button" class="btn btn--danger btn--sm" @click="deleteNote(n)">Delete</button>
+                                        <button type="button" class="btn btn--plain btn--sm" x-show="canEdit" @click="openQuickNote(n)">Edit</button>
+                                        <button type="button" class="btn btn--plain btn--sm" x-show="canEdit" @click="openAddToPage(n)">Add to page…</button>
+                                        <button type="button" class="btn btn--action btn--sm" x-show="canEdit" @click="fileNoteAsPage(n)">New page</button>
                                     </div>
                                 </li>
                             </template>
@@ -232,7 +232,7 @@
                                 <h1 class="cx-title" id="gvTitle" tabindex="-1">Graph</h1>
                             </div>
                             <div class="cx-actions" x-show="graphFrom">
-                                <a class="cx-act" :href="graphFrom ? pageUrl(graphFrom) : '#'" x-text="graphFrom ? '← ' + graphFrom.title : ''"></a>
+                                <a class="btn btn--plain btn--sm" :href="graphFrom ? pageUrl(graphFrom) : '#'" x-text="graphFrom ? 'Back to ' + graphFrom.title : ''"></a>
                             </div>
                         </header>
                         <p class="cx-sub" x-text="graphSummary"></p>
@@ -262,8 +262,8 @@
                                 <div class="gv-card-tags" id="gvCardTags"></div>
                                 <p id="gvCardText"></p>
                                 <p class="gv-card-count" id="gvCardCount"></p>
-                                <a class="cx-act cx-act--primary" id="gvCardOpen" href="#">Open page</a>
-                                <button type="button" class="cx-act cx-act--primary" id="gvCardCreate" hidden>Create page</button>
+                                <a class="btn btn--action btn--sm" id="gvCardOpen" href="#">Open page</a>
+                                <button type="button" class="btn btn--action btn--sm" id="gvCardCreate" hidden>Create page</button>
                             </div>
                             <p class="gv-nomatch" id="gvNoMatch" role="status" hidden>No page matches.</p>
                             <p class="gv-hint">Drag to move around · scroll or pinch to zoom · drag a page to move it · click a page for details</p>
@@ -342,7 +342,7 @@
                             <p class="cx-pick-note" x-show="searchResults.length === 0" x-text="searchLoading || (!acrossCodices && !codex) ? 'Searching...' : 'No page matches.'"></p>
                         </div>
                     </div>
-                                <button type="button" class="cx-act cx-act--primary" x-show="home.can_create" @click="openCreateCodex()">+ New codex</button>
+                                <button type="button" class="btn btn--action btn--sm" x-show="home.can_create" @click="openCreateCodex()">+ New codex</button>
                             </div>
                         </header>
                         <p class="cx-sub">Codices hold pages. A page links to others in its codex with [[double brackets]]. <a href="/codices/help">Writing guide</a></p>
@@ -382,8 +382,8 @@
                                 <h1 class="cx-title" tabindex="-1" x-text="codex.codex.name"></h1>
                             </div>
                             <div class="cx-actions">
-                                <button type="button" class="cx-act" x-show="codex.can_manage" @click="openEditCodex()">Edit codex</button>
-                                <button type="button" class="cx-act cx-act--danger" x-show="codex.can_manage" @click="deleteCodex()">Delete codex</button>
+                                <button type="button" class="btn btn--danger btn--sm" x-show="codex.can_manage" @click="deleteCodex()">Delete codex</button>
+                                <button type="button" class="btn btn--plain btn--sm" x-show="codex.can_manage" @click="openEditCodex()">Edit codex</button>
                             </div>
                         </header>
                         <div class="game-text codex-text cx-article cx-article--desc" x-show="codex.codex.description" x-html="renderMarkdown(codex.codex.description)"></div>
@@ -438,7 +438,7 @@
                                     </li>
                                 </template>
                             </ul>
-                            <p x-show="codex.can_edit"><button type="button" class="text-link" @click="openNewTag()">+ New tag</button></p>
+                            <p x-show="codex.can_edit"><button type="button" class="btn btn--plain btn--sm" @click="openNewTag()">+ New tag</button></p>
                         </section>
                     </div>
                 </template>
@@ -454,20 +454,11 @@
                                 <h1 class="cx-title" tabindex="-1" x-text="pageHeading"></h1>
                             </div>
                             <div class="cx-actions">
-                                <a class="cx-act" x-show="screen !== 'page'" :href="pageUrl(page)" x-text="isMap ? 'Map' : 'Read'">Read</a>
-                                <button type="button" class="cx-act cx-act--primary" x-show="canEdit && isTimeline && screen === 'page'" @click="openEvent(null)">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add event
-                                </button>
-                                <a class="cx-act" :class="{ 'cx-act--primary': !isTimeline }" x-show="canEdit && !isMap" :href="pageUrl(page, '/edit')" :aria-current="screen === 'edit' ? 'page' : null">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Edit
-                                </a>
-                                <a class="cx-act" :href="pageUrl(page, '/history')" :aria-current="screen === 'history' ? 'page' : null" :title="isMap ? 'Pin changes and images' : countLabel(page.revision_count, 'revision')">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History <span class="cx-count" x-show="!isMap" x-text="page.revision_count"></span>
-                                </a>
-                                <span class="cx-spacer"></span>
+                                <a class="btn btn--plain btn--sm" x-show="screen !== 'page'" :href="pageUrl(page)" x-text="isMap ? 'Map' : 'Read'">Read</a>
+                                <a class="btn btn--plain btn--sm" :href="pageUrl(page, '/history')" :aria-current="screen === 'history' ? 'page' : null" :title="isMap ? 'Pin changes and images' : countLabel(page.revision_count, 'revision')">History <span class="cx-count" x-show="!isMap" x-text="page.revision_count"></span></a>
                                 <div class="cx-more" x-show="(canEdit || canCopy) && screen !== 'edit'" @click.outside="moreOpen = false" @keydown="onMoreKey($event)">
-                                    <button type="button" class="cx-act" id="cxMoreBtn" aria-haspopup="menu" :aria-expanded="moreOpen ? 'true' : 'false'" aria-controls="cxMoreMenu" @click="toggleMore()">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span class="cx-act-long">More</span><span class="visually-hidden"> page actions</span>
+                                    <button type="button" class="btn btn--plain btn--sm" id="cxMoreBtn" aria-haspopup="menu" :aria-expanded="moreOpen ? 'true' : 'false'" aria-controls="cxMoreMenu" @click="toggleMore()">
+                                        More<span class="visually-hidden"> page actions</span>
                                     </button>
                                     <div class="cx-more-menu" id="cxMoreMenu" role="menu" x-ref="moreMenu" x-show="moreOpen" x-cloak>
                                         <button type="button" role="menuitem" x-show="canEdit" @click="moreDo('openRename')">Rename</button>
@@ -484,6 +475,9 @@
                                         <button type="button" role="menuitem" class="cx-danger" x-show="canEdit" @click="moreDo('deletePage')">Delete page</button>
                                     </div>
                                 </div>
+                                <a class="btn btn--plain btn--sm" x-show="canEdit && isTimeline" :href="pageUrl(page, '/edit')" :aria-current="screen === 'edit' ? 'page' : null">Edit</a>
+                                <button type="button" class="btn btn--action btn--sm" x-show="canEdit && isTimeline && screen === 'page'" @click="openEvent(null)">Add event</button>
+                                <a class="btn btn--action btn--sm" x-show="canEdit && !isMap && !isTimeline" :href="pageUrl(page, '/edit')" :aria-current="screen === 'edit' ? 'page' : null">Edit</a>
                             </div>
                         </header>
                         <p class="cx-sub" x-show="screen === 'page'" x-text="isTimeline ? tlSummary : isMap ? mapSummary : 'Revision ' + page.current_revision + ' · last edited by ' + page.updated_by_user.display_name + ' ' + formatStamp(page.updated_at)"></p>
@@ -529,27 +523,27 @@
                                             <p class="mp-card-text" x-show="mapOpenPin.linked ? mapOpenPin.linked.excerpt : mapOpenPin.description" x-text="mapOpenPin.linked ? mapOpenPin.linked.excerpt : mapOpenPin.description"></p>
                                             <p class="mp-card-by" x-text="pinLabel(mapOpenPin.icon) + ' · added by ' + mapOpenPin.created_by_user.display_name + ', ' + mapDay(mapOpenPin.created_at)"></p>
                                             <div class="mp-card-acts" x-show="mapOpenPin.linked || canEdit">
-                                                <a class="cx-act cx-act--primary" x-show="mapOpenPin.linked" :href="mapOpenPin.linked ? pageUrl(mapOpenPin.linked) : null">Open page</a>
-                                                <button class="cx-act" type="button" x-show="canEdit" @click="openPinDialog(mapOpenPin)">Edit</button>
-                                                <button class="cx-act" type="button" x-show="canEdit" @click="startMove(mapOpenPin)">Move</button>
-                                                <button class="cx-act cx-act--danger" type="button" x-show="canEdit" @click="deletePin(mapOpenPin)">Delete</button>
+                                                <button class="btn btn--danger btn--sm" type="button" x-show="canEdit" @click="deletePin(mapOpenPin)">Delete</button>
+                                                <button class="btn btn--plain btn--sm" type="button" x-show="canEdit" @click="startMove(mapOpenPin)">Move</button>
+                                                <button class="btn btn--plain btn--sm" type="button" x-show="canEdit" @click="openPinDialog(mapOpenPin)">Edit</button>
+                                                <a class="btn btn--action btn--sm" x-show="mapOpenPin.linked" :href="mapOpenPin.linked ? pageUrl(mapOpenPin.linked) : null">Open page</a>
                                             </div>
                                         </div>
                                     </template>
                                     <div class="mp-banner" x-show="mapMode" x-cloak>
                                         <p role="status" x-text="mapBanner"></p>
                                         <span class="mp-banner-acts">
-                                            <button class="cx-act cx-act--primary" type="button" x-show="mapMode === 'move'" @click="saveMove()">Save</button>
-                                            <button class="cx-act cx-act--primary" type="button" x-show="mapMode === 'scale' && mapScalePts.length === 2" @click="openScaleDialog()">Set distance</button>
-                                            <button class="cx-act" type="button" x-show="mapMode === 'ruler' && mapRuler.points" @click="undoMapPoint()">Undo point</button>
-                                            <button class="cx-act" type="button" x-show="mapMode === 'ruler' && mapRuler.points" @click="clearMapPoints()">Clear</button>
-                                            <button class="cx-act" type="button" @click="stopMapMode()" x-text="mapMode === 'ruler' ? 'Done' : 'Cancel'"></button>
+                                            <button class="btn btn--plain btn--sm" type="button" x-show="mapMode === 'ruler' && mapRuler.points" @click="undoMapPoint()">Undo point</button>
+                                            <button class="btn btn--plain btn--sm" type="button" x-show="mapMode === 'ruler' && mapRuler.points" @click="clearMapPoints()">Clear</button>
+                                            <button class="btn btn--plain btn--sm" type="button" @click="stopMapMode()" x-text="mapMode === 'ruler' ? 'Done' : 'Cancel'"></button>
+                                            <button class="btn btn--action btn--sm" type="button" x-show="mapMode === 'move'" @click="saveMove()">Save</button>
+                                            <button class="btn btn--action btn--sm" type="button" x-show="mapMode === 'scale' && mapScalePts.length === 2" @click="openScaleDialog()">Set distance</button>
                                         </span>
                                     </div>
                                     <div class="mp-empty" x-show="!mapData.image" :class="{ 'is-over': mapUp.over }" @dragover.prevent="mapUp.over = canEdit" @dragleave="mapUp.over = false" @drop.prevent="onMapDrop($event)">
                                         <p><strong x-text="canEdit ? 'Add the map\'s image' : 'This map has no image yet'"></strong></p>
                                         <p x-show="canEdit">Drop a PNG, JPEG, WebP or GIF here, up to 25 MB.</p>
-                                        <button class="cx-act cx-act--primary" type="button" x-show="canEdit" :disabled="mapUp.busy" @click="chooseMapImage()">Choose an image</button>
+                                        <button class="btn btn--action btn--sm" type="button" x-show="canEdit" :disabled="mapUp.busy" @click="chooseMapImage()">Choose an image</button>
                                     </div>
                                     <div class="mp-uploading" x-show="mapUp.busy" x-cloak><progress max="100" :value="mapUp.pct" aria-label="Upload progress"></progress><p role="status">Uploading the image…</p></div>
                                 </div>
@@ -594,7 +588,7 @@
                             <ol class="tl" aria-label="Events, newest first" x-show="tlEvents.length" x-html="tlHtml" x-effect="tlHtml; $nextTick(() => updateJump())"></ol>
                             <div class="tl-empty" x-show="!tlEvents.length">
                                 <p>No events yet.</p>
-                                <button type="button" class="cx-act cx-act--primary" x-show="canEdit" data-add><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add the first event</button>
+                                <button type="button" class="btn btn--action btn--sm" x-show="canEdit" data-add>Add the first event</button>
                             </div>
                             <p class="tl-orn" aria-hidden="true" x-show="tlEvents.length">❦ ❦ ❦</p>
                         </section>
@@ -610,15 +604,15 @@
                             <div class="diff" x-show="conflict && conflict.html" x-html="conflict ? conflict.html : ''"></div>
                             <p class="same" x-show="conflict && !conflict.html">Their revision didn’t change the text.</p>
                             <div class="form-foot">
-                                <button type="button" class="submit-btn" :disabled="busy" @click="saveOnTop()">Save mine on top</button>
-                                <button type="button" class="btn-cancel conflict-discard" @click="discardMine()">Discard mine</button>
+                                <button type="button" class="btn btn--danger conflict-discard" @click="askDiscardMine()">Discard mine</button>
+                                <button type="button" class="btn btn--action" :disabled="busy" @click="saveOnTop()">Save mine on top</button>
                                 <a class="text-link" target="_blank" rel="noopener" :href="pageUrl(page, '/history') + '?r=' + (conflict ? conflict.latest.number : '')" x-text="'Open revision ' + (conflict ? conflict.latest.number : '') + ' in a new tab'"></a>
                             </div>
                         </div>
                         <div class="restore" role="status" x-show="draftOffer">
                             <p>You have unsaved changes from <span x-text="draftOffer ? draftOffer.time : ''"></span>, kept on this device.</p>
-                            <button type="button" class="submit-btn" @click="restoreDraft()">Restore them</button>
-                            <button type="button" class="btn-cancel" @click="discardDraftOffer()">Discard</button>
+                            <button type="button" class="btn btn--danger btn--sm" @click="askDiscardDraftOffer()">Discard</button>
+                            <button type="button" class="btn btn--action btn--sm" @click="restoreDraft()">Restore them</button>
                         </div>
                         <form class="edit-form" @submit.prevent="save()" novalidate>
                             <div class="field">
@@ -632,16 +626,10 @@
                                             <label for="fBody">The page</label>
                                             <span class="cx-edtools-note" role="status" x-text="uploading"></span>
                                             <span class="cx-edtools-note" role="status" x-text="draftStatus"></span>
-                                            <button type="button" class="cx-act" x-show="editorReady" title="Link the selected words (Ctrl+K)" @click="editor.linkSelection()">
-                                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Link
-                                            </button>
-                                            <button type="button" class="cx-act" x-show="editorReady" title="Insert a snippet or template (type / on a new line)" @click="editor.insertSlash()">
-                                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4L8 20"/></svg>Insert /
-                                            </button>
-                                            <button type="button" class="cx-act" @click="$refs.imgInput.click()">
-                                                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><circle cx="9" cy="10" r="2"/><path d="M3 18l6-5 4 3 3-2 5 4"/></svg>Add image
-                                            </button>
-                                            <a class="cx-act" :href="helpUrl" target="_blank" rel="noopener" title="Formatting help (opens in a new tab)">? Help</a>
+                                            <button type="button" class="btn btn--plain btn--sm" x-show="editorReady" title="Link the selected words (Ctrl+K)" @click="editor.linkSelection()">Link</button>
+                                            <button type="button" class="btn btn--plain btn--sm" x-show="editorReady" title="Insert a snippet or template (type / on a new line)" @click="editor.insertSlash()">Insert /</button>
+                                            <button type="button" class="btn btn--plain btn--sm" @click="$refs.imgInput.click()">Add image</button>
+                                            <a class="btn btn--plain btn--sm" :href="helpUrl" target="_blank" rel="noopener" title="Formatting help (opens in a new tab)">Help</a>
                                         </div>
                                         <div class="cm-host" x-ref="editorHost"></div>
                                         <textarea id="fBody" x-ref="bodyArea" placeholder="Write about it. Link other pages with [[Title]]." x-model="draft.body" x-show="!editorReady" @input="queueDraft()"></textarea>
@@ -695,8 +683,8 @@
                             </div>
                             <div class="notice" role="alert" x-show="draft.error"><p x-text="draft.error"></p></div>
                             <div class="form-foot">
-                                <button type="submit" class="submit-btn" :disabled="busy || draft.locked || !!uploading">Save changes</button>
-                                <button type="button" class="campaign-action-btn" @click="cancelEdit()">Cancel</button>
+                                <button type="button" class="btn btn--plain" @click="cancelEdit()">Cancel</button>
+                                <button type="submit" class="btn btn--action" :disabled="busy || draft.locked || !!uploading">Save changes</button>
                             </div>
                         </form>
                     </div>
@@ -752,7 +740,7 @@
                                         <p class="detail-sub" x-text="selectedRevision ? selectedRevision.author_user.display_name + ' · ' + formatStamp(selectedRevision.created_at) + (revNote(selectedRevision) ? ' · ' + revNote(selectedRevision) : '') : ''"></p>
                                     </div>
                                     <span class="legend" x-show="selected === currentRevision">This is the current version.</span>
-                                    <button type="button" class="submit-btn" x-show="canEdit && selected !== currentRevision" :disabled="busy" @click="restore()">Restore this version</button>
+                                    <button type="button" class="btn btn--action" x-show="canEdit && selected !== currentRevision" :disabled="busy" @click="restore()">Restore this version</button>
                                 </div>
                                 <div class="toolbar">
                                     <div role="group" aria-label="Show">
@@ -843,7 +831,7 @@
                                 <progress max="100" :value="attach.pct" aria-label="Upload progress"></progress>
                                 <p class="hint" role="status" x-text="attach.text"></p>
                             </div>
-                            <p class="cx-box-actions" x-show="canEdit"><button type="button" class="text-link" :disabled="attach.busy" @click="$refs.attachInput.click()">Add files</button></p>
+                            <p class="cx-box-actions" x-show="canEdit"><button type="button" class="btn btn--plain btn--sm" :disabled="attach.busy" @click="$refs.attachInput.click()">Add files</button></p>
                             <input type="file" multiple hidden x-ref="attachInput" @change="onAttachFiles($event)" tabindex="-1" aria-hidden="true">
                             <input type="file" hidden x-ref="attachReplaceInput" @change="onReplaceFile($event)" tabindex="-1" aria-hidden="true">
                         </section>
@@ -866,7 +854,7 @@
                         <section class="cx-box cx-box--mentions" aria-label="Mentioned, not linked" x-show="mentions.loaded">
                             <h2>Mentioned, not linked · <span x-text="mentions.total"></span></h2>
                             <p class="cx-box-empty" x-show="mentions.list.length === 0">No plain mentions of this title.</p>
-                            <p class="cx-box-actions" x-show="mentions.can_edit && mentions.list.length > 1"><button type="button" class="text-link" :disabled="mentions.busy" @click="linkAllMentions()" x-text="mentions.progress || ('Link all ' + mentions.list.length)"></button></p>
+                            <p class="cx-box-actions" x-show="mentions.can_edit && mentions.list.length > 1"><button type="button" class="btn btn--plain btn--sm" :disabled="mentions.busy" @click="linkAllMentions()" x-text="mentions.progress || ('Link all ' + mentions.list.length)"></button></p>
                             <ul x-show="mentions.list.length">
                                 <template x-for="m in mentions.list" :key="m.page.id">
                                     <li>
@@ -1005,7 +993,7 @@
                                     </template>
                                 </div>
                                 <p class="hint" x-show="npDefaultHint" x-text="npDefaultHint"></p>
-                                <p class="hint"><button type="button" class="text-link" @click="openTemplates()">Manage templates</button></p>
+                                <p class="hint"><button type="button" class="btn btn--plain btn--sm" @click="openTemplates()">Manage templates</button></p>
                             </div>
                             <div class="cx-np-side">
                                 <p class="cx-np-label">Preview · <span x-text="tplSelected.name"></span></p>
@@ -1045,7 +1033,7 @@
                             <div class="tl-linked" x-show="dlg.linked">
                                 <span class="tl-mk tl-mk--linked" aria-hidden="true"></span>
                                 <span class="tl-linked-title"><span x-text="dlg.linked ? dlg.linked.title : ''"></span><small x-text="dlg.linked ? dlg.linked.folder : ''"></small></span>
-                                <button type="button" class="text-link" @click="dlg.linked = null; $nextTick(() => document.getElementById('dApPick')?.focus())">Change</button>
+                                <button type="button" class="btn btn--plain btn--sm" @click="dlg.linked = null; $nextTick(() => document.getElementById('dApPick')?.focus())">Change</button>
                             </div>
                         </div>
                         <div class="form-group">
@@ -1094,7 +1082,7 @@
                             <div class="tl-linked" x-show="dlg.linked">
                                 <span class="tl-mk tl-mk--linked" aria-hidden="true"></span>
                                 <span class="tl-linked-title"><span x-text="dlg.linked ? dlg.linked.title : ''"></span><small x-text="dlg.linked ? [dlg.linked.folder, ...dlg.linked.tags].filter(Boolean).join(' · ') : ''"></small></span>
-                                <button type="button" class="text-link" @click="unlinkEvent()">Unlink</button>
+                                <button type="button" class="btn btn--plain btn--sm" @click="unlinkEvent()">Unlink</button>
                             </div>
                             <p class="hint" x-show="!dlg.linked">Link a page and the event takes its title.</p>
                         </div>
@@ -1135,7 +1123,7 @@
                             </div>
                             <div class="tl-linked" x-show="dlg.linked">
                                 <span class="tl-linked-title"><span x-text="dlg.linked ? dlg.linked.title : ''"></span><small x-text="dlg.linked ? [dlg.linked.folder, ...dlg.linked.tags].filter(Boolean).join(' · ') : ''"></small></span>
-                                <button type="button" class="text-link" id="dPinUnlink" @click="unlinkPin()">Unlink</button>
+                                <button type="button" class="btn btn--plain btn--sm" id="dPinUnlink" @click="unlinkPin()">Unlink</button>
                             </div>
                             <p class="hint" x-text="dlg.linked ? 'The pin shows this page\'s name and the start of its text.' : 'Link a page and the pin takes its name.'"></p>
                         </div>
@@ -1220,7 +1208,7 @@
                                 </li>
                             </template>
                         </ul>
-                        <p><button type="button" class="campaign-action-btn" x-show="dlg.canEdit" @click="openTemplateEditor(null)">+ New template</button></p>
+                        <p><button type="button" class="btn btn--plain" x-show="dlg.canEdit" @click="openTemplateEditor(null)">+ New template</button></p>
                     </div>
                 </template>
                 <template x-if="dlg.type === 'template'">
@@ -1400,9 +1388,9 @@
                 </template>
                 <div class="notice" role="alert" x-show="dlg.error"><p x-text="dlg.error"></p></div>
                 <div class="modal-actions">
-                    <button type="button" class="text-link" x-show="dlg.type === 'event' && dlg.eventId" :disabled="dlg.busy" @click="deleteEvent()">Delete event</button>
-                    <button type="submit" class="submit-btn" x-show="dlg.type !== 'templates'" :disabled="dlg.busy" x-text="dlgSubmit"></button>
-                    <button type="button" class="btn-cancel" @click="cancelDlg()" x-text="dlg.type === 'templates' ? 'Close' : dlg.type === 'template' && dlg.back ? 'Back' : dlg.type === 'createMissing' ? 'Just save' : 'Cancel'"></button>
+                    <button type="button" class="btn btn--danger" x-show="dlg.type === 'event' && dlg.eventId" :disabled="dlg.busy" @click="deleteEvent()">Delete event</button>
+                    <button type="button" class="btn btn--plain" @click="cancelDlg()" x-text="dlg.type === 'templates' ? 'Close' : dlg.type === 'template' && dlg.back ? 'Back' : dlg.type === 'createMissing' ? 'Just save' : 'Cancel'"></button>
+                    <button type="submit" class="btn btn--action" x-show="dlg.type !== 'templates'" :disabled="dlg.busy" x-text="dlgSubmit"></button>
                 </div>
             </form>
         </div>
@@ -1430,8 +1418,18 @@
             <div class="modal-form">
                 <p class="confirm-modal-message" x-text="confirmDialog.message"></p>
                 <div class="modal-actions">
-                    <button type="button" :class="confirmDialog.danger ? 'btn-confirm-danger' : 'submit-btn'" @click="closeConfirm(true)" x-text="confirmDialog.confirmLabel"></button>
-                    <button type="button" class="btn-cancel" x-ref="confirmCancelBtn" @click="closeConfirm(false)">Cancel</button>
+                    <template x-if="confirmDialog.danger">
+                        <button type="button" class="btn btn--danger" @click="closeConfirm(true)">Yes</button>
+                    </template>
+                    <template x-if="confirmDialog.danger">
+                        <button type="button" class="btn btn--action" x-ref="confirmCancelBtn" @click="closeConfirm(false)">No</button>
+                    </template>
+                    <template x-if="!confirmDialog.danger">
+                        <button type="button" class="btn btn--plain" x-ref="confirmCancelBtn" @click="closeConfirm(false)">Cancel</button>
+                    </template>
+                    <template x-if="!confirmDialog.danger">
+                        <button type="button" class="btn btn--action" @click="closeConfirm(true)" x-text="confirmDialog.confirmLabel"></button>
+                    </template>
                 </div>
             </div>
         </div>

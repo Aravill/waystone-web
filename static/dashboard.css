@@ -352,21 +352,6 @@
     font-size: 0.90625rem;
 }
 
-.home-hide {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.5rem;
-    padding: 0;
-    background: none;
-    border: 0;
-    color: var(--rubric);
-    font: inherit;
-    font-size: 0.90625rem;
-    text-decoration: underline;
-    text-underline-offset: 0.25rem;
-    cursor: pointer;
-}
-
 .home-start-row {
     display: flex;
     flex-wrap: wrap;
@@ -686,12 +671,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 0.75rem;
-}
-
-.next-actions .submit-btn {
-    width: auto;
-    padding-inline: 1.25rem;
+    gap: 0.5rem 0.875rem;
 }
 
 /* Previously: the last session's write-up, set off by a double rule */
@@ -734,10 +714,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem 1.25rem;
-}
-
-.prev-entry .campaign-action-btn {
-    justify-self: start;
 }
 
 .prev-other {

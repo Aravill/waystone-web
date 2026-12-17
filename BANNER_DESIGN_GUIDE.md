@@ -63,7 +63,7 @@ Cards in a row share row tracks (CSS subgrid), so the same parts line up across 
 - **The separator is always aligned.** It is the first thing in the people track, so a long title or summary on one card never pushes it lower than on its neighbours.
 - **Status badge** is the only item in the head row's first line, left-aligned where the type label used to be.
 - **Buttons:** a 3-column grid with **up to two rows** (6 buttons). One clear action per banner (see Button rows below). The track takes the height of the card with the most buttons; buttons align to the track's top, so a single row lines up with the first row of a double. Every banner must leave room for two rows.
-- **Button hover:** the standard style-guide button states. A secondary button fills with `--ink` and its text turns `--bg`. The primary button drops to `opacity: 0.85`. Transitions are 0.15s on colour, background and border. On `:focus-visible` they get the rubric outline. Buttons don't move with the cloth, and hover doesn't animate the banner.
+- **Button hover:** the standard style-guide button states (`.btn`, small: `.btn--sm`; Plain, Action and Danger as in STYLE_GUIDE.md Buttons). Buttons don't move with the cloth, and hover doesn't animate the banner.
 - **Content padding:** `28px` left, `30px` right. The content box never overlaps an inner line (`x 7` or `x 353`), a tear or a chip. Side tears go at most ~22px deep.
 - **Height:** cards in a row are equally tall (the tallest content wins); the minimum is 598px. It is carried by `.banner-cloth` (`grid-row: 1 / 7`), an in-flow grid item, not by a min-height on the card.
 

@@ -21,7 +21,7 @@ window.adminConsentPage = function () {
         groups: [], // the draft
         saved: [], // as last loaded or saved, same shape
         recipients: 0,
-        confirmDialog: { open: false, title: '', message: '', confirmLabel: '', resolve: null },
+        confirmDialog: { open: false, title: '', message: '', confirmLabel: '', danger: false, resolve: null },
         messageVisible: false,
         messageText: '',
         messageType: '',
@@ -227,16 +227,19 @@ window.adminConsentPage = function () {
             }
         },
 
-        askConfirm({ title, message, confirmLabel }) {
+        async askDiscard() {
+            if (await this.askConfirm({ title: 'Discard changes?', message: 'Your unsaved changes to the consent topics will be lost.', danger: true })) this.discard();
+        },
+        askConfirm({ title, message, confirmLabel, danger }) {
             if (this.confirmDialog.resolve) this.confirmDialog.resolve(false);
             return new Promise((resolve) => {
-                this.confirmDialog = { open: true, title, message, confirmLabel: confirmLabel || 'Confirm', resolve };
+                this.confirmDialog = { open: true, title, message, confirmLabel: confirmLabel || 'Confirm', danger: !!danger, resolve };
                 this.$nextTick(() => this.$refs.confirmCancelBtn?.focus());
             });
         },
         closeConfirm(result) {
             const resolve = this.confirmDialog.resolve;
-            this.confirmDialog = { open: false, title: '', message: '', confirmLabel: '', resolve: null };
+            this.confirmDialog = { open: false, title: '', message: '', confirmLabel: '', danger: false, resolve: null };
             if (resolve) resolve(result);
         },
 

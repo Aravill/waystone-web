@@ -57,7 +57,7 @@ test.describe('Codices maps', () => {
     await page.getByLabel('Description').fill('Thirty tents.');
     await page.getByRole('radio', { name: 'Enemy camp or base' }).click();
     await page.getByRole('radio', { name: 'Green' }).click();
-    await page.locator('.modal-open .submit-btn').click();
+    await page.locator('.modal-open .btn--action').click();
     const card = page.locator('#cxMapCard');
     await expect(card).toContainText('Thirty tents.');
     await expect(card).toContainText('added by Roy');
@@ -85,7 +85,7 @@ test.describe('Codices maps', () => {
     await page.getByRole('button', { name: 'Set distance' }).click();
     await page.getByLabel('Distance').fill('10');
     await page.getByLabel('Unit').fill('leagues');
-    await page.locator('.modal-open .submit-btn').click();
+    await page.locator('.modal-open .btn--action').click();
     await expect(page.locator('.mp-scale')).toContainText('leagues');
     await page.getByRole('button', { name: 'Ruler' }).click();
     await clickMap(page, 0.2, 0.3);
@@ -113,7 +113,7 @@ test.describe('Codices maps', () => {
     await clickMap(page, 0.4, 0.5);
     await page.locator('#dPinPick').fill('E2E Harb');
     await page.keyboard.press('Enter');
-    await page.locator('.modal-open .submit-btn').click();
+    await page.locator('.modal-open .btn--action').click();
     const card = page.locator('#cxMapCard');
     await expect(card).toContainText('Ships and gulls.');
     await card.getByRole('link', { name: 'Open page' }).click();

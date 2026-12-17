@@ -9,15 +9,15 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=19"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=100">
-    <link rel="stylesheet" href="/static/notifications.css?v=15">
+    <link rel="stylesheet" href="/static/styles.css?v=101">
+    <link rel="stylesheet" href="/static/notifications.css?v=16">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=22"></script>
-    <script defer src="/static/campaigns.js?v=75"></script>
+    <script defer src="/static/notifications.js?v=23"></script>
+    <script defer src="/static/campaigns.js?v=77"></script>
     <script defer src="/static/characters.js?v=6"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
@@ -49,7 +49,7 @@
         <p class="page-subtitle" x-text="loading ? '' : (characters.length === 0 ? 'No characters yet' : characters.length + (characters.length === 1 ? ' character' : ' characters'))"></p>
 
         <div class="char-toolbar">
-            <button type="button" class="submit-btn char-new-btn" x-show="!creating" @click="startCreate()">+ New character</button>
+            <button type="button" class="btn btn--action char-new-btn" x-show="!creating" @click="startCreate()">+ New character</button>
         </div>
 
         <form class="char-form" x-show="creating" x-cloak @submit.prevent="create()" novalidate>
@@ -86,8 +86,8 @@
                 <p class="game-form-error" role="alert" x-show="formError" x-text="'✗ ' + formError"></p>
 
             <div class="game-form-btns">
-                <button type="submit" class="btn-create" :disabled="busy">Create</button>
-                <button type="button" class="btn-cancel" :disabled="busy" @click="creating = false">Cancel</button>
+                <button type="button" class="btn btn--plain" :disabled="busy" @click="creating = false">Cancel</button>
+                <button type="submit" class="btn btn--action" :disabled="busy">Create</button>
             </div>
         </form>
 
@@ -104,8 +104,8 @@
                     </div>
                     <div class="char-games" x-html="gameBadgesHtml(c.games)"></div>
                     <div class="char-row-actions">
-                        <a class="campaign-action-btn" :href="'/characters/' + encodeURIComponent(c.id) + '?edit=1'">Edit</a>
-                        <button type="button" class="btn-danger" @click="askDelete(c)">Delete</button>
+                        <a class="btn btn--plain btn--sm" :href="'/characters/' + encodeURIComponent(c.id) + '?edit=1'">Edit</a>
+                        <button type="button" class="btn btn--danger btn--sm" @click="askDelete(c)">Delete</button>
                     </div>
                 </li>
             </template>
@@ -122,8 +122,8 @@
                 <p class="confirm-modal-message" x-text="'Delete ' + (deleteDialog.character ? deleteDialog.character.name : '') + ' and its history? This cannot be undone.'"></p>
                 <p class="game-form-error" role="alert" x-show="deleteDialog.error" x-text="'✗ ' + deleteDialog.error"></p>
                 <div class="modal-actions">
-                    <button type="button" class="btn-confirm-danger" :disabled="busy" @click="confirmDelete()">Delete</button>
-                    <button type="button" class="btn-cancel" @click="deleteDialog.open = false">Cancel</button>
+                    <button type="button" class="btn btn--danger" :disabled="busy" @click="confirmDelete()">Yes</button>
+                    <button type="button" class="btn btn--action" @click="deleteDialog.open = false">No</button>
                 </div>
             </div>
         </div>

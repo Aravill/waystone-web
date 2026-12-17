@@ -530,6 +530,26 @@ function repeatLine(schedule) {
 }
 
 // State and methods for the Repeat dialog; spread into a page component as ...repeatDialogMixin().
+// The shared confirm dialog (markup: #confirmModal on the pages that use it). Every Danger button asks through it:
+// "Yes" (danger) on the left, "No" (action, focused) on the right.
+function confirmDialogMixin() {
+    return {
+        confirmDialog: { open: false, title: '', message: '', resolve: null },
+        askConfirm({ title, message }) {
+            if (this.confirmDialog.resolve) this.confirmDialog.resolve(false);
+            return new Promise((resolve) => {
+                this.confirmDialog = { open: true, title, message, resolve };
+                this.$nextTick(() => this.$refs.confirmCancelBtn?.focus());
+            });
+        },
+        closeConfirm(result) {
+            const resolve = this.confirmDialog.resolve;
+            this.confirmDialog = { open: false, title: '', message: '', resolve: null };
+            if (resolve) resolve(result);
+        }
+    };
+}
+
 function repeatDialogMixin() {
     return {
         repeat: { open: false, campaignId: '', pollId: '', slots: [], timezone: '', every: 1, lead: 14, existing: null, edit: false, busy: false, error: '' },
@@ -910,6 +930,14 @@ window.campaignsPage = function () {
             }
         },
 
+        async requestStatus(status) {
+            if (status === 'Cancelled' && !(await this.askConfirm({
+                title: 'Cancel game',
+                message: `Cancel "${this.editingCampaign?.title || 'this game'}"? You can set it back to Ongoing later.`
+            }))) return;
+            await this.setCampaignStatus(status);
+        },
+
         async setCampaignStatus(status) {
             try {
                 const response = await fetch(`/api/campaigns/${encodeURIComponent(this.editingCampaignId)}/status`, {
@@ -1024,29 +1052,29 @@ window.campaignsPage = function () {
 
             const isFollowing = !!campaign?.is_following;
             const followBtnHtml = (!isMember && this.currentUserId)
-                ? `<button type="button" class="campaign-action-btn campaign-follow-btn" data-campaign-id="${id}" data-following="${isFollowing}" title="${isFollowing ? 'Stop getting notifications for this game' : 'Get notified about status changes, sign-ups and sessions'}">${isFollowing ? 'Unfollow' : 'Follow'}</button>`
+                ? `<button type="button" class="btn btn--plain btn--sm campaign-follow-btn" data-campaign-id="${id}" data-following="${isFollowing}" title="${isFollowing ? 'Stop getting notifications for this game' : 'Get notified about status changes, sign-ups and sessions'}">${isFollowing ? 'Unfollow' : 'Follow'}</button>`
                 : '';
             const calendarBtnHtml = isMember
-                ? `<a class="campaign-action-btn campaign-calendar-btn" href="/games/${encodeURIComponent(campaign?.id ?? '')}/calendar"${unansweredCount > 0 ? ` title="${pluralCount(unansweredCount, 'poll')} awaiting your reply" aria-label="Calendar, ${unansweredCount} awaiting your reply"` : ''}>Calendar${unansweredCount > 0 ? `<span class="campaign-action-count">${unansweredCount}</span>` : ''}</a>`
+                ? `<a class="btn btn--plain btn--sm campaign-calendar-btn" href="/games/${encodeURIComponent(campaign?.id ?? '')}/calendar"${unansweredCount > 0 ? ` title="${pluralCount(unansweredCount, 'poll')} awaiting your reply" aria-label="Calendar, ${unansweredCount} awaiting your reply"` : ''}>Calendar${unansweredCount > 0 ? `<span class="campaign-action-count">${unansweredCount}</span>` : ''}</a>`
                 : '';
             const editBtnHtml = campaign?.can_manage
-                ? `<button type="button" class="campaign-action-btn campaign-edit-btn" data-campaign-id="${id}">Edit</button>`
+                ? `<button type="button" class="btn btn--plain btn--sm campaign-edit-btn" data-campaign-id="${id}">Edit</button>`
                 : '';
 
             // One clear action per banner (see BANNER_DESIGN_GUIDE.md, Buttons).
             let buttonsHtml;
             if (isDM) {
-                buttonsHtml = `<button type="button" class="campaign-action-btn campaign-signups-btn${pendingSignupsCount > 0 ? ' campaign-primary-btn' : ''}" data-campaign-id="${id}" data-campaign-title="${escapeHtml(campaign?.title || '')}"${pendingSignupsCount > 0 ? ` title="${pendingSignupsCount} pending sign-up${pendingSignupsCount === 1 ? '' : 's'} awaiting your decision" aria-label="Sign-ups, ${pendingSignupsCount} pending"` : ''}>Sign-ups${pendingSignupsCount > 0 ? `<span class="campaign-action-count">${pendingSignupsCount}</span>` : ''}</button>${calendarBtnHtml}${editBtnHtml}`;
+                buttonsHtml = `<button type="button" class="btn btn--sm ${pendingSignupsCount > 0 ? 'btn--action' : 'btn--plain'} campaign-signups-btn" data-campaign-id="${id}" data-campaign-title="${escapeHtml(campaign?.title || '')}"${pendingSignupsCount > 0 ? ` title="${pendingSignupsCount} pending sign-up${pendingSignupsCount === 1 ? '' : 's'} awaiting your decision" aria-label="Sign-ups, ${pendingSignupsCount} pending"` : ''}>Sign-ups${pendingSignupsCount > 0 ? `<span class="campaign-action-count">${pendingSignupsCount}</span>` : ''}</button>${calendarBtnHtml}${editBtnHtml}`;
             } else if (isPlayer) {
                 buttonsHtml = (unansweredCount > 0
-                    ? `<a class="campaign-action-btn campaign-reply-btn span-2" href="/games/${encodeURIComponent(campaign?.id ?? '')}">Reply</a>`
+                    ? `<a class="btn btn--sm campaign-reply-btn span-2" href="/games/${encodeURIComponent(campaign?.id ?? '')}">Reply</a>`
                     : characterNudge
-                        ? `<a class="campaign-action-btn campaign-primary-btn campaign-character-btn" href="/games/${encodeURIComponent(campaign?.id ?? '')}?character=1">Choose<br>character</a>`
+                        ? `<a class="btn btn--sm btn--action campaign-character-btn" href="/games/${encodeURIComponent(campaign?.id ?? '')}?character=1">Choose<br>character</a>`
                         : '') + calendarBtnHtml + editBtnHtml;
             } else if (signupStatus === 'Pending') {
-                buttonsHtml = `<button type="button" class="campaign-action-btn campaign-withdraw-btn" data-campaign-id="${id}" data-campaign-title="${escapeHtml(campaign?.title || '')}" data-withdraw-kind="withdraw" title="Withdraw your sign-up">Withdraw</button>${followBtnHtml}${editBtnHtml}`;
+                buttonsHtml = `<button type="button" class="btn btn--danger btn--sm campaign-withdraw-btn" data-campaign-id="${id}" data-campaign-title="${escapeHtml(campaign?.title || '')}" data-withdraw-kind="withdraw" title="Withdraw your sign-up">Withdraw</button>${followBtnHtml}${editBtnHtml}`;
             } else if (signUpsOpen && signupStatus !== 'Declined' && signupStatus !== 'Kicked') {
-                buttonsHtml = `<button type="button" class="campaign-action-btn campaign-signup-btn span-2" data-campaign-id="${id}">Sign up</button>${followBtnHtml}${editBtnHtml}`;
+                buttonsHtml = `<button type="button" class="btn btn--action btn--sm campaign-signup-btn span-2" data-campaign-id="${id}">Sign up</button>${followBtnHtml}${editBtnHtml}`;
             } else {
                 buttonsHtml = followBtnHtml + editBtnHtml;
             }
@@ -1138,7 +1166,7 @@ window.campaignsPage = function () {
                     <span class="ledger-meta ledger-system">${escapeHtml(campaign?.system || '')}</span>
                     <span class="ledger-meta ledger-dm"><span class="ledger-crown" aria-hidden="true">♛</span> <span class="visually-hidden">Dungeon master: </span>${escapeHtml(dm)}</span>
                     <span class="ledger-status"><span class="campaign-status-badge">${escapeHtml(status)}</span></span>
-                    ${this.currentUserId ? `<button type="button" class="campaign-action-btn campaign-follow-btn ledger-follow" data-campaign-id="${id}" data-following="${isFollowing}">${isFollowing ? 'Unfollow' : 'Follow'}</button>` : ''}
+                    ${this.currentUserId ? `<button type="button" class="btn btn--plain btn--sm campaign-follow-btn ledger-follow" data-campaign-id="${id}" data-following="${isFollowing}">${isFollowing ? 'Unfollow' : 'Follow'}</button>` : ''}
                 </div>
             `;
         },
@@ -1348,6 +1376,8 @@ window.campaignsPage = function () {
         },
 
         async kickPlayer(userId) {
+            const who = this.signups?.find?.((x) => x.user_id === userId)?.signup_user?.display_name;
+            if (!(await this.askConfirm({ title: 'Kick player', message: `Remove ${who || 'this player'} from the game?` }))) return;
             try {
                 const response = await fetch(`/api/campaigns/${encodeURIComponent(this.signupsCampaignId)}/players/${encodeURIComponent(userId)}`, {
                     method: 'DELETE'

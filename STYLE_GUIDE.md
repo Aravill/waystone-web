@@ -47,10 +47,10 @@ All colours are CSS custom properties on `:root`. Never hard-code a hex value in
 | `--bg` | Vellum | `#F2EAD8` | Page background, cards, inputs |
 | `--cloth` | Cloth | `#F2EAD8` | Banner fill (same as `--bg` on parchment) |
 | `--folio` | Folio | `#E6DBC2` | Selected / hover fill, modal backdrop page, raised areas |
-| `--ink` | Iron-gall | `#2B241C` | Text, strong rules, primary button fill |
+| `--ink` | Iron-gall | `#2B241C` | Text, strong rules, Action button fill |
 | `--muted` | Faded ink | `#6B5E4B` | Metadata, labels, inactive nav, finished/cancelled |
 | `--line` | Hairline | `rgba(43, 36, 28, 0.4)` | Card borders and dividers |
-| `--ctl` | Control | `rgba(43, 36, 28, 0.64)` | Control borders: secondary buttons, the Nay button |
+| `--ctl` | Control | `rgba(43, 36, 28, 0.64)` | Control borders: Plain buttons, the Nay button |
 | `--rubric` | Rubric | `#8E2A1E` | The accent, reserved for: things needing the viewer's action, text links, the small `§` marks, the Pitch status, destructive actions, errors, the active nav underline |
 | `--verdigris` | Verdigris | `#355E52` | Success, Ongoing, accepted, confirmed sessions |
 | `--ochre` | Ochre | `#7A5A12` | Tentative, On Hiatus |
@@ -97,7 +97,7 @@ The same tokens redefined. Applied with `[data-theme="dark"]` on `<html>`, and b
 - One accent. `--rubric` is the only "look here" colour, and red means you: h2 words are ink with only the `§` rubric, avatar letters are ink, DM names are ink with a rubric crown (`♛`), and other players' "no reply yet" is muted. Rubric is the viewer's own awaited reply ("Your reply?"), a text link, the Pitch status, a destructive action, an error or the active nav underline. Verdigris and ochre are only for state (success / tentative), never decoration.
 - The disabled look is a dashed outline with muted text, never a fade (`opacity` drops text below 4.5:1).
 - Every token pair used for text meets 4.5:1 contrast on `--bg` in both themes. Check any new pairing.
-- Inverse elements (primary buttons) use `background: var(--ink); color: var(--bg)`, which flips correctly in dark mode.
+- Inverse elements (Action buttons) use `background: var(--ink); color: var(--bg)`, which flips correctly in dark mode.
 - State is never shown by colour alone: pair it with a glyph (`✓ ? ✗ ✦ ● ◐`), a border style (solid / dashed / dotted) or strikethrough.
 
 ---
@@ -210,7 +210,7 @@ Player first (spec `docs/design/player-home.md`, mock-up `docs/design/mockups/ho
 
 ### Games page
 
-Three sections, each with a count and hidden when empty: `§ Thy games` (the viewer is the DM or a player), `§ Open to join` (not a member; sign-ups open, or the viewer's own sign-up is waiting) and `§ Other games`. The first two show banners (each section is its own banner grid, see `BANNER_DESIGN_GUIDE.md`). Other games are compact ledger rows (`.ledger-row--game`): type icon, title as a link, system, ♛ DM, status badge and Follow / Unfollow. That section is collapsible, open by default, and the choice is remembered in `localStorage` (`waystone-other-games`); a link to a row inside it (`#campaign-{id}`) opens it. Within a section, banners keep the needs-action-first, then status order. "+ Register game" is a secondary button. With no games at all the page invites the viewer to register one.
+Three sections, each with a count and hidden when empty: `§ Thy games` (the viewer is the DM or a player), `§ Open to join` (not a member; sign-ups open, or the viewer's own sign-up is waiting) and `§ Other games`. The first two show banners (each section is its own banner grid, see `BANNER_DESIGN_GUIDE.md`). Other games are compact ledger rows (`.ledger-row--game`): type icon, title as a link, system, ♛ DM, status badge and Follow / Unfollow. That section is collapsible, open by default, and the choice is remembered in `localStorage` (`waystone-other-games`); a link to a row inside it (`#campaign-{id}`) opens it. Within a section, banners keep the needs-action-first, then status order. "+ Register game" is the page's Action button. With no games at all the page invites the viewer to register one.
 
 ### Game page
 
@@ -236,7 +236,7 @@ Each played session can have one entry, written in the game description's Markdo
 - **Editor:** name, text and preview side by side (Write/Preview tabs at ≤ 768px), an optional note, one `.notice` for errors. A failed save never discards the draft. Leaving a dirty draft asks first (`beforeunload`).
 - **Combine your changes:** one card per conflict, each with Yours and the other scribe's version as word diffs and a row of picks (Keep yours, Keep theirs, Keep both when both added, Combine by hand). A rubric border means undecided, a hairline means decided. The merged entry shows below, and Save stays disabled until every conflict is decided.
 - **History:** revisions newest first with a +/- word count, and the selected one as a diff against the one before, or its full text. Restoring asks first and saves a new revision. The newest 200 revisions are kept, and the page says so once older ones are gone.
-- **Buttons:** primary is `.submit-btn` (set to `width: auto` outside a form column), secondary `.campaign-action-btn`, Delete `.btn-danger`. Confirmations reuse the game page's modal. Errors are plain and precise.
+- **Buttons:** the three `.btn` types (see Buttons); Delete is Danger and asks first in the game page's confirm modal. Errors are plain and precise.
 
 ### Codices
 
@@ -256,7 +256,7 @@ The Codices index (`/codices`) is the lore wiki, built on the journal's page sty
 - **Integrations (`/admin/integrations`):** admin-only, read-only table of users with two state columns, a symbol and words plus a muted line under it. Calendar link: "● In use" (read in the last 7 days), "○ Idle", "○ Not read yet" or "—"; Discord: "● @name" with the DM topics, "✗ @name" when DMs fail, or "—". The column heads count the users.
 - **Access rights (`/admin/access`):** admin-only. Two `.card` tables in the admin-users table style: the Codices module (users × See Codices / Edit Codices checkboxes) and Codices (users × codices, each cell a No access / See / Edit select that is a chip by its saved level: No access is a dashed `--muted` outline, See an `--ochre` outline with a 10% tint, Edit filled `--verdigris` with `--bg` text; in a row without See Codices every chip is a hollow muted outline (the level is kept but has no effect)) inside an `overflow-x: auto` card so the grid scrolls on phones, never the page. Changes save on change with a short "Saved" toast; a failure reverts the control. A user without See Codices gets a muted "No access until See Codices is on" note; blocked users stay listed with a muted "Blocked". Codices pages hide every editing control the viewer lacks the right for (the API enforces it: 404 when the codex isn't visible, 403 when it is but not editable).
 - **Game label:** the game page's kicker row shows a muted "Codex: <name>" (`.game-kind`) when the game has a codex: a link to `/codices/c/{id}` for viewers who can see that codex (`codex.can_open`), plain text otherwise; nothing when it has none. A codex page does not list its games.
-- **Stale save:** a rubric-bordered notice "§ X saved revision N while you were editing" (ink title, only the § in rubric) with a word diff (added underlined on a verdigris tint, removed struck through in muted ink) and the buttons "Save mine on top" (primary), "Discard mine" (rubric outline). There is no merge screen.
+- **Stale save:** a rubric-bordered notice "§ X saved revision N while you were editing" (ink title, only the § in rubric) with a word diff (added underlined on a verdigris tint, removed struck through in muted ink) and the buttons "Save mine on top" (action) and "Discard mine" (danger, asks first). There is no merge screen.
 - Editor, history, confirm and form dialogs reuse the journal and `.modal` components. Rename, Aliases and Move are separate dialogs, never part of the editor.
 
 ### Consent form
@@ -265,17 +265,25 @@ Mock-up: `docs/design/mockups/consent-form.html`; spec `docs/design/consent-form
 
 ### Buttons
 
-Square, sentence case, 14.5px at weight 500 (reply buttons 15px), min-height 42px (46px for reply buttons, 44px for primary actions on touch). No transitions longer than 0.15s, no lift, no glow.
+One system, three types, called "Illuminated": `.btn` plus `.btn--action`, `.btn--plain` or `.btn--danger` (`static/styles.css`; mock-up direction A). A button is always one of these; links stay a separate single style (`.text-link`, rubric, underlined) and are for going somewhere. A link-styled button that does something (opens a dialog, saves, toggles) is a Plain button.
 
-| Variant | Style | Use |
-|---------|-------|-----|
-| Primary | `background: var(--ink); color: var(--bg); border: 1px solid var(--ink)` | One main action per view: Sign up, Enter, Save |
-| Secondary | `background: none; color: var(--ink); border: 1px solid var(--ctl)` | Follow, Calendar, Edit, Cancel, + Register game |
-| Needs action | `background: var(--rubric); color: var(--bg)` | A banner's "Reply" only |
-| Danger | `background: none; color: var(--rubric); border: 1px solid var(--rubric)` | Delete game, Delete account, Remove player |
-| Text link | `color: var(--rubric); text-decoration: underline; text-underline-offset: 4px` | "Add to my calendar app", "Leave this game", "Show the company" |
+**Look (all three):** square, Barlow Condensed 600, uppercase, `letter-spacing: 0.1em`, 17px (`.btn--sm` 15px, min-height 32px), min-height 42px, a 1px border. Gilt corner brackets sit 3px inside the border (`::before`, linear-gradients sized by the animated `--c`, an `@property`), and small gilt diamonds sit mid-edge on the left and right (`::after`, an SVG mask), so they stand 4px outside the border: leave at least 0.75rem between buttons.
 
-Hover: primary goes to `opacity: 0.85`, secondary and danger fill with their border colour and switch text to `--bg`. Disabled: `color: var(--muted); border: 1px dashed var(--line)` and no fill, never `opacity`.
+| Type | Rest | Use |
+|------|------|-----|
+| `.btn--action` | `--ink` fill, `--bg` label, border `--ink`, light gilt | The main action of its row: Save, Create, Sign up, + New codex |
+| `.btn--plain` | transparent, `--ink` label, `--ctl` border, gilt | Everything else: Cancel, Edit, Calendar, Follow |
+| `.btn--danger` | transparent, `--rubric` label and border, rubric brackets | Anything destructive or hard to undo: Delete, Remove, Kick, Leave |
+
+**States:** hover (0.16 s) grows the brackets until they join into a full inner double rule and widens the diamonds; Action goes to `--btn-ink-hi`, Plain gets a `--folio` fill and an ink border, Danger fills with `--rubric` and a cream rule. Press drops the button 1px and darkens the fill with an inset shadow (`--btn-press`, `--btn-rub-press`). Focus is a 2px `--ochre` outline at 4px offset. Disabled is muted text on a dashed `--line` outline with no fill and no ornament, never opacity. Under `prefers-reduced-motion` the brackets and diamonds stay put and only colours change. Every label pair measures at least 4.5:1 in both themes (Danger pressed in the dark theme uses its own cream label on `#8F3524` for that reason).
+
+**Rules:**
+
+- **No icons inside buttons**, neither SVG nor glyphs (no check, pencil, bin, arrow). A leading "+" in a label ("+ New codex") is text and stays.
+- **One Action per row, and it is the rightmost button.** Page header: [Edit (plain)] [+ New codex (action)]. Dialog footer: [Delete (danger), far left] ... [Cancel (plain)] [Save (action)], Cancel is always there. On phones the footer stacks full width (`.btn--block`) with the Action on top.
+- **A Danger button always opens a confirmation first.** A button that is only reversible bookkeeping (Stop a jukebox, Retire a draft topic) is Plain, not Danger.
+- **The confirm modal reverses the order** so nobody clicks through by habit: "Yes" (Danger) on the left, "No" (Action, the safe default) on the right and focused when it opens. The text is a question ("Delete X? This cannot be undone."). One shared dialog per page (`confirmDialog`, `askConfirm`; `confirmDialogMixin` in `campaigns.js`); a confirmation that is not about danger ("Confirm this session?") is an ordinary [Cancel] [Confirm] footer.
+- Buttons in banners keep the banner layout (BANNER_DESIGN_GUIDE.md) but use the same classes; the banner's "Reply" is the one rubric-filled needs-action button. Out of the system: icon-only toolbar buttons, the Yes / Maybe / No reply buttons, chips, tree and list row buttons, segmented tabs.
 
 ### Form inputs
 
@@ -420,10 +428,10 @@ Mock-up: `docs/design/mockups/modals.html`.
 - **Header**: a `--folio` band closed by one `1px solid var(--ink)` rule. Eyebrow + display title (1.75rem) on the left, a square `×` close (40×40, `aria-label="Close"`, hairline-free until hover, then an ink outline) on the right.
 - **Body**: padding `22px 24px 0`, 20px between fields. Labels are 15px, weight 600. Confirm text is 16px `--ink`, never muted.
 - **Fields**: filled ledger cells: `--folio` fill, transparent sides, `1px solid var(--ink)` bottom, 44px minimum height. Focus turns the border `--rubric` with an inset 2px rubric bottom line. Checkboxes, radios, files and the duration spinner keep their own look.
-- **Footer**: a sticky `--folio` band that bleeds to the sheet edges, a hairline above. Order: [Delete / text link, left] [Cancel] [Primary]. Buttons are at least 7rem wide. The destructive confirm is rubric-filled; Cancel is always present.
+- **Footer**: a sticky `--folio` band that bleeds to the sheet edges, a hairline above. Order: [Delete (danger), far left] [Cancel (plain)] [Save (action), rightmost]. Buttons are at least 7rem wide; Cancel is always present. A confirm modal is the one exception: [Yes (danger), left] [No (action), right].
 - **Widths**: S 28rem (confirms, create session), M 36rem (default), L 56rem (`.cx-dlg--wide`, Codices templates). The sign-ups modal is 40rem.
 - **Codices**: the header wears the dark bar (`--cx-bar`, `--cx-bar-accent` 2px rule, uppercase 600 title).
-- **Phones (600px and below)**: a bottom sheet, full width, top border only, no outline. Buttons stack full width with the main action on top.
+- **Phones (600px and below)**: a bottom sheet, full width, top border only, no outline. Buttons stack full width (`.btn--block`) with the Action on top.
 
 ### Messages
 
@@ -463,7 +471,7 @@ Square (no radius), `1px solid var(--line)` frame, `object-fit: cover`. Everyone
 ## Interactions
 
 - Transitions: `0.15s` on colour, background and border only. No transforms, no shadows, no glow (banners excepted, see `BANNER_DESIGN_GUIDE.md`). The one continuous animation outside banners is the strong candidate's marching dashes (1.6s, stopped under `prefers-reduced-motion`).
-- Hover changes fill or colour (see Buttons). Links underline.
+- Hover changes fill, colour or the button ornament (see Buttons). Links underline.
 - Focus: every focusable element shows `outline: 2px solid var(--rubric); outline-offset: 2px` on `:focus-visible`. Inputs use the rubric underline instead.
 - Touch targets ≥ 40px, ≥ 44px for primary and reply buttons.
 

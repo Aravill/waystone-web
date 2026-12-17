@@ -9,15 +9,15 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=19"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=100">
-    <link rel="stylesheet" href="/static/notifications.css?v=15">
+    <link rel="stylesheet" href="/static/styles.css?v=101">
+    <link rel="stylesheet" href="/static/notifications.css?v=16">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=22"></script>
-    <script defer src="/static/profile-notifications.js?v=3"></script>
+    <script defer src="/static/notifications.js?v=23"></script>
+    <script defer src="/static/profile-notifications.js?v=4"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="notificationSettingsPage()">
@@ -107,13 +107,13 @@
                 <p class="form-hint">The phone’s or computer’s own notifications, even when Waystone isn’t open.</p>
                 <template x-if="push.state === 'off'">
                     <div class="profile-actions">
-                        <button type="button" class="campaign-link-button" :disabled="pushBusy" @click="turnOnPush()">Turn on for this device</button>
+                        <button type="button" class="btn btn--action" :disabled="pushBusy" @click="turnOnPush()">Turn on for this device</button>
                     </div>
                 </template>
                 <template x-if="push.state === 'on'">
                     <div class="profile-actions">
                         <span class="form-hint" style="align-self: center; margin: 0;">This device is on</span>
-                        <button type="button" class="text-link" :disabled="pushBusy" @click="turnOffPush()">Turn off</button>
+                        <button type="button" class="btn btn--plain btn--sm" :disabled="pushBusy" @click="turnOffPush()">Turn off</button>
                     </div>
                 </template>
                 <p class="form-hint" id="pushHint" x-show="pushHint" x-text="pushHint"></p>
@@ -125,12 +125,12 @@
                                 <span class="push-device-mark" x-show="d.id === push.id">This device</span>
                                 <div class="form-hint" x-text="pushDeviceMeta(d)"></div>
                             </div>
-                            <button type="button" class="text-link" @click="removePushDevice(d)">Remove</button>
+                            <button type="button" class="btn btn--danger btn--sm" @click="removePushDeviceAsk(d)">Remove</button>
                         </li>
                     </template>
                 </ul>
                 <div class="profile-actions">
-                    <button type="button" class="campaign-link-button" :disabled="pushDevices.length === 0" @click="testPush()">Send test notification</button>
+                    <button type="button" class="btn btn--plain" :disabled="pushDevices.length === 0" @click="testPush()">Send test notification</button>
                 </div>
             </section>
 
@@ -140,7 +140,7 @@
                     <div>
                         <p class="form-hint">Get your Waystone notifications as Discord direct messages.</p>
                         <div class="profile-actions" x-show="discord.can_link">
-                            <a class="campaign-link-button" href="/auth/discord/start">Connect Discord</a>
+                            <a class="btn btn--action" href="/auth/discord/start">Connect Discord</a>
                         </div>
                         <p class="form-hint" x-show="!discord.can_link">An admin needs to finish the Discord setup.</p>
                     </div>
@@ -158,8 +158,8 @@
                             <span x-show="discord.dm_error_at" x-text="'(' + discordErrorTime + ')'"></span>
                         </p>
                         <div class="profile-actions">
-                            <button type="button" class="campaign-link-button" @click="testDiscord()">Send test DM</button>
-                            <button type="button" class="danger-btn" @click="disconnectDiscord()">Disconnect</button>
+                            <button type="button" class="btn btn--danger" @click="disconnectDiscord()">Disconnect</button>
+                            <button type="button" class="btn btn--action" @click="testDiscord()">Send test DM</button>
                         </div>
                         <p class="form-hint" x-show="!hasPassword">Set a password before you disconnect (<a class="text-link" href="/profile">Profile</a>, Account Management).</p>
                     </div>
@@ -184,8 +184,8 @@
                     <label class="check-label"><input type="checkbox" x-model="discordImport.avatar"> Profile picture</label>
                 </div>
                 <div class="modal-actions">
-                    <button type="submit" class="submit-btn" x-ref="discordImportBtn" :disabled="discordImporting || (!discordImport.name && !discordImport.avatar)">Use them</button>
-                    <button type="button" class="btn-cancel" :disabled="discordImporting" @click="closeDiscordOffer()">No thanks</button>
+                    <button type="button" class="btn btn--plain" :disabled="discordImporting" @click="closeDiscordOffer()">No thanks</button>
+                    <button type="submit" class="btn btn--action" x-ref="discordImportBtn" :disabled="discordImporting || (!discordImport.name && !discordImport.avatar)">Use them</button>
                 </div>
             </form>
         </div>
@@ -201,8 +201,8 @@
             <div class="modal-form">
                 <p class="confirm-modal-message" x-text="confirmDialog.message"></p>
                 <div class="modal-actions">
-                    <button type="button" class="btn-confirm-danger" @click="closeConfirm(true)" x-text="confirmDialog.confirmLabel"></button>
-                    <button type="button" class="btn-cancel" x-ref="confirmCancelBtn" @click="closeConfirm(false)">Cancel</button>
+                    <button type="button" class="btn btn--danger" @click="closeConfirm(true)">Yes</button>
+                    <button type="button" class="btn btn--action" x-ref="confirmCancelBtn" @click="closeConfirm(false)">No</button>
                 </div>
             </div>
         </div>

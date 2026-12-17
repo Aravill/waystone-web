@@ -9,15 +9,15 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=19"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=100">
-    <link rel="stylesheet" href="/static/notifications.css?v=15">
-    <link rel="stylesheet" href="/static/admin.css?v=5" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/styles.css?v=101">
+    <link rel="stylesheet" href="/static/notifications.css?v=16">
+    <link rel="stylesheet" href="/static/admin.css?v=6" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=22"></script>
+    <script defer src="/static/notifications.js?v=23"></script>
     <script defer src="/static/admin-tabs.js?v=2"></script>
     <script defer src="/static/admin-systems.js?v=2"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
@@ -62,10 +62,10 @@
             style="display: none;"></div>
 
         <section class="card" style="overflow-x: auto;">
-            <form @submit.prevent="addSystem()" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem;">
+            <form @submit.prevent="addSystem()" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem;">
                 <input type="text" x-model="newSystemName" placeholder="system name" required maxlength="64" style="flex: 1;">
                 <input type="file" x-ref="newSystemLogo" accept="image/png,image/jpeg,image/webp,image/gif">
-                <button type="submit" :disabled="loading" class="submit-btn">Add</button>
+                <button type="submit" :disabled="loading" class="btn btn--action">Add</button>
             </form>
             <table>
                 <thead>
@@ -84,11 +84,11 @@
                             </td>
                             <td x-text="s.name"></td>
                             <td>
-                                <div style="display: flex; gap: 0.375rem; flex-wrap: wrap;">
-                                    <button @click="renameSystem(s)" class="action-btn">Rename</button>
-                                    <label class="action-btn" style="cursor: pointer;">Logo<input type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif" @change="uploadLogo(s.id, $event.target.files[0]); $event.target.value = ''"></label>
-                                    <button x-show="s.logo_url" @click="removeLogo(s.id)" class="action-btn danger">Remove logo</button>
-                                    <button @click="confirmAction('Delete system', 'Delete ' + s.name + '? games using it keep the name as plain text.', () => deleteSystem(s.id))" class="action-btn danger">Delete</button>
+                                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                                    <button @click="renameSystem(s)" class="btn btn--plain btn--sm">Rename</button>
+                                    <label class="btn btn--plain btn--sm">Logo<input type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif" @change="uploadLogo(s.id, $event.target.files[0]); $event.target.value = ''"></label>
+                                    <button x-show="s.logo_url" @click="confirmAction('Remove logo', 'Remove the logo of ' + s.name + '?', () => removeLogo(s.id))" class="btn btn--danger btn--sm">Remove logo</button>
+                                    <button @click="confirmAction('Delete system', 'Delete ' + s.name + '? games using it keep the name as plain text.', () => deleteSystem(s.id))" class="btn btn--danger btn--sm">Delete</button>
                                 </div>
                             </td>
                         </tr>
@@ -106,8 +106,8 @@
                 <h3 x-text="confirmModal.title" style="margin-bottom: 0.75rem;"></h3>
                 <p x-text="confirmModal.message" class="form-hint" style="margin-bottom: 1.5rem;"></p>
                 <div style="display: flex; gap: 0.75rem; justify-content: center;">
-                    <button @click="confirmModal.onConfirm(); confirmModal.visible = false" class="action-btn danger">Confirm</button>
-                    <button @click="confirmModal.visible = false" class="action-btn">Cancel</button>
+                    <button @click="confirmModal.onConfirm(); confirmModal.visible = false" class="btn btn--danger">Yes</button>
+                    <button @click="confirmModal.visible = false" class="btn btn--action" x-init="$watch('confirmModal.visible', v => v && $nextTick(() => $el.focus()))">No</button>
                 </div>
             </div>
         </div>

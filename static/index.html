@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=19"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=100">
+    <link rel="stylesheet" href="/static/styles.css?v=101">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="signupPage()">
@@ -55,7 +55,7 @@
                     <input type="tel" id="phone" name="phone" x-model="formData.phone">
                 </div>
 
-                <button type="submit" class="submit-btn">Sign Up</button>
+                <button type="submit" class="btn btn--action btn--block">Sign Up</button>
                 <div id="message" class="message" :class="messageType" x-show="messageVisible" x-text="messageText"></div>
             </form>
         </div>

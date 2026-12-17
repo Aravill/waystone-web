@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=19"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=100">
+    <link rel="stylesheet" href="/static/styles.css?v=101">
     <style>
         .login-container {
             display: flex;
@@ -94,7 +94,7 @@
 
             <p id="discordError" class="login-error" role="alert" hidden></p>
             <div id="discordBox" hidden>
-                <a class="submit-btn discord-btn" id="discordLogin" href="/auth/discord/login">Log in with Discord</a>
+                <a class="btn btn--action btn--block discord-btn" id="discordLogin" href="/auth/discord/login">Log in with Discord</a>
             </div>
 
             <div id="requestCard" class="login-request" hidden>
@@ -108,8 +108,8 @@
                 </div>
                 <p id="requestText"></p>
                 <div class="login-request-actions">
-                    <a class="submit-btn discord-btn" id="requestRetry" href="/auth/discord/login" hidden>Log in with Discord</a>
-                    <a class="action-btn" href="/login.html" style="justify-content: center;">Back to login</a>
+                    <a class="btn btn--action btn--block discord-btn" id="requestRetry" href="/auth/discord/login" hidden>Log in with Discord</a>
+                    <a class="btn btn--plain btn--block" href="/login.html">Back to login</a>
                 </div>
             </div>
 
@@ -124,7 +124,7 @@
                     <label for="password">Password</label>
                     <input id="password" type="password" autocomplete="current-password" required>
                 </div>
-                <button type="submit" id="loginBtn" class="submit-btn">Enter</button>
+                <button type="submit" id="loginBtn" class="btn btn--action btn--block">Enter</button>
                 <div id="message" class="message" role="status"></div>
             </form>
             </details>
