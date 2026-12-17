@@ -63,7 +63,9 @@ on Home, Games and Characters (2026-12-17), then extended to all nav pages.
   initialised once.
 - E2E 100/100 (they run with reduced motion, so without the transitions).
 
-## Not done
+## Navigation from code
 
-- In-page navigation by `location.href = ...` (the codex's own links in JS, a game banner click)
-  still loads a whole page; `Turbo.visit(url)` would make those smooth too.
+`window.waystoneGo(url)` (`theme.js`) is a `Turbo.visit` where Drive runs, else a normal load; the
+pages use it instead of `window.location.href = ...` (after a save, rename, move or delete in the
+codex, a game banner click, ...). Redirects to the login page and the reload-only pages (invite,
+change password) still assign `location`.

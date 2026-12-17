@@ -276,7 +276,7 @@ function startBanners() {
         const url = bannerGameUrl(event);
         if (!url) return;
         if (event.ctrlKey || event.metaKey || event.shiftKey) window.open(url, '_blank', 'noopener');
-        else window.location.href = url;
+        else window.waystoneGo(url);
     });
     bannerList.addEventListener('auxclick', (event) => {
         const url = event.button === 1 ? bannerGameUrl(event) : '';

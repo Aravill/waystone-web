@@ -348,7 +348,7 @@ window.dashboardPage = function () {
                     await this.loadAgenda(true);
                     return;
                 }
-                window.location.href = '/codices/p/' + encodeURIComponent(data.page.id) + '/journal/edit';
+                window.waystoneGo('/codices/p/' + encodeURIComponent(data.page.id) + '/journal/edit');
             } catch (error) {
                 this.showMessage('Error: ' + error.message, 'error');
             } finally {

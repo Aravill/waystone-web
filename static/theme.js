@@ -155,6 +155,12 @@
         }
     }
 
+    // Navigation from code: a Turbo visit where Turbo Drive runs (turbo-glue.js), else a normal load.
+    window.waystoneGo = (url) => {
+        if (window.Turbo && window.Turbo.session.drive) window.Turbo.visit(url);
+        else window.location.assign(url);
+    };
+
     const isDark = () => root.dataset.theme
         ? root.dataset.theme === 'dark'
         : window.matchMedia('(prefers-color-scheme: dark)').matches;

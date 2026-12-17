@@ -512,7 +512,7 @@ window.gamePage = function () {
                     await this.load();
                     return;
                 }
-                window.location.href = this.journalUrl({ page_id: data.page.id }, '/edit');
+                window.waystoneGo(this.journalUrl({ page_id: data.page.id }, '/edit'));
             } catch (error) {
                 d.busy = false;
                 d.error = error.message;
@@ -979,7 +979,7 @@ window.gamePage = function () {
                     this.showMessage(data.error || 'Failed to delete game', 'error');
                     return;
                 }
-                window.location.href = '/campaigns'; // the game page no longer exists
+                window.waystoneGo('/campaigns'); // the game page no longer exists
             } catch (error) {
                 this.showMessage('Error deleting game: ' + error.message, 'error');
             } finally {

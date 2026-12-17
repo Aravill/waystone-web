@@ -242,7 +242,7 @@ window.notificationSettingsPage = function() {
                 });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.error || 'Could not copy from Discord.');
-                window.location.href = '/profile';
+                window.waystoneGo('/profile');
             } catch (e) {
                 this.showMessage(e.message, 'error');
             } finally {
