@@ -9,9 +9,9 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=8"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=90">
-    <link rel="stylesheet" href="/static/notifications.css?v=14">
-    <link rel="stylesheet" href="/static/admin.css?v=4">
+    <link rel="stylesheet" href="/static/styles.css?v=91">
+    <link rel="stylesheet" href="/static/notifications.css?v=15">
+    <link rel="stylesheet" href="/static/admin.css?v=5">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
     <style>
         .dc-field { display: block; margin-bottom: 1rem; max-width: 32rem; }
@@ -91,7 +91,7 @@
                         <input type="text" id="dcInvite" x-model="form.invite_url" placeholder="https://discord.gg/..." autocomplete="off">
                     </label>
                     <fieldset class="dc-events">
-                        <legend>Post to a game's channel when</legend>
+                        <legend>Post to a game’s channel when</legend>
                         <template x-for="o in data.event_options" :key="o.key">
                             <label class="check-label"><input type="checkbox" :checked="form.events.includes(o.key)" @change="toggleEvent(o.key, $event.target.checked)"> <span x-text="o.label"></span></label>
                         </template>
@@ -105,7 +105,7 @@
                     <h2 class="section-header">Games</h2>
                     <p class="form-hint" x-show="data.channels_error" x-text="data.channels_error"></p>
                     <p class="form-hint" x-show="!data.guild_id">Set the server ID above to pick channels.</p>
-                    <p class="form-hint" x-show="data.guild_id">Discord events: when a session is confirmed, the bot creates an event in the voice channel and the channel post links to it. Needs a text channel and a voice channel, and the bot's Create Events and Manage Events permissions.</p>
+                    <p class="form-hint" x-show="data.guild_id">Discord events: when a session is confirmed, the bot creates an event in the voice channel and the channel post links to it. Needs a text channel and a voice channel, and the bot’s Create Events and Manage Events permissions.</p>
                     <table class="dc-game">
                         <thead>
                             <tr><th>Game</th><th>Status</th><th>Channel</th><th></th><th>Discord events</th><th>Voice channel</th><th>Event cover</th></tr>

@@ -9,9 +9,9 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=8"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=90">
-    <link rel="stylesheet" href="/static/notifications.css?v=14">
-    <link rel="stylesheet" href="/static/admin.css?v=4">
+    <link rel="stylesheet" href="/static/styles.css?v=91">
+    <link rel="stylesheet" href="/static/notifications.css?v=15">
+    <link rel="stylesheet" href="/static/admin.css?v=5">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="adminUsersPage()">
@@ -111,7 +111,7 @@
 
         <!-- Search -->
         <div style="margin-bottom: 1rem;">
-            <input type="text" x-model="searchQuery" placeholder="search by username or name...">
+            <input type="text" x-model="searchQuery" placeholder="search by username or name…">
         </div>
 
         <!-- Users table -->
@@ -165,7 +165,7 @@
             <h2 class="section-header">Game Players</h2>
             <div style="margin-bottom: 1rem;">
                 <select x-model="selectedCampaignId" @change="newPlayerId = ''">
-                    <option value="">select a game...</option>
+                    <option value="">select a game…</option>
                     <template x-for="c in campaigns" :key="c.id">
                         <option :value="c.id" x-text="c.title"></option>
                     </template>
@@ -174,7 +174,7 @@
             <div x-show="selectedCampaign">
                 <form @submit.prevent="addPlayer()" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem;">
                     <select x-model="newPlayerId" required style="flex: 1;">
-                        <option value="">add a player...</option>
+                        <option value="">add a player…</option>
                         <template x-for="u in addablePlayers" :key="u.id">
                             <option :value="u.id" x-text="u.nickname || u.name || u.username"></option>
                         </template>

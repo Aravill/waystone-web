@@ -1,3 +1,4 @@
+/* Hallmark · checked: 2026-12-17 · genre: editorial (inferred) · scope: app · built: the project · redesign: polish · waived (style guide): 37 five families, 3 side rules, 54 eyebrows, 63 middle dots and arrows, 67 codices caps labels, F24 modal sheet, 39a primary hover opacity · v2.0.0 */
 /* Waystone "Scriptorium" theme. Spec: STYLE_GUIDE.md. Tokens only, never raw colours in components. */
 
 /* Fonts: vendored woff2 (SIL Open Font License), latin + latin-ext subsets. Inter for text, Barlow Condensed
@@ -202,6 +203,8 @@
     --backdrop: var(--folio);
     --shadow: rgba(43, 36, 28, 0.24);
     --scrim: rgba(43, 36, 28, 0.55);
+    --flash-lift: #fff;
+    --cx-backdrop: rgba(10, 8, 6, 0.78);
     color-scheme: light;
     --font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
@@ -246,7 +249,7 @@
    pokes past the edge (Android zooms out instead). html's value goes to the viewport;
    body's clip (not hidden, so no scroll container and sticky still works) cuts the overflow
    itself. Pinch-zoom keeps working. */
-html { overflow-x: hidden; }
+html { overflow-x: clip; }
 
 body {
     font: 1rem/1.55 var(--font-text);
@@ -294,10 +297,9 @@ a {
 .header::after {
     content: '';
     position: absolute;
-    left: 50%;
+    left: -100vmax;
+    right: -100vmax;
     bottom: -3px;
-    width: 100vw;
-    transform: translateX(-50%);
     border-bottom: 3px double var(--ink);
     pointer-events: none;
 }
@@ -501,6 +503,7 @@ a {
     font-weight: 400;
     line-height: 1.1;
     color: var(--ink);
+    text-wrap: balance;
 }
 
 .drop-cap {
@@ -522,6 +525,7 @@ h2 {
     font-size: 1.5625rem;
     font-weight: 400;
     color: var(--ink);
+    text-wrap: balance;
 }
 
 /* Red means you: the heading is ink, only the section mark is rubric */
@@ -705,6 +709,39 @@ button:disabled {
     border-color: var(--rubric);
 }
 
+/* Pressed: one step darker than hover, colour only */
+.submit-btn:active:not(:disabled),
+.btn-create:active:not(:disabled),
+.profile-setup-done:active:not(:disabled),
+.session-actions .btn-action-confirm:active:not(:disabled),
+.campaign-signup-btn:active:not(:disabled),
+#signupsModal .signups-btn-accept:active:not(:disabled),
+.toolbar-button:active:not(:disabled),
+.btn-action:active:not(:disabled),
+.btn-close:active:not(:disabled),
+.btn-response:active:not(:disabled),
+.btn-cancel:active:not(:disabled),
+.campaign-action-btn:active:not(:disabled),
+.campaign-link-button:active:not(:disabled),
+.nav-btn:active:not(:disabled),
+.panel-suggest:active:not(:disabled),
+#signupsModal .signups-btn-decline:active:not(:disabled),
+#signupsModal .signups-open-toggle:active:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 80%, var(--bg));
+    color: var(--bg);
+    border-color: color-mix(in srgb, var(--ink) 80%, var(--bg));
+}
+
+.danger-btn:active:not(:disabled),
+.btn-danger:active:not(:disabled),
+.btn-confirm-danger:active:not(:disabled),
+.session-actions .btn-action-cancel:active:not(:disabled),
+#signupsModal .signups-btn-kick:active:not(:disabled) {
+    background: color-mix(in srgb, var(--rubric) 80%, var(--ink));
+    color: var(--bg);
+    border-color: color-mix(in srgb, var(--rubric) 80%, var(--ink));
+}
+
 .submit-btn {
     width: 100%;
 }
@@ -789,6 +826,8 @@ textarea {
 }
 
 textarea:focus {
+    outline: 2px solid var(--rubric);
+    outline-offset: 0.125rem;
     border: 1px solid var(--rubric);
     padding-bottom: 0.625rem;
 }
@@ -1155,7 +1194,7 @@ select option {
 }
 
 .banner-flash-hi {
-    stop-color: color-mix(in srgb, var(--rubric) 25%, #fff);
+    stop-color: color-mix(in srgb, var(--rubric) 25%, var(--flash-lift));
 }
 
 .card-headpiece {
@@ -5134,9 +5173,7 @@ select option {
 
 .push-device-mark {
     margin-left: 0.5rem;
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: 0.8125rem;
     color: var(--rubric);
 }
 

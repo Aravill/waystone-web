@@ -310,3 +310,7 @@
     color: var(--bg);
     border-style: solid;
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .notif-btn, .notif-item { transition: none; }
+}

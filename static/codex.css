@@ -2147,8 +2147,10 @@ a.cx-chip--tag[aria-current] {
 }
 
 .cx-layout button:disabled {
-    opacity: 0.45;
-    cursor: default;
+    color: var(--muted);
+    outline: 1px dashed var(--line);
+    outline-offset: -1px;
+    cursor: not-allowed;
 }
 
 .cx-layout .cx-layout-toggle {
@@ -2267,11 +2269,12 @@ a.cx-chip--tag[aria-current] {
 }
 
 .cx-lightbox::backdrop {
-    background: rgba(10, 8, 6, 0.78);
+    background: var(--cx-backdrop);
 }
 
 html:has(dialog.cx-lightbox[open]) {
-    overflow: hidden;
+    overflow-x: clip;
+    overflow-y: hidden;
 }
 
 .cx-lightbox figure {
@@ -2712,7 +2715,7 @@ h4:hover > .cx-sec-copy,
 .cx-peek {
     position: fixed;
     z-index: 50;
-    width: min(18.75rem, calc(100vw - 1rem));
+    width: min(18.75rem, calc(100% - 1rem));
     padding: 0.75rem 0.875rem;
     background: var(--bg);
     border: 1px solid var(--ink);

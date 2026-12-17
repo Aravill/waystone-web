@@ -9,9 +9,9 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=8"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=90">
+    <link rel="stylesheet" href="/static/styles.css?v=91">
     <link rel="stylesheet" href="dashboard.css?v=17">
-    <link rel="stylesheet" href="/static/notifications.css?v=14">
+    <link rel="stylesheet" href="/static/notifications.css?v=15">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="dashboardPage()">
@@ -41,7 +41,7 @@
         <h1 class="page-title"><span class="drop-cap">W</span>elcome<span x-show="displayName">, <span x-text="displayName"></span></span></h1>
         <p class="page-subtitle" x-show="loaded" x-text="subtitle"></p>
 
-        <p class="home-status" x-show="loading && !loaded">Loading your agenda...</p>
+        <p class="home-status" x-show="loading && !loaded">Loading your agenda…</p>
         <div class="game-error" role="alert" x-show="loadError">
             <p x-text="loadError"></p>
             <button type="button" class="campaign-action-btn" @click="loadAgenda()">Try again</button>
@@ -106,7 +106,7 @@
             </div>
             <p class="home-push-text" x-show="pushNudge === 'ios'" x-text="pushIosHint"></p>
             <div class="home-start-row" x-show="pushNudge === 'off'">
-                <span>Get your Waystone notifications on this device, even when Waystone isn't open.</span>
+                <span>Get your Waystone notifications on this device, even when Waystone isn’t open.</span>
                 <button type="button" class="campaign-action-btn" :disabled="pushBusy" @click="pushTurnOn()">Turn on</button>
             </div>
         </section>
@@ -330,7 +330,7 @@
                     </div>
                 </section>
 
-                <p class="home-status" x-show="!isNewcomer && agenda.awaiting.length === 0 && agenda.ahead.length === 0 && agenda.in_progress.length === 0 && !nextSession && characterNudges.length === 0">You're all caught up, and no sessions are scheduled.</p>
+                <p class="home-status" x-show="!isNewcomer && agenda.awaiting.length === 0 && agenda.ahead.length === 0 && agenda.in_progress.length === 0 && !nextSession && characterNudges.length === 0">You’re all caught up, and no sessions are scheduled.</p>
             </div>
 
             <aside class="home-side">
@@ -402,7 +402,7 @@
                     </p>
                 </section>
 
-                <p class="home-fine">Something broken, or a feature you'd like? <a href="https://discord.gg/waystone" target="_blank" rel="noopener noreferrer">Tell us on Discord</a></p>
+                <p class="home-fine">Something broken, or a feature you’d like? <a href="https://discord.gg/waystone" target="_blank" rel="noopener noreferrer">Tell us on Discord</a></p>
             </aside>
         </div>
     </main>
