@@ -102,11 +102,14 @@
         // JS: a plain left click on a link to another page of the app moves the tab underline at
         // once, fades the content out (page-leaving, styles.css) and only then navigates. Runs on
         // window, after every other click handler, so links the page handles itself are left alone.
+        // Not where Turbo Drive runs: Turbo listens on window too and re-adds its listener on every
+        // click so it runs last, so this one would cancel the click first and turn every visit into a
+        // full document load (turbo-glue.js handles the leave there).
         if (!('CSSViewTransitionRule' in window)) {
             const LEAVE_MS = 200; // the fade-out in styles.css
             let movedFrom = null;
             window.addEventListener('click', (event) => {
-                if (event.defaultPrevented || event.button !== 0
+                if (window.Turbo?.session?.drive || event.defaultPrevented || event.button !== 0
                     || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
                 if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
