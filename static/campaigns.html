@@ -46,7 +46,7 @@
         </div>
         <div class="campaigns-section">
             <div id="campaignsList" class="campaigns-sections">
-                <p x-show="loading">Loading games...</p>
+                <p x-show="loading">Loading games…</p>
                 <template x-if="campaigns.length === 0 && !loading">
                     <p class="campaigns-empty">No games yet. Register the first one and invite the community to join.</p>
                 </template>
@@ -132,7 +132,7 @@
                         <template x-for="w in codices" :key="w.id"><option :value="w.id" x-text="w.name" :selected="w.id === formData.codex_id"></option></template>
                         <template x-for="w in (codexHidden ? [codexHidden] : [])" :key="w.id"><option :value="w.id" x-text="w.name + ' (no access)'" disabled :selected="w.id === formData.codex_id"></option></template>
                     </select>
-                    <small class="form-hint">Shown as a label on the game page. It doesn't change any links.</small>
+                    <small class="form-hint">Shown as a label on the game page. It doesn’t change any links.</small>
                 </div>
                 <div class="form-group">
                     <label for="campaignPlayerCount">Desired player count</label>
@@ -312,7 +312,7 @@
             </div>
             <div class="modal-form">
                 <p class="confirm-modal-message" x-text="signedUp.text"></p>
-                <p class="form-hint">It's optional, but it helps the DM plan around what you'd rather not meet at the table.</p>
+                <p class="form-hint">It’s optional, but it helps the DM plan around what you’d rather not meet at the table.</p>
                 <div class="modal-actions">
                     <a class="submit-btn" id="signedUpFill" href="/profile/consent">Fill it in</a>
                     <button type="button" class="btn-cancel" @click="closeSignedUp()">Close</button>

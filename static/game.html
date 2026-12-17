@@ -45,7 +45,7 @@
                 </template>
             </nav>
 
-            <p x-show="loading">Loading game...</p>
+            <p x-show="loading">Loading game…</p>
             <div class="game-error" role="alert" x-show="loadError">
                 <p x-text="loadError"></p>
                 <button type="button" class="campaign-action-btn" @click="load()">Try again</button>
@@ -324,7 +324,7 @@
                                     <template x-if="!selectedUpcoming && !selectedPlayed && !recording">
                                         <div class="game-panel-state">
                                             <div>
-                                                <p class="modal-eyebrow">Who's playing</p>
+                                                <p class="modal-eyebrow">Who’s playing</p>
                                                 <h3 class="panel-heading" tabindex="-1">Players</h3>
                                             </div>
                                             <div class="roster">
@@ -360,7 +360,7 @@
                                             <p class="modal-eyebrow" x-text="editingManual ? 'Off the calendar' : 'Played session'"></p>
                                             <h3 class="panel-heading" tabindex="-1" x-text="formTitle"></h3>
                                         </div>
-                                        <p class="form-hint" x-show="editingManual">For games played away from Waystone, or never put on the calendar. It's added to the session list by date.</p>
+                                        <p class="form-hint" x-show="editingManual">For games played away from Waystone, or never put on the calendar. It’s added to the session list by date.</p>
                                         <p class="form-hint" x-show="!editingManual" x-text="formatDate(form.date)"></p>
                                         <div class="form-group" x-show="editingManual">
                                             <label for="recDate">Date</label>
@@ -475,17 +475,17 @@
                                         <p x-show="contentGroups.length === 0">Nothing is listed as coming up.</p>
                                     </div>
                                     <p class="cc-clashline" x-show="clashCount > 0" x-text="clashLine"></p>
-                                    <p class="cc-meta">Everything else on the consent form won't come up. <span x-text="contentUpdatedLine"></span></p>
+                                    <p class="cc-meta">Everything else on the consent form won’t come up. <span x-text="contentUpdatedLine"></span></p>
                                 </div>
                             </template>
                             <template x-if="!campaign.content">
                                 <div>
                                     <p x-show="campaign.can_manage">Nothing listed yet. <button type="button" class="text-link" @click="openContent()">Say what may come up in this game &rarr;</button></p>
-                                    <p x-show="!campaign.can_manage">The DM hasn't listed what may come up in this game yet.</p>
+                                    <p x-show="!campaign.can_manage">The DM hasn’t listed what may come up in this game yet.</p>
                                 </div>
                             </template>
                             <p style="margin-top: 1rem" x-show="!campaign.can_see_consent"><a class="text-link" href="/profile/consent">Your consent form</a></p>
-                            <p class="form-hint" x-show="!campaign.can_see_consent">The table's answers show here once you're in the game.</p>
+                            <p class="form-hint" x-show="!campaign.can_see_consent">The table’s answers show here once you’re in the game.</p>
                         </section>
 
                         <template x-if="campaign.can_see_consent && table">
@@ -588,7 +588,7 @@
                 <div class="form-group" x-show="!repeat.edit">
                     <span class="repeat-pattern-label">Pattern</span>
                     <p class="repeat-pattern" x-text="repeatPattern()"></p>
-                    <span class="form-hint">This is the poll's current dates. Confirming a date removes the others, so set the dates up before you confirm.</span>
+                    <span class="form-hint">This is the poll’s current dates. Confirming a date removes the others, so set the dates up before you confirm.</span>
                 </div>
                 <p class="form-hint" x-show="repeat.existing && !repeat.edit" x-text="'This replaces the current schedule: ' + repeatReplaces() + '.'"></p>
                 <p class="poll-error" role="alert" x-show="repeat.error" x-text="repeat.error"></p>
@@ -626,7 +626,7 @@
             </div>
             <div class="modal-form">
                 <p class="confirm-modal-message" x-text="signedUp.text"></p>
-                <p class="form-hint">It's optional, but it helps the DM plan around what you'd rather not meet at the table.</p>
+                <p class="form-hint">It’s optional, but it helps the DM plan around what you’d rather not meet at the table.</p>
                 <div class="modal-actions">
                     <a class="submit-btn" id="signedUpFill" href="/profile/consent">Fill it in</a>
                     <button type="button" class="btn-cancel" @click="closeSignedUp()">Close</button>
@@ -646,7 +646,7 @@
                 <button type="button" class="modal-close" @click="closeContent()" aria-label="Close">&times;</button>
             </div>
             <form class="modal-form" @submit.prevent="saveContent()">
-                <p class="form-hint">Tick what may come up. Anything unticked won't. Everyone who can see the game sees this list, and players whose answers clash are told.</p>
+                <p class="form-hint">Tick what may come up. Anything unticked won’t. Everyone who can see the game sees this list, and players whose answers clash are told.</p>
                 <div class="cd-groups">
                     <template x-for="g in dialogGroups()" :key="g.id">
                         <div class="cd-group">
@@ -729,7 +729,7 @@
                 <button type="button" class="modal-close" @click="closePicker()" aria-label="Close">&times;</button>
             </div>
             <div class="modal-form">
-                <p x-show="picker.loading">Loading characters...</p>
+                <p x-show="picker.loading">Loading characters…</p>
                 <fieldset class="picker-list" x-show="!picker.loading && picker.characters.length > 0">
                     <legend class="game-field-label">Choose one</legend>
                     <template x-for="c in picker.characters" :key="c.id">
@@ -743,7 +743,7 @@
                         </label>
                     </template>
                 </fieldset>
-                <p class="panel-empty" x-show="!picker.loading && picker.characters.length === 0">You don't have any characters in this system yet.</p>
+                <p class="panel-empty" x-show="!picker.loading && picker.characters.length === 0">You don’t have any characters in this system yet.</p>
 
                 <button type="button" class="text-link" x-show="!picker.loading && !picker.creating" @click="picker.creating = true">+ New character</button>
                 <div class="picker-new" x-show="picker.creating && !picker.loading">

@@ -53,7 +53,7 @@
             :class="messageType === 'error' ? 'message error' : 'message success'"
             style="display: none;"></div>
 
-        <p x-show="!loaded">Loading...</p>
+        <p x-show="!loaded">Loading…</p>
 
         <div x-show="loaded" x-cloak>
             <template x-for="(g, gi) in activeGroups()" :key="g.key">

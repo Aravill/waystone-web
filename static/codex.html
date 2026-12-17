@@ -50,7 +50,7 @@
                 <template x-for="c in (allCodices || [])" :key="c.id">
                     <a :href="'/codices/c/' + encodeURIComponent(c.id)" :aria-current="c.id === currentCodexId ? 'page' : null" x-text="c.name"></a>
                 </template>
-                <p class="cx-pick-note" x-show="allCodices === null">Loading...</p>
+                <p class="cx-pick-note" x-show="allCodices === null">Loading…</p>
             </div>
         </div>
         <div class="cx-search" role="search" @click.outside="searchOpen = false" @focusout="if (!$event.relatedTarget || !$event.currentTarget.contains($event.relatedTarget)) searchOpen = false">
@@ -138,7 +138,7 @@
                     </template>
                 </nav>
 
-                <p x-show="loading">Loading...</p>
+                <p x-show="loading">Loading…</p>
                 <div class="game-error" role="alert" x-show="loadError">
                     <p x-text="loadError"></p>
                     <button type="button" class="campaign-action-btn" @click="load()">Try again</button>
@@ -161,7 +161,7 @@
                             </div>
                         </header>
                         <p class="cx-sub">Notes you jotted down in this codex. Only you can see them until you file them into a page.</p>
-                        <p class="same" x-show="notesLoading">Loading your inbox...</p>
+                        <p class="same" x-show="notesLoading">Loading your inbox…</p>
                         <p class="same" x-show="notesError" role="alert" x-text="notesError"></p>
                         <p class="inbox-empty" x-show="!notesLoading && !notesError && notes.length === 0">Your inbox is empty.<span x-show="canEdit"> Press <kbd>N</kbd> anywhere in this codex to jot something down.</span></p>
                         <ul class="notes" x-show="notes.length">
@@ -190,7 +190,7 @@
                             </div>
                         </header>
                         <p class="cx-sub" x-show="files.length" x-text="countLabel(files.length, 'file') + ' · ' + codexFileSize(filesTotal)"></p>
-                        <p class="same" x-show="filesLoading">Loading the files...</p>
+                        <p class="same" x-show="filesLoading">Loading the files…</p>
                         <p class="same" x-show="filesError" role="alert" x-text="filesError"></p>
                         <p class="inbox-empty" x-show="!filesLoading && !filesError && files.length === 0">No files are attached to any page.</p>
                         <ul class="cx-files" x-show="files.length">
@@ -218,7 +218,7 @@
                             </div>
                         </header>
                         <p class="cx-sub" x-text="graphSummary"></p>
-                        <p class="same" x-show="graphLoading">Loading the graph...</p>
+                        <p class="same" x-show="graphLoading">Loading the graph…</p>
                         <p class="same" x-show="graphError" role="alert" x-text="graphError"></p>
                         <div class="gv-legend" id="gvLegend" aria-label="Node colours"></div>
                         <div class="gv-stage" x-show="graphReady">
@@ -575,7 +575,7 @@
                             <h2 class="conflict-title"><span class="conflict-mark">§</span> <span x-text="conflictWho + ' saved revision ' + (conflict ? conflict.latest.number : '') + ' while you were editing'"></span></h2>
                             <p>Nothing is lost: your text is still in the editor below. This is what they changed:</p>
                             <div class="diff" x-show="conflict && conflict.html" x-html="conflict ? conflict.html : ''"></div>
-                            <p class="same" x-show="conflict && !conflict.html">Their revision didn't change the text.</p>
+                            <p class="same" x-show="conflict && !conflict.html">Their revision didn’t change the text.</p>
                             <div class="form-foot">
                                 <button type="button" class="submit-btn" :disabled="busy" @click="saveOnTop()">Save mine on top</button>
                                 <button type="button" class="btn-cancel conflict-discard" @click="discardMine()">Discard mine</button>
@@ -672,7 +672,7 @@
                 <!-- History -->
                 <template x-if="screen === 'history' && pageData">
                     <div>
-                        <p x-show="historyLoading || mapHist.loading">Loading history...</p>
+                        <p x-show="historyLoading || mapHist.loading">Loading history…</p>
                         <template x-if="isMap && !mapHist.loading">
                             <div>
                                 <h2 class="section-header">Pin changes</h2>
@@ -728,7 +728,7 @@
                                     </div>
                                     <span class="legend" x-show="historyMode === 'changes' && previousRevision">Against revision <span x-text="previousRevision ? previousRevision.number : ''"></span>: <ins>added</ins> · <del>removed</del></span>
                                 </div>
-                                <p class="same" x-show="bodyLoading">Loading this revision...</p>
+                                <p class="same" x-show="bodyLoading">Loading this revision…</p>
                                 <div x-show="historyMode === 'full'">
                                     <div class="game-text codex-text" x-html="codexMarkdown(selectedBody, null)"></div>
                                 </div>
@@ -942,8 +942,8 @@
                                 <button type="button" class="cx-type" role="radio" :aria-checked="dlg.kind === 'map' ? 'true' : 'false'" :tabindex="dlg.kind === 'map' ? 0 : -1" @click="dlg.kind = 'map'"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Map</strong><span>A picture you can zoom, with pins</span></button>
                             </div>
                         </div>
-                        <p class="cx-tpl-note" x-show="dlg.kind === 'timeline'">A timeline starts empty. Add its events once it is made. The type can't be changed later.</p>
-                        <p class="cx-tpl-note" x-show="dlg.kind === 'map'">A map starts empty. Add its image once it is made. The type can't be changed later.</p>
+                        <p class="cx-tpl-note" x-show="dlg.kind === 'timeline'">A timeline starts empty. Add its events once it is made. The type can’t be changed later.</p>
+                        <p class="cx-tpl-note" x-show="dlg.kind === 'map'">A map starts empty. Add its image once it is made. The type can’t be changed later.</p>
                         <div class="cx-np-cols" x-show="dlg.kind === 'lore'">
                             <div class="cx-np-pick">
                                 <p class="cx-np-label" id="dTplLabel">Start from</p>
@@ -1018,13 +1018,13 @@
                         <div class="form-group">
                             <p class="cx-np-label">Added to the end of the page</p>
                             <blockquote class="cx-np-note" x-text="addNotePreview"></blockquote>
-                            <p class="hint">Saved as a new revision noted "Added a quick note". The editor doesn't open.</p>
+                            <p class="hint">Saved as a new revision noted “Added a quick note”. The editor doesn’t open.</p>
                         </div>
                     </div>
                 </template>
                 <template x-if="dlg.type === 'createMissing'">
                     <div>
-                        <p class="hint">Your text links to pages that aren't written yet. Tick the ones to create now; the rest stay as wanted pages.</p>
+                        <p class="hint">Your text links to pages that aren’t written yet. Tick the ones to create now; the rest stay as wanted pages.</p>
                         <ul class="cx-cm-list">
                             <template x-for="r in dlg.rows" :key="r.title">
                                 <li>
@@ -1227,7 +1227,7 @@
                             <label class="cx-check"><input type="radio" name="dStKeep" value="headings" x-model="dlg.keep"><span>Headings only <small>The ## and ### headings, empty. Best for a structure to fill in.</small></span></label>
                             <label class="cx-check"><input type="radio" name="dStKeep" value="all" x-model="dlg.keep"><span>All the text <small>Pictures are not kept.</small></span></label>
                         </fieldset>
-                        <label class="cx-check"><input type="checkbox" x-model="dlg.tags"><span>New pages get this page's tags</span></label>
+                        <label class="cx-check"><input type="checkbox" x-model="dlg.tags"><span>New pages get this page’s tags</span></label>
                         <p class="hint">The template belongs to this codex. Anyone who can edit it can use, change or delete it.</p>
                     </div>
                 </template>
@@ -1327,7 +1327,7 @@
                         <div class="form-group">
                             <label for="dAliases">Other names, one per line</label>
                             <textarea id="dAliases" rows="5" x-model="dlg.text" x-ref="dlgFocus"></textarea>
-                            <p class="hint">A link like [[Hesk]] reaches this page if "Hesk" is one of its names. Each name is unique within the codex.</p>
+                            <p class="hint">A link like [[Hesk]] reaches this page if “Hesk” is one of its names. Each name is unique within the codex.</p>
                         </div>
                     </div>
                 </template>

@@ -46,7 +46,7 @@
         <h1 class="page-title" x-show="isOwn" x-cloak><span class="drop-cap">C</span>onsent form</h1>
         <h1 class="page-title" x-show="!isOwn && form" x-cloak x-text="form && form.user ? form.user.display_name : ''"></h1>
 
-        <p x-show="loading">Loading...</p>
+        <p x-show="loading">Loading…</p>
         <p class="game-error" role="alert" x-show="error" x-cloak x-text="error"></p>
 
         <template x-if="form">
@@ -119,7 +119,7 @@
                     <h2 class="section-header" id="otherHeading">Other topics</h2>
                     <template x-if="isOwn">
                         <div>
-                            <p class="form-hint">Anything the list doesn't cover, in your own words. Optional.</p>
+                            <p class="form-hint">Anything the list doesn’t cover, in your own words. Optional.</p>
                             <textarea id="otherText" aria-label="Other topics" maxlength="2000" x-model="otherText"></textarea>
                             <div class="cf-other-row">
                                 <button type="button" class="submit-btn" :disabled="otherBusy || otherText === form.other" @click="saveOther()">Save</button>
