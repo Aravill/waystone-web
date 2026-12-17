@@ -126,8 +126,18 @@
                 event.preventDefault();
                 if (link.classList.contains('nav-item')) {
                     movedFrom = document.querySelector('.nav-bar .nav-item.active');
+                    const from = movedFrom?.querySelector('.nav-ink')?.getBoundingClientRect();
                     movedFrom?.classList.remove('active');
                     link.classList.add('active');
+                    // Slide the mark across: start the new tab's ink where the old one was.
+                    const ink = link.querySelector('.nav-ink');
+                    const to = ink?.getBoundingClientRect();
+                    if (from && to && to.width) {
+                        ink.animate([
+                            { transformOrigin: 'left', transform: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})` },
+                            { transformOrigin: 'left', transform: 'none' },
+                        ], { duration: LEAVE_MS, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+                    }
                 }
                 root.classList.add('page-leaving');
                 setTimeout(() => location.assign(url.href), LEAVE_MS);
