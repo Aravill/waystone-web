@@ -10,7 +10,7 @@ function emptyForm() {
 
 window.gamePage = function () {
     return {
-        displayName: 'User',
+        displayName: window.waystoneCachedName || 'User',
         isAdmin: false,
         currentUserId: '',
         gameId: '',

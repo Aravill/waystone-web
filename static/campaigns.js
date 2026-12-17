@@ -593,7 +593,7 @@ function repeatDialogMixin() {
 // Campaigns Alpine component
 window.campaignsPage = function () {
     return {
-        displayName: 'User',
+        displayName: window.waystoneCachedName || 'User',
         isAdmin: false,
         codexAccess: false,
         currentUserId: '',

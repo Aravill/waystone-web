@@ -9,6 +9,38 @@
         if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
     } catch (e) { /* storage unavailable: follow the system theme */ }
 
+    // The nav's Codices and Admin tabs and the header name depend on /auth/current-user. The last
+    // answer is kept in localStorage and applied here, before first paint, so the tabs don't jump in
+    // on every page; refreshHeaderAvatar corrects it. Cleared on the login page (another user may log in).
+    const NAV_KEY = 'waystone-nav';
+    const applyNav = (nav) => {
+        root.classList.toggle('nav-codex', !!nav.codex);
+        root.classList.toggle('nav-admin', !!nav.admin);
+        // The header avatar's upload, drawn by styles.css over the first letter the page renders.
+        const avatar = typeof nav.avatar === 'string' ? nav.avatar : '';
+        root.classList.toggle('has-avatar', !!avatar);
+        if (avatar) root.style.setProperty('--header-avatar', `url("${encodeURI(avatar)}")`);
+        else root.style.removeProperty('--header-avatar');
+
+        // The name and its letter, shown by styles.css until the page's Alpine fills the header in.
+        const name = typeof nav.name === 'string' ? nav.name : '';
+        const cssString = (text) => '"' + text.replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ') + '"';
+        root.style.setProperty('--header-name', cssString(name));
+        root.style.setProperty('--header-initial', cssString((name || '?').charAt(0).toUpperCase()));
+    };
+    try {
+        if (location.pathname.startsWith('/login')) {
+            localStorage.removeItem(NAV_KEY);
+        } else {
+            const nav = JSON.parse(localStorage.getItem(NAV_KEY) || 'null');
+            if (nav && typeof nav === 'object') {
+                applyNav(nav);
+                // Pages start their displayName from this, so the header doesn't flash "User".
+                if (typeof nav.name === 'string') window.waystoneCachedName = nav.name;
+            }
+        }
+    } catch (e) { /* no cache: the tabs appear once the server answers */ }
+
     const isDark = () => root.dataset.theme
         ? root.dataset.theme === 'dark'
         : window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -30,24 +62,29 @@
         });
     });
 
-    // The header avatar shows the user's upload, over the first letter the page already renders.
-    // A background, so the page's x-text on the same element can't remove it. Failures keep the letter.
+    // Refreshes the nav cache, the Codices/Admin tabs and the header avatar from the server.
+    // Failures keep what is shown.
     window.refreshHeaderAvatar = async function () {
         const avatars = document.querySelectorAll('.user-menu-avatar');
         const codexLinks = document.querySelectorAll('[data-codex]');
-        if (avatars.length === 0 && codexLinks.length === 0) return;
+        const adminLinks = document.querySelectorAll('[data-admin]');
+        if (avatars.length === 0 && codexLinks.length === 0 && adminLinks.length === 0) return;
         try {
             const response = await fetch('/auth/current-user');
             if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) return;
             const user = await response.json();
+            const nav = {
+                codex: !!user.codex_access,
+                admin: (user.roles || []).includes('admin'),
+                name: user.display_name || user.username || '',
+                avatar: user.avatar_url || '',
+            };
+            applyNav(nav);
+            try { localStorage.setItem(NAV_KEY, JSON.stringify(nav)); } catch (e) { /* not cached */ }
             // Codex links start hidden and show only when the server allows it (the See Codices right, or admin).
-            codexLinks.forEach((el) => { el.hidden = !user.codex_access; });
-            const url = user.avatar_url || '';
-            avatars.forEach((el) => {
-                el.classList.toggle('has-image', !!url);
-                el.style.backgroundImage = url ? `url("${encodeURI(url)}")` : '';
-            });
-        } catch (e) { /* keep the letter */ }
+            codexLinks.forEach((el) => { el.hidden = !nav.codex; });
+            adminLinks.forEach((el) => { el.hidden = !nav.admin; });
+        } catch (e) { /* keep what is shown */ }
     };
 
     document.addEventListener('DOMContentLoaded', () => {

@@ -42,7 +42,7 @@ function characterCodexPageUrl(p) {
 // Shared by both pages: the signed-in user, the toast and logout.
 function characterPageBase() {
     return {
-        displayName: 'User',
+        displayName: window.waystoneCachedName || 'User',
         isAdmin: false,
         codexAccess: false,
         currentUserId: '',

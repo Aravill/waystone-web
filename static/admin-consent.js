@@ -14,7 +14,7 @@ window.adminConsentPage = function () {
     }));
 
     return {
-        displayName: '',
+        displayName: window.waystoneCachedName || '',
         isAdmin: false,
         loaded: false,
         busy: false,

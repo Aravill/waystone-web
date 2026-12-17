@@ -1,7 +1,7 @@
 // Signup Page Alpine component
 window.signupPage = function() {
     return {
-        displayName: 'User',
+        displayName: window.waystoneCachedName || 'User',
         messageVisible: false,
         messageText: '',
         messageType: '',

@@ -304,8 +304,10 @@ a {
     pointer-events: none;
 }
 
+/* Both sides take an equal share of the free space, so the nav sits still while theme.js and
+   notifications.js fill in the right side after first paint. */
 .header-left {
-    flex: 0 0 auto;
+    flex: 1 1 0;
 }
 
 .logo {
@@ -334,7 +336,8 @@ a {
 }
 
 .header-right {
-    flex: 0 0 auto;
+    flex: 1 1 0;
+    justify-content: flex-end;
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -393,7 +396,18 @@ a {
     text-align: center;
 }
 
-.user-menu-avatar.has-image {
+/* Until Alpine fills the header in, the name and letter come from theme.js's cache. */
+.user-menu-name:empty::before {
+    content: var(--header-name, '');
+}
+
+.user-menu-avatar:empty::before {
+    content: var(--header-initial, '');
+}
+
+/* theme.js sets has-avatar and --header-avatar on <html> before first paint. */
+.has-avatar .user-menu-avatar {
+    background-image: var(--header-avatar);
     background-position: center;
     background-size: cover;
     color: transparent;
@@ -446,9 +460,17 @@ a {
 }
 
 .nav-bar {
+    position: relative; /* holds .nav-ink */
     display: flex;
     flex-wrap: wrap;
     gap: 1.75rem;
+}
+
+/* Codices and Admin start hidden; theme.js puts the last known access on <html> before first paint,
+   so they are there from the start instead of jumping in once /auth/current-user answers. */
+.nav-codex .nav-bar .nav-item[data-codex][hidden],
+.nav-admin .nav-bar .nav-item[data-admin][hidden] {
+    display: block;
 }
 
 .nav-item {
@@ -469,6 +491,56 @@ a {
 .nav-item.active {
     color: var(--ink);
     border-bottom-color: var(--rubric);
+}
+
+/* The active tab's underline is one bar (.nav-ink) anchored under it. It has a view-transition-name,
+   so moving to another tab slides it across while the rest of the page cross-fades
+   (@view-transition below). Without anchor positioning the tab keeps its own border. */
+.nav-ink {
+    display: none;
+}
+
+@supports (anchor-name: --a) {
+    .nav-item.active {
+        anchor-name: --nav-active;
+        border-bottom-color: transparent;
+    }
+
+    .nav-bar:has(.nav-item.active) .nav-ink {
+        display: block;
+        position: absolute;
+        position-anchor: --nav-active;
+        left: anchor(left);
+        right: anchor(right);
+        top: calc(anchor(bottom) - 2px);
+        height: 2px;
+        background: var(--rubric);
+        pointer-events: none;
+        view-transition-name: nav-ink;
+    }
+}
+
+/* Moving between pages: the header stays put (it renders the same on both), the content
+   cross-fades and the tab underline slides. Browsers without cross-document view transitions
+   (Firefox for now) just load the page as before. */
+@view-transition {
+    navigation: auto;
+}
+
+::view-transition-group(*) {
+    animation-duration: 0.28s;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @view-transition {
+        navigation: none;
+    }
 }
 
 /* ---------- Page shell ---------- */

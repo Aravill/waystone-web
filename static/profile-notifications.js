@@ -2,7 +2,7 @@
 // the Discord link. The inbox always gets everything.
 window.notificationSettingsPage = function() {
     return {
-        displayName: 'User',
+        displayName: window.waystoneCachedName || 'User',
         isAdmin: false,
         hasPassword: true,
         loaded: false,

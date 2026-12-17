@@ -1,6 +1,6 @@
 window.adminDiscordPage = function () {
     return {
-        displayName: '',
+        displayName: window.waystoneCachedName || '',
         isAdmin: false,
         loaded: false,
         saving: false,

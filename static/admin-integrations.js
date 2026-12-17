@@ -3,7 +3,7 @@ const CALENDAR_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
 
 window.adminIntegrationsPage = function () {
     return {
-        displayName: '',
+        displayName: window.waystoneCachedName || '',
         isAdmin: false,
         loaded: false,
         users: [],

@@ -3,7 +3,7 @@
 // Relies on campaigns.js for CONSENT_SCALE, consentChipHtml, consentDay and escapeHtml.
 window.consentPage = function () {
     return {
-        displayName: 'User',
+        displayName: window.waystoneCachedName || 'User',
         isAdmin: false,
         viewedId: '',
         isOwn: true,

@@ -1,6 +1,6 @@
 window.adminAccessPage = function () {
     return {
-        displayName: '',
+        displayName: window.waystoneCachedName || '',
         isAdmin: false,
         loaded: false,
         users: [],

@@ -1,6 +1,6 @@
 window.adminSystemsPage = function () {
     return {
-        displayName: '',
+        displayName: window.waystoneCachedName || '',
         isAdmin: false,
         loading: false,
         systems: [],
