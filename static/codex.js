@@ -964,37 +964,51 @@ window.codexPage = function () {
             }
             this.loadUsers();
             this.tagFilter = (new URLSearchParams(location.search).get('tag') || '').trim();
-            document.addEventListener('keydown', (event) => this.onGlobalKey(event));
-            document.addEventListener('click', (event) => this.onImageClick(event));
-            window.addEventListener('hashchange', () => {
+            this.listen(document, 'keydown', (event) => this.onGlobalKey(event));
+            this.listen(document, 'click', (event) => this.onImageClick(event));
+            this.listen(window, 'hashchange', () => {
                 if (this.screen === 'page' && this.page) this.goToSection();
             });
-            window.matchMedia('(min-width: 901px)').addEventListener('change', (e) => e.matches && this.closeNav(false));
-            window.addEventListener('scroll', () => {
+            this.listen(window.matchMedia('(min-width: 901px)'), 'change', (e) => e.matches && this.closeNav(false));
+            this.listen(window, 'scroll', () => {
                 if (this.peek.open) this.hidePeek();
                 if (this.searchOpen) this.placeResults();
             }, { passive: true });
             // A file dropped outside the drop targets of the editor would make the browser open it and
             // leave the draft: take it as an upload instead.
-            window.addEventListener('dragover', (event) => {
+            this.listen(window, 'dragover', (event) => {
                 if (this.screen === 'edit' && this.hasFiles(event)) event.preventDefault();
             });
-            window.addEventListener('drop', (event) => {
+            this.listen(window, 'drop', (event) => {
                 if (this.screen === 'edit' && this.hasFiles(event)) this.onDrop(event);
             });
-            window.addEventListener('beforeunload', (event) => {
+            this.listen(window, 'beforeunload', (event) => {
                 if (this.isDirty || this.uploading || this.attach.busy || this.mapUp.busy) {
                     event.preventDefault();
                     event.returnValue = '';
                 }
             });
             // A tab closed within the 800 ms wait still keeps the last keystrokes.
-            window.addEventListener('pagehide', () => {
+            this.listen(window, 'pagehide', () => {
                 if (this.draftTimer) this.writeDraft();
             });
             codexDraftPrune();
             await this.load();
             this.showArrivalMessage();
+        },
+
+        // Window and document listeners, kept so destroy() can remove them: Turbo swaps the page away
+        // without unloading it (turbo-glue.js).
+        listen(target, type, handler, options) {
+            target.addEventListener(type, handler, options);
+            (this._unlisten ||= []).push(() => target.removeEventListener(type, handler, options));
+        },
+
+        destroy() {
+            if (this.draftTimer) this.writeDraft(); // what pagehide does when the tab closes
+            (this._unlisten || []).forEach((off) => off());
+            this._unlisten = [];
+            this.unmountMap?.();
         },
 
         // /codices, /codices/help, /codices/c/{id}[/slug], /codices/c/{id}/graph, /codices/c/{id}/inbox, /codices/c/{id}/attachments, /codices/p/{id}/{slug}[/edit|/history]

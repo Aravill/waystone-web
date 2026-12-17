@@ -95,6 +95,12 @@
             return this.mapPins.map((p) => ({ id: p.id, x: p.x, y: p.y, name: p.name, icon: p.icon, color: p.color, linked: !!p.linked }));
         },
 
+        // Leaving the page (codexPage.destroy): Leaflet and its resize watcher go.
+        unmountMap() {
+            if (view) view.destroy();
+            view = null;
+        },
+
         // Shows the map in its stage, or brings a shown one up to date. Called after every load and change.
         async mountMap() {
             const el = document.getElementById('cxMap');
@@ -135,7 +141,7 @@
             // Handlers of Alpine live on elements; the map's own keys are the document's.
             if (!this.mapKeysOn) {
                 this.mapKeysOn = true;
-                document.addEventListener('keydown', (event) => this.onMapKey(event));
+                this.listen(document, 'keydown', (event) => this.onMapKey(event));
             }
             const q = new URLSearchParams(location.search);
             const pin = q.get('pin');

@@ -10,16 +10,15 @@
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=14"></script>
     <link rel="stylesheet" href="/static/styles.css?v=96">
-    <link rel="stylesheet" href="dashboard.css?v=17">
+    <link rel="stylesheet" href="/static/dashboard.css?v=17" data-turbo-track="dynamic">
     <link rel="stylesheet" href="/static/notifications.css?v=15">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
-    <!-- Turbo spike: the same scripts on Home, Games and Characters, in <head>, so a Turbo swap runs none twice -->
+    <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
-    <script defer src="/static/turbo-glue.js?v=4"></script>
+    <script defer src="/static/turbo-glue.js?v=5"></script>
     <script defer src="/static/notifications.js?v=22"></script>
     <script defer src="/static/campaigns.js?v=74"></script>
-    <script defer src="/static/characters.js?v=6"></script>
     <script defer src="/static/dashboard.js?v=10"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
@@ -29,9 +28,9 @@
             <a href="/" class="logo">Waystone</a>
         </div>
         <nav class="nav-bar" aria-label="Main">
-            <a href="/" class="nav-item active" aria-current="page" data-page="dashboard" data-turbo="true"><span class="nav-ink" aria-hidden="true"></span>Home</a>
-            <a href="/campaigns" class="nav-item" data-page="campaigns" data-turbo="true"><span class="nav-ink" aria-hidden="true"></span>Games</a>
-            <a href="/characters" class="nav-item" data-page="characters" data-turbo="true"><span class="nav-ink" aria-hidden="true"></span>Characters</a>
+            <a href="/" class="nav-item active" aria-current="page" data-page="dashboard"><span class="nav-ink" aria-hidden="true"></span>Home</a>
+            <a href="/campaigns" class="nav-item" data-page="campaigns"><span class="nav-ink" aria-hidden="true"></span>Games</a>
+            <a href="/characters" class="nav-item" data-page="characters"><span class="nav-ink" aria-hidden="true"></span>Characters</a>
             <a href="/codices" class="nav-item" data-page="codex" data-codex hidden><span class="nav-ink" aria-hidden="true"></span>Codices</a>
             <a href="/admin/users" class="nav-item" data-page="admin-users" data-admin hidden><span class="nav-ink" aria-hidden="true"></span>Admin</a>
         </nav>

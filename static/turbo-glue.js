@@ -1,19 +1,63 @@
-// Turbo Drive spike (Home, Games, Characters only). Turbo fetches the next page and swaps <body>
-// instead of loading a new document. Drive is off by default: only links with data-turbo="true"
-// go through it, so every other page keeps loading as before.
+// Turbo Drive: a link to another page of the app fetches it and swaps <body> instead of loading a
+// new document, so the header stays and the change can animate (docs/design/turbo-drive.md).
+// Pages that must load whole (login, invite, blocked, jukebox, change password) carry
+// <meta name="turbo-visit-control" content="reload">.
 //
 // What a swap needs here:
 // - The header (#site-header, data-turbo-permanent) is kept as is, with the inbox, jukebox and theme
 //   toggle that notifications.js and theme.js put in it once. It has its own Alpine scope
 //   (headerUser) instead of reading the page component's displayName.
-// - Page scripts sit in <head> (deferred, absolute URLs) so each runs once; Turbo adds a new page's
-//   head scripts but never runs one twice. The old body's Alpine components are destroyed (each
-//   component's destroy() runs) and the new body's initialised by hand after the swap.
+// - Page scripts sit in <head> (deferred, /static/ URLs) so each runs once; Turbo adds a new page's
+//   head scripts (in order) but doesn't wait for them, so the render waits here until they've run.
+// - The old body's Alpine components are destroyed (each component's destroy() runs) and the new
+//   body's initialised by hand after the swap.
 // - The tab underline and the content reveal (theme.js) are redone inside the render, so the
 //   view transition (meta view-transition) sees the old tab before and the new one after.
 (function () {
     if (!window.Turbo) return;
-    Turbo.session.drive = false;
+
+    // Links the browser must follow itself: API and auth routes, files and downloads (Turbo would
+    // fetch a 100 MB attachment only to load it again).
+    document.addEventListener('turbo:click', (event) => {
+        const url = new URL(event.detail.url);
+        const link = event.target instanceof Element ? event.target.closest('a') : null;
+        if (/^\/(api|auth|static|files)\//.test(url.pathname) || link?.hasAttribute('download')) event.preventDefault();
+    });
+
+    // Pages guard unsaved work with beforeunload, which a Turbo visit never fires: ask them the same
+    // question first (their handlers call preventDefault when something would be lost).
+    document.addEventListener('turbo:before-visit', (event) => {
+        const probe = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(probe);
+        if (probe.defaultPrevented && !window.confirm('Leave this page? Changes you made may not be saved.')) {
+            event.preventDefault();
+        }
+    });
+
+    // Pages tidy their address with history.replaceState(null, ...); a null state would wipe Turbo's
+    // own entry state, and Back to that entry would then change the address but not the page.
+    const replaceState = history.replaceState.bind(history);
+    history.replaceState = function (state, title, url) {
+        if (state == null && history.state && history.state.turbo) state = history.state;
+        return replaceState(state, title, url);
+    };
+
+    // Scripts Turbo adds to <head> for the next page: the render waits until they have run, so the
+    // page's Alpine component (window.xxxPage) exists when its body is initialised.
+    const pendingScripts = new Set();
+    new MutationObserver((records) => {
+        for (const record of records) {
+            for (const node of record.addedNodes) {
+                if (node.tagName !== 'SCRIPT' || !node.src) continue;
+                const done = new Promise((resolve) => {
+                    node.addEventListener('load', resolve, { once: true });
+                    node.addEventListener('error', resolve, { once: true });
+                });
+                pendingScripts.add(done);
+                done.then(() => pendingScripts.delete(done));
+            }
+        }
+    }).observe(document.head, { childList: true });
 
     // header is the permanent element itself: during the render Turbo parks it outside the document
     // (a placeholder stands in), so it can't be looked up there.
@@ -26,6 +70,7 @@
         });
     };
 
+    let oldBody = null;
     document.addEventListener('turbo:before-render', (event) => {
         const page = event.detail.newBody.querySelector('.nav-bar .nav-item.active')?.dataset.page || '';
         const header = document.getElementById('site-header');
@@ -41,11 +86,14 @@
             else render(current, next);
             setActiveTab(header, page);
         };
+        if (pendingScripts.size) {
+            event.preventDefault();
+            Promise.all([...pendingScripts]).then(() => event.detail.resume());
+        }
     });
 
     // By now the header is in the new body: already initialised, so initTree leaves it alone, while
     // the old body holds only Turbo's plain copy of it.
-    let oldBody = null;
     document.addEventListener('turbo:render', () => {
         if (!oldBody || !window.Alpine) return;
         window.Alpine.destroyTree(oldBody);
