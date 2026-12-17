@@ -48,6 +48,8 @@
     // loading state after REVEAL_CAP ms. There is no lower bound: a page whose data is in shows at
     // once, under the old page's fade-out. Off under reduced motion and on the login pages.
     const REVEAL_CAP = 900;
+    // How long page-reveal stays on: the longest animation (Home's last section rising) must finish first.
+    const REVEAL_PLAY = 1300;
     if (!location.pathname.startsWith('/login')
         && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         root.classList.add('page-loading');
@@ -61,7 +63,7 @@
             revealed = true;
             root.classList.remove('page-loading');
             root.classList.add('page-reveal');
-            setTimeout(() => { if (g === gen) root.classList.remove('page-reveal'); }, 400);
+            setTimeout(() => { if (g === gen) root.classList.remove('page-reveal'); }, REVEAL_PLAY);
         };
         const check = () => {
             if (revealed || !domReady || inflight > 0) return;
