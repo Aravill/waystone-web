@@ -914,6 +914,7 @@ window.codexPage = function () {
         picBusy: false,
         localSeq: 0,
         navOpen: false,
+        widthAnim: false, // true while the page width changes (the transition in codex.css)
         navAnim: false, // the drawer only animates after the first open, so it never slides shut on load
         hashScrolled: false,
         allCodices: null,
@@ -1009,6 +1010,7 @@ window.codexPage = function () {
             (this._unlisten || []).forEach((off) => off());
             this._unlisten = [];
             this.unmountMap?.();
+            clearTimeout(this._widthTimer);
         },
 
         // /codices, /codices/help, /codices/c/{id}[/slug], /codices/c/{id}/graph, /codices/c/{id}/inbox, /codices/c/{id}/attachments, /codices/p/{id}/{slug}[/edit|/history]
@@ -1127,9 +1129,16 @@ window.codexPage = function () {
         },
 
         setPageWidth(w) {
+            if (w === this.pageWidth) return;
+            clearTimeout(this._widthTimer);
+            this.widthAnim = true; // animates only this change, not screen switches or the first paint
             this.pageWidth = w;
             try { localStorage.setItem('codex-page-width', w); } catch (e) { /* not saved */ }
-            this.$nextTick(() => document.dispatchEvent(new Event('codex-width'))); // the graph refits
+            const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380;
+            this._widthTimer = setTimeout(() => {
+                this.widthAnim = false;
+                document.dispatchEvent(new Event('codex-width')); // the graph refits at its final size
+            }, ms);
         },
 
         // Short lists on the homes and in the side panel show CODEX_LIST_PAGE rows at a time.

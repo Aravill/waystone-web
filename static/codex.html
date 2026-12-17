@@ -11,7 +11,7 @@
     <script src="/static/theme.js?v=15"></script>
     <link rel="stylesheet" href="/static/styles.css?v=96">
     <link rel="stylesheet" href="/static/notifications.css?v=15">
-    <link rel="stylesheet" href="/static/codex.css?v=61" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/codex.css?v=62" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
@@ -26,7 +26,7 @@
     <script defer src="/static/codex-pins.js?v=1"></script>
     <script defer src="/static/codex-map.js?v=2"></script>
     <script defer src="/static/codex-map-page.js?v=3"></script>
-    <script defer src="/static/codex.js?v=56"></script>
+    <script defer src="/static/codex.js?v=57"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -91,7 +91,7 @@
         <button type="button" class="cx-note" x-show="canNote" x-cloak aria-label="Quick note" aria-keyshortcuts="N" title="Quick note (N)" @click="openQuickNote()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M9 12h6M12 9v6"/></svg><span>Note</span><kbd aria-hidden="true">N</kbd></button>
     </div>
 
-    <div class="cx-shell" :class="{ ['cx-shell--' + screen]: true, ['cx-width--' + pageWidth]: true, 'nav-open': navOpen, 'nav-anim': navAnim }" @keydown.escape.window="navOpen && closeNav()">
+    <div class="cx-shell" :class="{ ['cx-shell--' + screen]: true, ['cx-width--' + pageWidth]: true, 'cx-width-anim': widthAnim, 'nav-open': navOpen, 'nav-anim': navAnim }" @keydown.escape.window="navOpen && closeNav()">
         <div class="cx-scrim" @click="closeNav()"></div>
 
         <!-- Left nav: the folder tree. A drawer on phones. -->
