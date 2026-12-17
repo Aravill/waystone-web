@@ -872,6 +872,16 @@ function codexHistory(mode, url) {
     const idx = (history.state && history.state.codexIdx) || 0;
     history[mode + 'State']({ codexKey: codexRandomId(), codexIdx: mode === 'push' ? idx + 1 : idx }, '', target.href);
 }
+// Our popstate listener has to run before Turbo's (Chromium runs listeners on the window in the order they were
+// added, whatever their capture flag), so Turbo's is taken off and put back behind ours. Returns the remover.
+function codexListenPopFirst(handler) {
+    const h = codexTurboHistory();
+    const turboPop = h && h.onPopState;
+    if (turboPop) window.removeEventListener('popstate', turboPop, false);
+    window.addEventListener('popstate', handler, true);
+    if (turboPop) window.addEventListener('popstate', turboPop, false);
+    return () => window.removeEventListener('popstate', handler, true);
+}
 // What identifies the history entry on screen (Turbo's restoration id, else ours), and its position.
 function codexEntryKey() {
     const s = history.state;
@@ -1081,7 +1091,7 @@ window.codexPage = function () {
             // Links and Back/Forward inside /codices never reach Turbo (see navigate).
             this.listen(this.$el, 'click', (event) => this.onLinkClick(event));
             this.listen(this.$el, 'auxclick', (event) => this.onAuxClick(event));
-            this.listen(window, 'popstate', (event) => this.onPop(event), true);
+            (this._unlisten ||= []).push(codexListenPopFirst((event) => this.onPop(event)));
             this.listen(document, 'turbo:before-prefetch', (event) => {
                 if (event.target && event.target.href && codexInApp(event.target.href)) event.preventDefault();
             });
@@ -1530,7 +1540,7 @@ window.codexPage = function () {
                 this.tocHashDone = true; // the remembered scroll wins over the #heading
                 this.hashScrolled = true;
             }
-            this.$nextTick(() => this.restoreScroll(intent, r));
+            this.$nextTick(() => requestAnimationFrame(() => this.restoreScroll(intent, r))); // once the new content has its height
         },
         restoreScroll(intent, r) {
             let y = null;
@@ -2357,8 +2367,7 @@ window.codexPage = function () {
             }
         },
         // Links the mentions in one page; returns 'linked', 'stale' or 'failed' (failures are reported here).
-        async linkMentionsIn(m, quiet) {
-            const id = this.page.id;
+        async linkMentionsIn(m, quiet, id = this.page.id) {
             const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(id)}/mentions/link`, 'POST', { from_page_id: m.page.id, base_revision: m.current_revision });
             if (response.status === 409 && data.code === 'stale_base') return 'stale';
             if (!response.ok) {
@@ -2394,12 +2403,14 @@ window.codexPage = function () {
         async linkAllMentions() {
             if (this.mentions.busy) return;
             const todo = [...this.mentions.list];
+            const id = this.page.id; // the page the list belongs to, whatever is on screen when each one lands
             this.mentions.busy = true;
             let pages = 0, mentions = 0, stale = 0;
             try {
                 for (const m of todo) {
+                    if (!this.page || this.page.id !== id) return; // navigated away: the rest is not done
                     this.mentions.progress = `Linking ${pages + stale + 1} of ${todo.length}…`;
-                    const res = await this.linkMentionsIn(m, true);
+                    const res = await this.linkMentionsIn(m, true, id);
                     if (res === 'failed') break;
                     if (res === 'stale') stale++;
                     else {

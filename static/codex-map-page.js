@@ -482,8 +482,10 @@
             this.closePin();
             this.mapUp.busy = true;
             this.mapUp.pct = 0;
+            const pageId = this.page.id; // what is on screen may change while it uploads
             try {
                 const { status, data } = await codexUpload('POST', this.mapUrl('images'), file, (p) => { this.mapUp.pct = p; });
+                if (!this.page || this.page.id !== pageId) return;
                 if (status !== 201) {
                     this.showMessage(status === 401 ? 'Your login has expired. Log in again in another tab, then try again.' : this.sentence(data.error || 'Could not save the image'), 'error');
                     return;

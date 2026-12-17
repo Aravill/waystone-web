@@ -1757,7 +1757,7 @@ button.wikilink {
     }
 }
 
-.cx-head--draw {
+.cx-head.cx-head--draw {
     position: relative;
     border-bottom-color: color-mix(in srgb, var(--rubric) 30%, transparent);
 }
