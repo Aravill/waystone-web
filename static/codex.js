@@ -964,37 +964,51 @@ window.codexPage = function () {
             }
             this.loadUsers();
             this.tagFilter = (new URLSearchParams(location.search).get('tag') || '').trim();
-            document.addEventListener('keydown', (event) => this.onGlobalKey(event));
-            document.addEventListener('click', (event) => this.onImageClick(event));
-            window.addEventListener('hashchange', () => {
+            this.listen(document, 'keydown', (event) => this.onGlobalKey(event));
+            this.listen(document, 'click', (event) => this.onImageClick(event));
+            this.listen(window, 'hashchange', () => {
                 if (this.screen === 'page' && this.page) this.goToSection();
             });
-            window.matchMedia('(min-width: 901px)').addEventListener('change', (e) => e.matches && this.closeNav(false));
-            window.addEventListener('scroll', () => {
+            this.listen(window.matchMedia('(min-width: 901px)'), 'change', (e) => e.matches && this.closeNav(false));
+            this.listen(window, 'scroll', () => {
                 if (this.peek.open) this.hidePeek();
                 if (this.searchOpen) this.placeResults();
             }, { passive: true });
             // A file dropped outside the drop targets of the editor would make the browser open it and
             // leave the draft: take it as an upload instead.
-            window.addEventListener('dragover', (event) => {
+            this.listen(window, 'dragover', (event) => {
                 if (this.screen === 'edit' && this.hasFiles(event)) event.preventDefault();
             });
-            window.addEventListener('drop', (event) => {
+            this.listen(window, 'drop', (event) => {
                 if (this.screen === 'edit' && this.hasFiles(event)) this.onDrop(event);
             });
-            window.addEventListener('beforeunload', (event) => {
+            this.listen(window, 'beforeunload', (event) => {
                 if (this.isDirty || this.uploading || this.attach.busy || this.mapUp.busy) {
                     event.preventDefault();
                     event.returnValue = '';
                 }
             });
             // A tab closed within the 800 ms wait still keeps the last keystrokes.
-            window.addEventListener('pagehide', () => {
+            this.listen(window, 'pagehide', () => {
                 if (this.draftTimer) this.writeDraft();
             });
             codexDraftPrune();
             await this.load();
             this.showArrivalMessage();
+        },
+
+        // Window and document listeners, kept so destroy() can remove them: Turbo swaps the page away
+        // without unloading it (turbo-glue.js).
+        listen(target, type, handler, options) {
+            target.addEventListener(type, handler, options);
+            (this._unlisten ||= []).push(() => target.removeEventListener(type, handler, options));
+        },
+
+        destroy() {
+            if (this.draftTimer) this.writeDraft(); // what pagehide does when the tab closes
+            (this._unlisten || []).forEach((off) => off());
+            this._unlisten = [];
+            this.unmountMap?.();
         },
 
         // /codices, /codices/help, /codices/c/{id}[/slug], /codices/c/{id}/graph, /codices/c/{id}/inbox, /codices/c/{id}/attachments, /codices/p/{id}/{slug}[/edit|/history]
@@ -2040,7 +2054,7 @@ window.codexPage = function () {
                 this.notes.unshift(data.note);
                 this.showMessage('In your inbox.', 'success');
             } else {
-                this.showMessage('In your inbox.', 'success', { label: 'Open inbox', run: () => { window.location.href = this.inboxUrl(); } });
+                this.showMessage('In your inbox.', 'success', { label: 'Open inbox', run: () => { window.waystoneGo(this.inboxUrl()); } });
             }
         },
         async loadInbox() {
@@ -2143,7 +2157,7 @@ window.codexPage = function () {
             this.closeDlg();
             this.notes = this.notes.filter((x) => x.id !== d.note.id);
             this.setNoteCount(this.noteCount - 1);
-            this.showMessage(`Added to ${target.title}.`, 'success', { label: 'Open page', run: () => { window.location.href = this.pageUrl({ id: target.id, title: target.title }); } });
+            this.showMessage(`Added to ${target.title}.`, 'success', { label: 'Open page', run: () => { window.waystoneGo(this.pageUrl({ id: target.id, title: target.title })); } });
         },
         // On phones the results are full width right under the top bar (CSS reads this).
         placeResults() {
@@ -2215,7 +2229,7 @@ window.codexPage = function () {
                 this.searchIdx = (n + list.length) % list.length;
             } else if (event.key === 'Enter') {
                 const r = list[this.searchIdx >= 0 ? this.searchIdx : 0];
-                if (r) window.location.href = this.pageUrl(r);
+                if (r) window.waystoneGo(this.pageUrl(r));
             } else return;
             event.preventDefault();
         },
@@ -2258,7 +2272,7 @@ window.codexPage = function () {
             this.writeTabs(this.currentCodexId, left);
             if (t.id !== this.currentPageId) return;
             const next = left[Math.min(i, left.length - 1)];
-            window.location.href = next ? this.pageUrl(next) : '/codices/c/' + encodeURIComponent(this.currentCodexId);
+            window.waystoneGo(next ? this.pageUrl(next) : '/codices/c/' + encodeURIComponent(this.currentCodexId));
         },
         // More menu on the page screens
         moreItems() {
@@ -2977,7 +2991,7 @@ window.codexPage = function () {
                 { title, codex_id: d.codexId, folder_id: d.folderId || '', copy_tags: d.copyTags, copy_images: d.copyImages, copy_attachments: d.copyAttachments });
             if (response.status === 201) {
                 this.saved = true;
-                window.location.href = codexPageUrl({ id: data.page.id, title }) + '?copied=1';
+                window.waystoneGo(codexPageUrl({ id: data.page.id, title }) + '?copied=1');
                 return;
             }
             this.failDlg(d, response, data);
@@ -3169,7 +3183,7 @@ window.codexPage = function () {
                     }
                 }
                 this.saved = true;
-                window.location.href = codexPageUrl({ id: data.page.id, title }, special ? '' : '/edit');
+                window.waystoneGo(codexPageUrl({ id: data.page.id, title }, special ? '' : '/edit'));
                 return;
             }
             this.failDlg(d, response, data);
@@ -3201,7 +3215,7 @@ window.codexPage = function () {
             if (!r.tplTouched) r.tplId = this.cmTemplate(this.dlg.templates, this.dlg.folders, r.folderId);
         },
         finishSave(d) {
-            window.location.href = d.after + (d.created ? (d.after.includes('?') ? '&' : '?') + 'created=' + d.created : '');
+            window.waystoneGo(d.after + (d.created ? (d.after.includes('?') ? '&' : '?') + 'created=' + d.created : ''));
         },
         async submitCreateMissing(d) {
             let failed = 0;
@@ -3301,7 +3315,7 @@ window.codexPage = function () {
                 ? await this.send(`/api/codices/c/${encodeURIComponent(d.codex.id)}`, 'PUT', body)
                 : await this.send('/api/codices', 'POST', body);
             if (response.ok && !d.codex) {
-                window.location.href = '/codices/c/' + encodeURIComponent(data.codex.id);
+                window.waystoneGo('/codices/c/' + encodeURIComponent(data.codex.id));
             } else if (response.ok) {
                 this.closeDlg();
                 this.codexChoices = [];
@@ -3328,7 +3342,7 @@ window.codexPage = function () {
             }
             const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(this.page.id)}/title`, 'PUT', { title });
             if (response.ok) {
-                window.location.href = codexPageUrl({ id: this.page.id, title: data.title }) + `?renamed=${data.rewritten}`;
+                window.waystoneGo(codexPageUrl({ id: this.page.id, title: data.title }) + `?renamed=${data.rewritten}`);
                 return;
             }
             this.failDlg(d, response, data);
@@ -3348,7 +3362,7 @@ window.codexPage = function () {
             const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(this.page.id)}/codex`, 'PUT', { codex_id: d.codexId });
             if (response.ok) {
                 this.writeTabs(this.page.codex.id, this.tabs.filter((t) => t.id !== this.page.id));
-                window.location.href = codexPageUrl(this.page) + '?moved=1';
+                window.waystoneGo(codexPageUrl(this.page) + '?moved=1');
                 return;
             }
             this.failDlg(d, response, data);
@@ -3800,7 +3814,7 @@ window.codexPage = function () {
                 const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(p.id)}`, 'DELETE');
                 if (response.ok || response.status === 404) {
                     this.writeTabs(p.codex.id, this.tabs.filter((t) => t.id !== p.id));
-                    window.location.href = '/codices/c/' + encodeURIComponent(p.codex.id) + '?page_deleted=1';
+                    window.waystoneGo('/codices/c/' + encodeURIComponent(p.codex.id) + '?page_deleted=1');
                     return;
                 }
                 this.showMessage(response.status === 401 ? 'Your login has expired. Log in again, then delete the page.' : this.sentence(data.error || 'Failed to delete the page'), 'error');
@@ -3825,7 +3839,7 @@ window.codexPage = function () {
             try {
                 const { response, data } = await this.send(`/api/codices/c/${encodeURIComponent(w.id)}`, 'DELETE');
                 if (response.ok) {
-                    window.location.href = '/codices';
+                    window.waystoneGo('/codices');
                 } else if (data.code === 'codex_in_use') {
                     const parts = [];
                     if (data.page_count) parts.push(`it still has ${this.countLabel(data.page_count, 'page')}. Move or delete them first`);
@@ -3941,7 +3955,7 @@ window.codexPage = function () {
             }
             this.clearDraft();
             this.saved = true;
-            window.location.href = this.pageUrl(this.page);
+            window.waystoneGo(this.pageUrl(this.page));
         },
         async save() {
             if (this.busy || this.uploading || !this.draft || this.draft.locked) return;
@@ -3956,7 +3970,7 @@ window.codexPage = function () {
                     const after = this.pageUrl(this.page) + (response.status === 201 ? `?saved=${data.revision.number}` : '?unchanged=1');
                     const missing = response.status === 201 ? codexNewMissing(d.initial.body, d.body, this.titleLookup) : [];
                     if (missing.length && this.canEdit && await this.openCreateMissing(missing, after)) return;
-                    window.location.href = after;
+                    window.waystoneGo(after);
                 } else if (response.status === 409 && data.code === 'stale_base') {
                     const diff = diffWords(d.initial.body, data.latest.body);
                     this.conflict = { latest: data.latest, html: diff.added || diff.removed ? diffHtml(diff.segs) : '' };
@@ -3985,7 +3999,7 @@ window.codexPage = function () {
         discardMine() {
             this.saved = true;
             this.clearDraft();
-            window.location.href = this.pageUrl(this.page);
+            window.waystoneGo(this.pageUrl(this.page));
         },
 
         // ---- History ----

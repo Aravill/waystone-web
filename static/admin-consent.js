@@ -34,15 +34,21 @@ window.adminConsentPage = function () {
                 const user = await res.json();
                 this.displayName = user.display_name || user.username;
                 this.isAdmin = (user.roles || []).includes('admin');
-                if (!this.isAdmin) { window.location.href = '/'; return; }
+                if (!this.isAdmin) { window.waystoneGo('/'); return; }
             } catch {
                 window.location.href = '/login.html';
                 return;
             }
-            window.addEventListener('beforeunload', (event) => {
+            this._beforeUnload = (event) => {
                 if (this.dirty) { event.preventDefault(); event.returnValue = ''; }
-            });
+            };
+            window.addEventListener('beforeunload', this._beforeUnload);
             await this.load();
+        },
+
+        // Turbo swaps the page away (turbo-glue.js): the window listener goes with it.
+        destroy() {
+            if (this._beforeUnload) window.removeEventListener('beforeunload', this._beforeUnload);
         },
 
         async load() {

@@ -46,7 +46,7 @@ window.adminUsersPage = function () {
                 const user = await res.json();
                 this.displayName = user.display_name || user.username;
                 this.isAdmin = (user.roles || []).includes('admin');
-                if (!this.isAdmin) { window.location.href = '/'; return; }
+                if (!this.isAdmin) { window.waystoneGo('/'); return; }
                 await this.loadUsers();
                 await this.loadRequests();
                 await this.loadCampaigns();

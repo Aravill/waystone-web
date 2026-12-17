@@ -65,14 +65,22 @@ window.gamePage = function () {
             }
             this.gameId = decodeURIComponent(location.pathname.split('/')[2] || '');
             this.view = location.pathname.split('/')[3] === 'content' ? 'content' : 'game';
-            window.addEventListener('resize', () => this.measureTale());
-            document.addEventListener('keydown', (event) => this.onNoteKey(event));
+            const onResize = () => this.measureTale();
+            const onKey = (event) => this.onNoteKey(event);
             // The header polls /api/jukebox/live and tells the page, so the button follows the game going on or off air.
-            window.addEventListener('jukebox:live', (event) => {
+            const onLive = (event) => {
                 if (!this.campaign) return;
                 const g = (event.detail || []).find((x) => x.campaign_id === this.campaign.id);
                 this.campaign.jukebox = { live: !!g, paused: !!(g && g.paused) };
-            });
+            };
+            window.addEventListener('resize', onResize);
+            document.addEventListener('keydown', onKey);
+            window.addEventListener('jukebox:live', onLive);
+            this._cleanup = () => {
+                window.removeEventListener('resize', onResize);
+                document.removeEventListener('keydown', onKey);
+                window.removeEventListener('jukebox:live', onLive);
+            };
             await this.load();
             if (this.view === 'content' && this.campaign) {
                 if (this.showContentTab) {
@@ -100,6 +108,11 @@ window.gamePage = function () {
                 this.openContent();
             }
             if (this.campaign) this.openLinked(new URLSearchParams(location.search));
+        },
+
+        // Turbo swaps the page away (turbo-glue.js): its window/document listeners go with it.
+        destroy() {
+            this._cleanup?.();
         },
 
         // Notification links: ?company=1 shows the company; ?session= and ?poll= come from the calendar, which
@@ -499,7 +512,7 @@ window.gamePage = function () {
                     await this.load();
                     return;
                 }
-                window.location.href = this.journalUrl({ page_id: data.page.id }, '/edit');
+                window.waystoneGo(this.journalUrl({ page_id: data.page.id }, '/edit'));
             } catch (error) {
                 d.busy = false;
                 d.error = error.message;
@@ -966,7 +979,7 @@ window.gamePage = function () {
                     this.showMessage(data.error || 'Failed to delete game', 'error');
                     return;
                 }
-                window.location.href = '/campaigns'; // the game page no longer exists
+                window.waystoneGo('/campaigns'); // the game page no longer exists
             } catch (error) {
                 this.showMessage('Error deleting game: ' + error.message, 'error');
             } finally {

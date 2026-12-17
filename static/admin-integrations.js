@@ -19,7 +19,7 @@ window.adminIntegrationsPage = function () {
                 const user = await res.json();
                 this.displayName = user.display_name || user.username;
                 this.isAdmin = (user.roles || []).includes('admin');
-                if (!this.isAdmin) { window.location.href = '/'; return; }
+                if (!this.isAdmin) { window.waystoneGo('/'); return; }
             } catch {
                 window.location.href = '/login.html';
                 return;

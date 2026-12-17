@@ -11,4 +11,5 @@ window.refreshAdminTabCount = async function () {
         el.hidden = n === 0;
     } catch { /* the tab just shows no count */ }
 };
-document.addEventListener('DOMContentLoaded', () => window.refreshAdminTabCount());
+// turbo:load comes after the first load and after every Turbo page change (a Users tab is new each time).
+document.addEventListener('turbo:load', () => window.refreshAdminTabCount());
