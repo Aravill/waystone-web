@@ -45,12 +45,9 @@
     // requests have settled, then fades in at once instead of filling in piece by piece. "Settled"
     // is no fetch in flight for two frames after DOMContentLoaded (a page's init chains its fetches
     // in microtasks, so a gap between them never lasts a frame); a slow server shows the page's own
-    // loading state after REVEAL_CAP ms. Never before REVEAL_MIN ms, so the fade-in can be seen and
-    // doesn't run under the cross-fade from the previous page. Off under reduced motion and on the
-    // login pages.
-    const REVEAL_MIN = 200; // the old page's fade-out (styles.css, vt-fade-out)
+    // loading state after REVEAL_CAP ms. There is no lower bound: a page whose data is in shows at
+    // once, under the old page's fade-out. Off under reduced motion and on the login pages.
     const REVEAL_CAP = 900;
-    let loadStart = performance.now();
     if (!location.pathname.startsWith('/login')
         && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         root.classList.add('page-loading');
@@ -61,11 +58,6 @@
         let revealed = false;
         const reveal = (g) => {
             if (g !== gen || revealed) return;
-            const wait = REVEAL_MIN - (performance.now() - loadStart);
-            if (wait > 0) {
-                setTimeout(() => reveal(g), wait);
-                return;
-            }
             revealed = true;
             root.classList.remove('page-loading');
             root.classList.add('page-reveal');
@@ -100,7 +92,6 @@
             revealed = false;
             inflight = 0;
             domReady = true;
-            loadStart = performance.now();
             root.classList.remove('page-reveal');
             root.classList.add('page-loading');
             setTimeout(() => reveal(g), REVEAL_CAP);
