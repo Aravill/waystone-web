@@ -11,7 +11,7 @@
     <script src="/static/theme.js?v=18"></script>
     <link rel="stylesheet" href="/static/styles.css?v=99">
     <link rel="stylesheet" href="/static/notifications.css?v=15">
-    <link rel="stylesheet" href="/static/codex.css?v=62" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/codex.css?v=63" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
@@ -26,7 +26,7 @@
     <script defer src="/static/codex-pins.js?v=1"></script>
     <script defer src="/static/codex-map.js?v=2"></script>
     <script defer src="/static/codex-map-page.js?v=3"></script>
-    <script defer src="/static/codex.js?v=57"></script>
+    <script defer src="/static/codex.js?v=58"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -53,7 +53,7 @@
     </div>
 
     <!-- Codices top bar: codex picker and search (the site header above stays as on every page) -->
-    <div class="cx-top" :inert="navOpen ? '' : null">
+    <div class="cx-top" x-show="screen !== 'home'" :inert="navOpen ? '' : null">
         <button type="button" class="cx-icon cx-menu-btn" x-ref="menuBtn" x-show="screen !== 'home' && screen !== 'help'" x-cloak aria-label="Open the page list" aria-controls="cxNav" :aria-expanded="navOpen ? 'true' : 'false'" @click="toggleNav()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
@@ -68,6 +68,7 @@
                 <p class="cx-pick-note" x-show="allCodices === null">Loading…</p>
             </div>
         </div>
+        <template x-if="screen !== 'home'">
         <div class="cx-search" role="search" @click.outside="searchOpen = false" @focusout="if (!$event.relatedTarget || !$event.currentTarget.contains($event.relatedTarget)) searchOpen = false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <label class="visually-hidden" for="cxSearch" x-text="acrossCodices ? 'Search all codices' : 'Search this codex'"></label>
@@ -83,6 +84,7 @@
                 <p class="cx-pick-note" x-show="searchResults.length === 0" x-text="searchLoading || (!acrossCodices && !codex) ? 'Searching...' : 'No page matches.'"></p>
             </div>
         </div>
+        </template>
         <div class="cx-widthpick" role="group" aria-label="Page width">
             <button type="button" aria-label="Thin" title="Thin pages" :aria-pressed="pageWidth === 'thin' ? 'true' : 'false'" @click="setPageWidth('thin')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l6 6-6 6M20 6l-6 6 6 6"/></svg><span>Thin</span></button>
             <button type="button" aria-label="Medium" title="Medium pages" :aria-pressed="pageWidth === 'medium' ? 'true' : 'false'" @click="setPageWidth('medium')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h7M14 12h7"/></svg><span>Medium</span></button>
@@ -321,9 +323,24 @@
                     <div>
                         <header class="cx-head">
                             <div class="cx-head-text">
-                                <h1 class="cx-title" tabindex="-1">Codices</h1>
+                                <h1 class="cx-title cx-title--home" tabindex="-1"><span class="drop-cap">C</span>odices</h1>
                             </div>
                             <div class="cx-actions">
+                    <div class="cx-search cx-search--home" role="search" @click.outside="searchOpen = false" @focusout="if (!$event.relatedTarget || !$event.currentTarget.contains($event.relatedTarget)) searchOpen = false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                        <label class="visually-hidden" for="cxSearch" x-text="acrossCodices ? 'Search all codices' : 'Search this codex'"></label>
+                        <input type="search" id="cxSearch" x-ref="search" :placeholder="searchPlaceholder" autocomplete="off" x-model="searchQ" @focus="onSearchFocus()" @input="onSearchInput()" @keydown="onSearchKey($event)">
+                        <kbd aria-hidden="true">/</kbd>
+                        <div class="cx-results" x-show="searchOpen && searchQ.trim()" x-cloak>
+                            <template x-for="(r, i) in searchResults" :key="r.id">
+                                <a :href="pageUrl(r)" :class="{ on: i === searchIdx }">
+                                    <span class="cx-results-title" x-text="r.title"></span>
+                                    <span class="cx-results-meta" x-show="r.meta" x-text="r.meta"></span>
+                                </a>
+                            </template>
+                            <p class="cx-pick-note" x-show="searchResults.length === 0" x-text="searchLoading || (!acrossCodices && !codex) ? 'Searching...' : 'No page matches.'"></p>
+                        </div>
+                    </div>
                                 <button type="button" class="cx-act cx-act--primary" x-show="home.can_create" @click="openCreateCodex()">+ New codex</button>
                             </div>
                         </header>
