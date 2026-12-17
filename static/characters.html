@@ -9,13 +9,13 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=18"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=98">
+    <link rel="stylesheet" href="/static/styles.css?v=99">
     <link rel="stylesheet" href="/static/notifications.css?v=15">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
-    <script defer src="/static/turbo-glue.js?v=5"></script>
+    <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=22"></script>
     <script defer src="/static/campaigns.js?v=75"></script>
     <script defer src="/static/characters.js?v=6"></script>
@@ -24,7 +24,7 @@
 <body x-data="charactersPage()">
         <div class="header" id="site-header" data-turbo-permanent x-data="headerUser()">
         <div class="header-left">
-            <a href="/" class="logo">Waystone</a>
+            <a href="/" class="logo"><span class="logo-word" data-t="Waystone">Waystone</span></a>
         </div>
         <nav class="nav-bar" aria-label="Main">
             <a href="/" class="nav-item" data-page="dashboard"><span class="nav-ink" aria-hidden="true"></span>Home</a>
