@@ -690,13 +690,13 @@ button.wikilink {
     display: none !important;
 }
 
-/* The dark band: box headings and dialog headers in both themes, the top bar only in the dark theme (see .cx-top below). */
+/* The band (top bar, box headings, dialog headers): parchment in the light theme, dark in the dark one. */
 .codex-page {
-    --cx-bar: #2B241C;
-    --cx-bar-text: #F2EAD8;
-    --cx-bar-accent: #D9735C;
-    --cx-bar-line: rgba(242, 234, 216, 0.22);
-    --cx-bar-fill: #3A3128;
+    --cx-bar: var(--folio);
+    --cx-bar-text: var(--ink);
+    --cx-bar-accent: var(--rubric);
+    --cx-bar-line: var(--line);
+    --cx-bar-fill: var(--bg);
     --cx-soft: color-mix(in srgb, var(--ink) 16%, transparent);
     --cx-hover: color-mix(in srgb, var(--ink) 9%, transparent);
     --cx-top-h: 3.5rem;
@@ -713,25 +713,19 @@ button.wikilink {
     :root:not([data-theme="light"]) .codex-page {
         --cx-bar: #0C0A07;
         --cx-bar-text: #E8DCC4;
+        --cx-bar-accent: #D9735C;
         --cx-bar-line: rgba(232, 220, 196, 0.2);
         --cx-bar-fill: #2A231B;
         --bk-dye-mix: 58%;
         --bk-tool: #E8DCC4;
         --bk-paper: #1D1812;
     }
-
-    :root:not([data-theme="light"]) .codex-page .cx-top {
-        --cx-bar: #0C0A07;
-        --cx-bar-text: #E8DCC4;
-        --cx-bar-accent: #D9735C;
-        --cx-bar-line: rgba(232, 220, 196, 0.2);
-        --cx-bar-fill: #2A231B;
-    }
 }
 
 :root[data-theme="dark"] .codex-page {
     --cx-bar: #0C0A07;
     --cx-bar-text: #E8DCC4;
+    --cx-bar-accent: #D9735C;
     --cx-bar-line: rgba(232, 220, 196, 0.2);
     --cx-bar-fill: #2A231B;
     --bk-dye-mix: 58%;
@@ -739,23 +733,7 @@ button.wikilink {
     --bk-paper: #1D1812;
 }
 
-:root[data-theme="dark"] .codex-page .cx-top {
-    --cx-bar: #0C0A07;
-    --cx-bar-text: #E8DCC4;
-    --cx-bar-accent: #D9735C;
-    --cx-bar-line: rgba(232, 220, 196, 0.2);
-    --cx-bar-fill: #2A231B;
-}
-
-/* Top bar: parchment in the light theme, the dark band in the dark one (the rules above) */
-.codex-page .cx-top {
-    --cx-bar: var(--folio);
-    --cx-bar-text: var(--ink);
-    --cx-bar-accent: var(--rubric);
-    --cx-bar-line: var(--line);
-    --cx-bar-fill: var(--bg);
-}
-
+/* Top bar */
 .cx-top {
     position: sticky;
     top: 0;
@@ -3020,7 +2998,7 @@ h4:hover > .cx-sec-copy,
     }
 }
 
-/* Codices dialogs: the header wears the dark bar */
+/* Codices dialogs: the header wears the band */
 .codex-page .modal-header {
     background: var(--cx-bar);
     border-bottom: 2px solid var(--cx-bar-accent);
