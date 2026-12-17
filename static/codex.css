@@ -1787,6 +1787,44 @@ button.wikilink {
     overflow-wrap: anywhere;
 }
 
+/* Codices home: no top bar, so it starts where the other nav pages' titles do */
+.cx-shell--home .cx-inner {
+    padding-top: 2.5rem;
+}
+
+/* Codices home: the page title of the other nav pages (IM Fell with a drop cap) */
+.cx-title--home {
+    font-family: var(--font-title);
+    font-size: 2.75rem;
+}
+
+.cx-title--home .drop-cap {
+    font-size: 3.5rem;
+}
+
+/* Codices home has no top bar: its search (all codices) sits beside New codex */
+.cx-search--home {
+    flex: 0 1 20rem;
+    width: 20rem;
+    margin-left: 0;
+}
+
+.cx-search--home input[type="search"] {
+    background: var(--bg);
+    color: var(--ink);
+    border-color: var(--line);
+}
+
+.cx-search--home input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
+.cx-search--home kbd {
+    border-color: var(--line);
+    color: var(--muted);
+}
+
 .cx-title:focus {
     outline: none;
 }

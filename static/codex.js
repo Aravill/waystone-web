@@ -2170,8 +2170,8 @@ window.codexPage = function () {
         },
         // On phones the results are full width right under the top bar (CSS reads this).
         placeResults() {
-            const bar = document.querySelector('.cx-top');
-            if (bar) document.documentElement.style.setProperty('--cx-results-top', bar.getBoundingClientRect().bottom + 'px');
+            const box = this.$refs.search?.closest('.cx-search'); // in the top bar, or on Home in the page
+            if (box) document.documentElement.style.setProperty('--cx-results-top', box.getBoundingClientRect().bottom + 'px');
         },
         onSearchFocus() {
             this.placeResults();
