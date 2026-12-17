@@ -528,13 +528,28 @@ a {
 }
 
 ::view-transition-group(*) {
-    animation-duration: 0.28s;
+    animation-duration: 0.35s;
     animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-    animation-duration: 0.2s;
+    animation-duration: 0.3s;
+}
+
+/* theme.js keeps everything under the header hidden until the page's first data is in, then
+   fades it in at once (page-reveal), so it doesn't fill in piece by piece after the cross-fade. */
+.page-loading .header ~ * {
+    opacity: 0;
+}
+
+.page-reveal .header ~ * {
+    animation: page-reveal 0.3s ease-out;
+}
+
+@keyframes page-reveal {
+    from { opacity: 0; transform: translateY(0.25rem); }
+    to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

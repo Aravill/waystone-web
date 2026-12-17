@@ -41,6 +41,57 @@
         }
     } catch (e) { /* no cache: the tabs appear once the server answers */ }
 
+    // Everything under the header stays hidden (styles.css, page-loading) until the page's first
+    // requests have settled, then fades in at once instead of filling in piece by piece. "Settled"
+    // is no fetch in flight for two frames after DOMContentLoaded (a page's init chains its fetches
+    // in microtasks, so a gap between them never lasts a frame); a slow server shows the page's own
+    // loading state after REVEAL_CAP ms. Never before REVEAL_MIN ms, so the fade-in can be seen and
+    // doesn't run under the cross-fade from the previous page. Off under reduced motion and on the
+    // login pages.
+    const REVEAL_MIN = 150;
+    const REVEAL_CAP = 900;
+    const loadStart = performance.now();
+    if (!location.pathname.startsWith('/login')
+        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        root.classList.add('page-loading');
+        let inflight = 0;
+        let domReady = false;
+        let revealed = false;
+        const reveal = () => {
+            if (revealed) return;
+            const wait = REVEAL_MIN - (performance.now() - loadStart);
+            if (wait > 0) {
+                setTimeout(reveal, wait);
+                return;
+            }
+            revealed = true;
+            root.classList.remove('page-loading');
+            root.classList.add('page-reveal');
+            setTimeout(() => root.classList.remove('page-reveal'), 400);
+        };
+        const check = () => {
+            if (revealed || !domReady || inflight > 0) return;
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                if (inflight === 0) reveal();
+            }));
+        };
+        const realFetch = window.fetch;
+        window.fetch = function (...args) {
+            const req = realFetch.apply(this, args);
+            if (!revealed) {
+                inflight++;
+                const done = () => { inflight--; check(); };
+                req.then(done, done);
+            }
+            return req;
+        };
+        document.addEventListener('DOMContentLoaded', () => {
+            domReady = true;
+            check();
+        });
+        setTimeout(reveal, REVEAL_CAP);
+    }
+
     const isDark = () => root.dataset.theme
         ? root.dataset.theme === 'dark'
         : window.matchMedia('(prefers-color-scheme: dark)').matches;
