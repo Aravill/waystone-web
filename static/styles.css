@@ -346,6 +346,7 @@ a {
 /* Theme toggle (injected by theme.js into .header-right on every page that has one).
    The inbox button in notifications.css shares this look. */
 .theme-toggle {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -354,13 +355,153 @@ a {
     padding: 0;
     background: none;
     border: none;
+    border-radius: 50%;
     color: var(--ink);
     cursor: pointer;
-    transition: color 0.15s;
+    transition: color 0.3s;
 }
 
-.theme-toggle:hover {
-    color: var(--rubric);
+.theme-toggle svg {
+    position: relative;
+    overflow: visible;
+}
+
+/* Halo behind the icon on hover and keyboard focus: warm for the sun, silvery for the moon. */
+.theme-toggle::before {
+    content: '';
+    position: absolute;
+    inset: -0.15rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--ochre) 45%, transparent) 0%, color-mix(in srgb, var(--ochre) 18%, transparent) 45%, transparent 70%);
+    opacity: 0;
+    transform: scale(0.6);
+    transition: opacity 0.3s, transform 0.4s cubic-bezier(0.3, 0.7, 0.3, 1);
+    pointer-events: none;
+}
+
+.theme-toggle[data-icon="moon"]::before {
+    background: radial-gradient(circle, color-mix(in srgb, var(--muted) 40%, transparent) 0%, color-mix(in srgb, var(--ink) 12%, transparent) 45%, transparent 70%);
+}
+
+.theme-toggle:hover::before,
+.theme-toggle:focus-visible::before {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.theme-toggle[data-icon="sun"]:hover,
+.theme-toggle[data-icon="sun"]:focus-visible {
+    color: var(--ochre);
+}
+
+.theme-toggle:focus-visible {
+    outline: 2px solid var(--rubric);
+    outline-offset: 1px;
+}
+
+/* One SVG for both icons (markup in theme.js). Switching data-icon turns it half a circle, draws the
+   rays in or out and slides a cut-out circle across the disc to make the crescent. */
+.tt-spin, .tt-rays, .tt-core, .tt-cut, .tt-stars, .tt-star, .tt-rays-loop {
+    transform-box: view-box;
+    transform-origin: 12px 12px;
+}
+
+.tt-spin { transition: transform 0.55s cubic-bezier(0.5, 0, 0.2, 1); }
+.tt-core, .tt-cut { transition: transform 0.5s cubic-bezier(0.5, 0, 0.2, 1); }
+.tt-rays { transition: transform 0.45s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.3s; }
+.tt-stars { transition: opacity 0.3s; }
+
+[data-icon="sun"] .tt-spin { transform: rotate(0deg); }
+[data-icon="sun"] .tt-core { transform: scale(0.56); }
+[data-icon="sun"] .tt-cut { transform: translate(18px, -18px); }
+[data-icon="sun"] .tt-rays { transform: scale(1); opacity: 1; transition-delay: 0.1s; }
+[data-icon="sun"] .tt-stars { opacity: 0; }
+
+[data-icon="moon"] .tt-spin { transform: rotate(-180deg); }
+[data-icon="moon"] .tt-core { transform: scale(1); }
+[data-icon="moon"] .tt-cut { transform: translate(6px, -5px); }
+[data-icon="moon"] .tt-rays { transform: scale(0.3); opacity: 0; }
+[data-icon="moon"] .tt-stars { opacity: 1; transition-delay: 0.3s; }
+
+/* Idle life: the rays turn and breathe, the stars twinkle (transform and opacity only). */
+@media (prefers-reduced-motion: no-preference) {
+    [data-icon="sun"] .tt-rays-loop { animation: tt-rays 24s linear infinite, tt-breathe 3.6s ease-in-out infinite; }
+    [data-icon="moon"] .tt-star { animation: tt-twinkle 2.8s ease-in-out infinite; }
+    [data-icon="moon"] .tt-star:nth-child(2) { animation-delay: -0.9s; animation-duration: 3.4s; }
+    [data-icon="moon"] .tt-star:nth-child(3) { animation-delay: -1.8s; animation-duration: 2.3s; }
+}
+
+@keyframes tt-rays { to { transform: rotate(360deg); } }
+@keyframes tt-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes tt-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.6); } 50% { opacity: 1; transform: scale(1.5); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-toggle, .theme-toggle::before, .tt-spin, .tt-core, .tt-cut, .tt-rays, .tt-stars { transition: none !important; }
+}
+
+/* Theme switch (theme.js switchTheme): the new theme spreads from the toggle as a circle with a feathered
+   edge while the old one stays underneath. The header, the tab underline and everything else with a
+   view-transition name join the page for the switch, except the toggle, which gets its own group so
+   its spin shows. Scoped to .theme-switching so page-to-page transitions are unchanged. */
+@property --r {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+.theme-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    view-transition-name: theme-veil;
+}
+
+html.theme-switching .header,
+html.theme-switching .nav-item.active .nav-ink {
+    view-transition-name: none;
+}
+
+html.theme-switching .theme-toggle {
+    view-transition-name: theme-toggle;
+}
+
+html.theme-switching::view-transition-group(root),
+html.theme-switching::view-transition-group(theme-veil) {
+    animation: none;
+}
+
+html.theme-switching::view-transition-old(root) {
+    animation: none;
+}
+
+html.theme-switching::view-transition-new(root) {
+    z-index: 2;
+    -webkit-mask-image: radial-gradient(circle at var(--tt-x) var(--tt-y), #000 calc(var(--r) - var(--tt-feather)), transparent var(--r));
+    mask-image: radial-gradient(circle at var(--tt-x) var(--tt-y), #000 calc(var(--r) - var(--tt-feather)), transparent var(--r));
+    animation: theme-reveal 0.85s cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+
+html.theme-switching::view-transition-old(theme-veil),
+html.theme-switching::view-transition-new(theme-veil) {
+    animation: none;
+}
+
+html.theme-switching::view-transition-group(theme-toggle) {
+    animation-duration: 0.01s;
+}
+
+html.theme-switching::view-transition-image-pair(theme-toggle) {
+    animation: tt-turn 0.55s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+@keyframes theme-reveal {
+    from { --r: 0px; }
+    to { --r: var(--tt-end); }
+}
+
+@keyframes tt-turn {
+    from { transform: rotate(-180deg); }
 }
 
 /* User menu: a native <details>; theme.js closes it on an outside click or Escape. */
