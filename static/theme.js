@@ -156,8 +156,52 @@
         ? root.dataset.theme === 'dark'
         : window.matchMedia('(prefers-color-scheme: dark)').matches;
 
-    const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>';
-    const MOON = '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>';
+    // One SVG for both icons: data-icon on the button drives the morph in styles.css.
+    const ICON = '<svg viewBox="0 0 24 24" width="1.25rem" height="1.25rem" aria-hidden="true" focusable="false">'
+        + '<defs><mask id="tt-mask"><rect x="-4" y="-4" width="32" height="32" fill="#fff"/><circle class="tt-cut" cx="12" cy="12" r="7" fill="#000"/></mask></defs>'
+        + '<g class="tt-spin"><g class="tt-rays"><g class="tt-rays-loop" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">'
+        + '<path d="M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6M5.1 5.1l1.8 1.8M17.1 17.1l1.8 1.8M5.1 18.9l1.8-1.8M17.1 6.9l1.8-1.8"/></g></g>'
+        + '<circle class="tt-core" cx="12" cy="12" r="8" fill="currentColor" mask="url(#tt-mask)"/></g>'
+        + '<g class="tt-stars" fill="currentColor"><circle class="tt-star" cx="19" cy="4.5" r="1"/><circle class="tt-star" cx="21.5" cy="10" r=".7"/><circle class="tt-star" cx="14.5" cy="3" r=".6"/></g></svg>';
+
+    // Theme switch as dusk or dawn: the new theme spreads from the toggle as a circle with a feathered edge
+    // (a view transition animating ::view-transition-new(root), see styles.css). Instant without view
+    // transitions or with reduced motion.
+    const SWITCH_MS = 850;
+    const FEATHER = 140;
+    const EASE = 'cubic-bezier(.45,0,.3,1)';
+    const switchTheme = (btn, next, apply) => {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!document.startViewTransition || reduce) { apply(); return; }
+        const rect = btn.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + FEATHER;
+        root.style.setProperty('--tt-x', x + 'px');
+        root.style.setProperty('--tt-y', y + 'px');
+        root.style.setProperty('--tt-feather', FEATHER + 'px');
+        root.style.setProperty('--tt-end', end + 'px');
+        root.classList.add('theme-switching');
+        // Light at dawn, a shadow at dusk, riding the edge; kept live above the snapshots, gone afterwards.
+        const veil = document.createElement('div');
+        veil.className = 'theme-veil';
+        const tint = next === 'dark' ? 'rgba(0,0,0,.35)' : 'rgba(246,196,107,.55)';
+        veil.style.background = 'radial-gradient(circle at ' + x + 'px ' + y + 'px, transparent calc(var(--r) - 150px), '
+            + tint + ' calc(var(--r) - 60px), transparent var(--r))';
+        veil.style.opacity = '0';
+        document.body.appendChild(veil);
+        const transition = document.startViewTransition(apply);
+        transition.ready.then(() => {
+            veil.style.opacity = '1';
+            const anim = veil.animate([{ '--r': '0px' }, { '--r': end + 'px' }], { duration: SWITCH_MS, easing: EASE });
+            anim.onfinish = () => { veil.style.opacity = '0'; };
+        }).catch(() => { /* skipped */ });
+        transition.finished.finally(() => {
+            root.classList.remove('theme-switching');
+            ['--tt-x', '--tt-y', '--tt-feather', '--tt-end'].forEach((name) => root.style.removeProperty(name));
+            veil.remove();
+        });
+    };
 
     // The header's user menu is a native <details>: close it on an outside click or Escape.
     document.addEventListener('click', (event) => {
@@ -204,22 +248,29 @@
         const header = document.querySelector('.header-right');
         if (!header) return;
 
+        if (header.querySelector('.theme-toggle')) return;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'theme-toggle';
+        btn.innerHTML = ICON;
 
+        // Shows the theme you would switch to: sun while dark, moon while light. Set before the button is
+        // in the page, so the first paint plays no morph.
         const render = () => {
             const dark = isDark();
-            // Show the theme you would switch to: sun while dark, moon while light.
-            btn.innerHTML = '<svg viewBox="0 0 24 24" width="1.25rem" height="1.25rem" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">' + (dark ? SUN : MOON) + '</svg>';
-            btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+            btn.dataset.icon = dark ? 'sun' : 'moon';
+            const label = dark ? 'Switch to light theme' : 'Switch to dark theme';
+            btn.setAttribute('aria-label', label);
+            btn.title = label;
         };
 
         btn.addEventListener('click', () => {
             const next = isDark() ? 'light' : 'dark';
-            root.dataset.theme = next;
-            try { localStorage.setItem(KEY, next); } catch (e) { /* not persisted */ }
-            render();
+            switchTheme(btn, next, () => {
+                root.dataset.theme = next;
+                try { localStorage.setItem(KEY, next); } catch (e) { /* not persisted */ }
+                render();
+            });
         });
 
         render();
