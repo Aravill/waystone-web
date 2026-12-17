@@ -285,7 +285,7 @@
                     rt.raf = requestAnimationFrame(tick);
                     // Looked up each frame: the live view is an x-if, so the bar may not exist yet.
                     const bar = document.querySelector('.jb-meter-bar');
-                    if (bar) bar.style.width = Math.min(100, Math.round((peak / 128) * 100)) + '%';
+                    if (bar) bar.style.transform = 'scaleX(' + Math.min(100, Math.round((peak / 128) * 100)) / 100 + ')';
                 };
                 cancelAnimationFrame(rt.raf);
                 tick();

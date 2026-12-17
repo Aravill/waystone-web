@@ -133,3 +133,7 @@ tbody tr:hover { background: var(--folio); }
     .cadm-row .cadm-acts { justify-self: end; }
     .cadm-savebar .what { width: 100%; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .action-btn { transition: none; }
+}
