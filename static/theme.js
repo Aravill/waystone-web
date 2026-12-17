@@ -90,6 +90,43 @@
             check();
         });
         setTimeout(reveal, REVEAL_CAP);
+
+        // Browsers without cross-document view transitions (Firefox for now) get the same leave in
+        // JS: a plain left click on a link to another page of the app moves the tab underline at
+        // once, fades the content out (page-leaving, styles.css) and only then navigates. Runs on
+        // window, after every other click handler, so links the page handles itself are left alone.
+        if (!('CSSViewTransitionRule' in window)) {
+            const LEAVE_MS = 200; // the fade-out in styles.css
+            let movedFrom = null;
+            window.addEventListener('click', (event) => {
+                if (event.defaultPrevented || event.button !== 0
+                    || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+                if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+                const url = new URL(link.href, location.href);
+                if (url.origin !== location.origin || /^\/(api|auth|static|files)\//.test(url.pathname)) return;
+                if (url.pathname === location.pathname && url.search === location.search) return; // same page or #hash
+                if (!document.querySelector('.header')) return;
+                event.preventDefault();
+                if (link.classList.contains('nav-item')) {
+                    movedFrom = document.querySelector('.nav-bar .nav-item.active');
+                    movedFrom?.classList.remove('active');
+                    link.classList.add('active');
+                }
+                root.classList.add('page-leaving');
+                setTimeout(() => location.assign(url.href), LEAVE_MS);
+            });
+            // Back to this page from the history cache: show it as it was.
+            window.addEventListener('pageshow', (event) => {
+                if (!event.persisted) return;
+                root.classList.remove('page-leaving');
+                if (movedFrom) {
+                    document.querySelector('.nav-bar .nav-item.active')?.classList.remove('active');
+                    movedFrom.classList.add('active');
+                    movedFrom = null;
+                }
+            });
+        }
     }
 
     const isDark = () => root.dataset.theme

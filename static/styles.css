@@ -568,6 +568,12 @@ a {
     animation: page-reveal 0.3s ease-out;
 }
 
+/* The same leave in browsers without cross-document view transitions (theme.js, page-leaving). */
+.page-leaving .header ~ * {
+    opacity: 0;
+    transition: opacity 0.2s ease-in;
+}
+
 @keyframes page-reveal {
     from { opacity: 0; transform: translateY(0.25rem); }
     to { opacity: 1; transform: none; }
