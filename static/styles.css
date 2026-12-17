@@ -460,7 +460,6 @@ a {
 }
 
 .nav-bar {
-    position: relative; /* holds .nav-ink */
     display: flex;
     flex-wrap: wrap;
     gap: 1.75rem;
@@ -474,6 +473,8 @@ a {
 }
 
 .nav-item {
+    position: relative; /* holds its .nav-ink */
+    isolation: isolate; /* keeps the ink behind the text but above the header */
     padding: 0.375rem 0;
     color: var(--muted);
     text-decoration: none;
@@ -481,7 +482,7 @@ a {
     font-size: 1.3125rem;
     line-height: 1.2;
     border-bottom: 2px solid transparent;
-    transition: color 0.15s, border-color 0.15s;
+    transition: color 0.15s;
 }
 
 .nav-item:hover {
@@ -490,34 +491,39 @@ a {
 
 .nav-item.active {
     color: var(--ink);
-    border-bottom-color: var(--rubric);
 }
 
-/* The active tab's underline is one bar (.nav-ink) anchored under it. It has a view-transition-name,
-   so moving to another tab slides it across while the rest of the page cross-fades
-   (@view-transition below). Without anchor positioning the tab keeps its own border. */
+/* The active tab's mark: a faint folio wash behind the tab (the guide's fill for a selected item)
+   standing on a 4px rubric bar whose ends fade. Every tab has a .nav-ink; only the active one shows,
+   and it carries a view-transition-name, so a page change moves the mark from the old tab to the new
+   one (cross-document view transitions, Turbo's same-document one, or the JS fallback in theme.js). */
 .nav-ink {
-    display: none;
+    position: absolute;
+    inset: -0.125rem -0.625rem -2px;
+    z-index: -1;
+    border-radius: 3px 3px 0 0;
+    background: radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--ink) 9%, var(--folio)), transparent);
+    opacity: 0;
+    pointer-events: none;
 }
 
-@supports (anchor-name: --a) {
-    .nav-item.active {
-        anchor-name: --nav-active;
-        border-bottom-color: transparent;
-    }
+.nav-ink::after {
+    content: '';
+    position: absolute;
+    left: 0.625rem;
+    right: 0.625rem;
+    bottom: 0;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg,
+        color-mix(in srgb, var(--rubric) 30%, transparent),
+        var(--rubric) 28%, var(--rubric) 72%,
+        color-mix(in srgb, var(--rubric) 30%, transparent));
+}
 
-    .nav-bar:has(.nav-item.active) .nav-ink {
-        display: block;
-        position: absolute;
-        position-anchor: --nav-active;
-        left: anchor(left);
-        right: anchor(right);
-        top: calc(anchor(bottom) - 2px);
-        height: 2px;
-        background: var(--rubric);
-        pointer-events: none;
-        view-transition-name: nav-ink;
-    }
+.nav-item.active .nav-ink {
+    opacity: 1;
+    view-transition-name: nav-ink;
 }
 
 /* Moving between pages: the header stays put (it renders the same on both), the content
