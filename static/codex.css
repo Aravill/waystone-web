@@ -2269,7 +2269,7 @@ a.cx-chip--tag[aria-current] {
 }
 
 .cx-lightbox::backdrop {
-    background: rgba(10, 8, 6, 0.78);
+    background: var(--cx-backdrop);
 }
 
 html:has(dialog.cx-lightbox[open]) {
