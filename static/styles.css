@@ -826,6 +826,28 @@ html.theme-switching::view-transition-image-pair(theme-toggle) {
     transition: opacity 0.2s ease-in;
 }
 
+/* Page awakening: when the page is revealed, the big title "inks in" (blur to sharp, the drop cap a
+   little earlier) on every nav page. It keys on page-reveal, so it plays once per arrival, never on
+   Codices' in-app navigation (which has no reveal). Home's sections rise too (dashboard.css). */
+@media (prefers-reduced-motion: no-preference) {
+    .page-reveal .page-title,
+    .page-reveal .cx-title--home {
+        animation: title-ink 0.56s cubic-bezier(0.3, 0.6, 0.3, 1) 90ms both;
+    }
+
+    .page-reveal .page-title .drop-cap,
+    .page-reveal .cx-title--home .drop-cap {
+        display: inline-block;
+        animation: title-ink 0.62s cubic-bezier(0.3, 0.6, 0.3, 1) both;
+    }
+}
+
+@keyframes title-ink {
+    from { opacity: 0; filter: blur(7px); }
+    60% { opacity: 1; }
+    to { opacity: 1; filter: blur(0); }
+}
+
 @keyframes page-reveal {
     from { opacity: 0; transform: translateY(0.25rem); }
     to { opacity: 1; transform: none; }

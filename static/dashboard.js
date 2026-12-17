@@ -97,12 +97,30 @@ window.dashboardPage = function () {
                 this.now = Date.now();
                 this.loaded = true;
                 this.loadError = '';
+                this.$nextTick(() => this.numberBlocks());
             } catch (error) {
                 console.error('Failed to load the agenda:', error);
                 if (!quiet) this.loadError = 'Could not load your agenda: ' + error.message;
             } finally {
                 if (seq === this.loadSeq) this.loading = false;
             }
+        },
+
+        // Page awakening: mark the blocks that are on screen (x-show done) and number them top to bottom,
+        // the two columns side by side, for the staggered rise in dashboard.css.
+        numberBlocks() {
+            const shown = (el) => el.offsetParent !== null;
+            let n = 0;
+            const mark = (el, i) => { el.dataset.aw = ''; el.style.setProperty('--i', i); };
+            document.querySelectorAll('.home-page > section, .home-page > .home-status').forEach((el) => {
+                if (shown(el)) mark(el, n++);
+            });
+            ['.home-main', '.home-side'].forEach((col, c) => {
+                let k = 0;
+                document.querySelectorAll(col + ' > section, ' + col + ' > p').forEach((el) => {
+                    if (shown(el)) mark(el, n + k++ + c * 0.5);
+                });
+            });
         },
 
         // Nothing to show but the introduction: no games and nothing pending.

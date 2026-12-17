@@ -8,9 +8,9 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
-    <script src="/static/theme.js?v=18"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=99">
-    <link rel="stylesheet" href="/static/dashboard.css?v=17" data-turbo-track="dynamic">
+    <script src="/static/theme.js?v=19"></script>
+    <link rel="stylesheet" href="/static/styles.css?v=100">
+    <link rel="stylesheet" href="/static/dashboard.css?v=18" data-turbo-track="dynamic">
     <link rel="stylesheet" href="/static/notifications.css?v=15">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
@@ -19,7 +19,7 @@
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=22"></script>
     <script defer src="/static/campaigns.js?v=75"></script>
-    <script defer src="/static/dashboard.js?v=11"></script>
+    <script defer src="/static/dashboard.js?v=12"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="dashboardPage()">
@@ -45,7 +45,7 @@
         </div>
     </div>
 
-    <main class="container">
+    <main class="container home-page">
         <h1 class="page-title"><span class="drop-cap">W</span>elcome<span x-show="displayName">, <span x-text="displayName"></span></span></h1>
         <p class="page-subtitle" x-show="loaded" x-text="subtitle"></p>
 

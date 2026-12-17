@@ -865,3 +865,21 @@
     margin: 0.25rem 0 0;
     font-size: 0.9375rem;
 }
+
+/* Page awakening (theme.js adds html.page-reveal once the agenda is in): the page's own fade is off,
+   the blocks rise one after another instead. dashboard.js numbers the visible ones in --i. */
+@media (prefers-reduced-motion: no-preference) {
+    .page-reveal .header ~ main.home-page {
+        animation: none;
+    }
+
+    .page-reveal .home-page [data-aw] {
+        animation: home-rise 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+        animation-delay: calc(200ms + var(--i, 0) * 65ms);
+    }
+}
+
+@keyframes home-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
