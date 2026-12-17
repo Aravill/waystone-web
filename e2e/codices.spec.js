@@ -737,7 +737,7 @@ test.describe('Codices local drafts', () => {
     await typeAndWait(page, 'Not wanted');
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByText('Discard your changes?')).toBeVisible();
-    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await page.getByRole('button', { name: 'Yes' }).click();
     await page.waitForURL(new RegExp(`/codices/p/${pageId}/e2e-drafts-page$`));
     await page.goto(editUrl);
     await expect(page.getByText('You have unsaved changes from')).toBeHidden();
@@ -1065,6 +1065,7 @@ test.describe('Codices quick notes and the Inbox', () => {
     await addNote(editor, 'E2E to delete');
     await page.goto(`/codices/c/${codex.id}/inbox`);
     await page.getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('button', { name: 'Yes' }).click(); // a Danger button always asks first
     await expect(page.locator('.note')).toHaveCount(0);
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(page.locator('.note-t')).toHaveText('E2E to delete');

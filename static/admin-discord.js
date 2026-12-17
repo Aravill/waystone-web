@@ -155,6 +155,10 @@ window.adminDiscordPage = function () {
             }
         },
 
+        async askRemoveCover(game) {
+            if (await this.askConfirm({ title: 'Remove the cover', message: 'Remove the Discord event cover of ' + game.title + '?' })) this.removeCover(game);
+        },
+
         async removeCover(game) {
             try {
                 const res = await fetch('/api/admin/discord/games/' + encodeURIComponent(game.id) + '/cover', { method: 'DELETE' });

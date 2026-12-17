@@ -311,6 +311,7 @@
             this.$nextTick(() => view && view.focusPin(id));
         },
         async deletePin(p) {
+            if (!(await this.askConfirm({ eyebrow: 'Map', title: `Delete “${p.name}”?`, message: 'The pin is removed from the map. You can undo it for a short while.' }))) return;
             await this.changePin('DELETE', p, undefined, `Deleted “${p.name}”.`);
         },
         // Sends a move or delete and offers Undo in the toast; on failure the map shows the saved state again.

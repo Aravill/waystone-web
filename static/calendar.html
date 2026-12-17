@@ -9,16 +9,16 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=19"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=100">
-    <link rel="stylesheet" href="/static/notifications.css?v=15">
+    <link rel="stylesheet" href="/static/styles.css?v=101">
+    <link rel="stylesheet" href="/static/notifications.css?v=16">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=22"></script>
-    <script defer src="/static/campaigns.js?v=75"></script>
-    <script defer src="/static/calendar.js?v=6"></script>
+    <script defer src="/static/notifications.js?v=23"></script>
+    <script defer src="/static/campaigns.js?v=77"></script>
+    <script defer src="/static/calendar.js?v=8"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="calendarPage()">
@@ -57,7 +57,7 @@
             <p x-show="loading">Loading calendar…</p>
             <div class="game-error" role="alert" x-show="loadError">
                 <p x-text="loadError"></p>
-                <button type="button" class="campaign-action-btn" @click="load()">Try again</button>
+                <button type="button" class="btn btn--action btn--sm" @click="load()">Try again</button>
             </div>
             <template x-if="notFound">
                 <p>This game could not be found. It may have been deleted.</p>
@@ -173,8 +173,8 @@
                                     </template>
                                 </ul>
                                 <div class="paste-actions">
-                                    <button type="button" class="btn-action" x-ref="pickCancel" :disabled="pollSubmitting" @click="cancelPicking()">Cancel<span class="paste-esc-hint">(Esc)</span></button>
-                                    <button type="button" class="btn-create" x-ref="pickNext" :disabled="!pickCount || pollSubmitting" @click="openPollDialog()" x-text="pickCount ? 'Next: set times (' + pickCount + ')' : 'Next'"></button>
+                                    <button type="button" class="btn btn--plain" x-ref="pickCancel" :disabled="pollSubmitting" @click="cancelPicking()">Cancel<span class="paste-esc-hint">(Esc)</span></button>
+                                    <button type="button" class="btn btn--action" x-ref="pickNext" :disabled="!pickCount || pollSubmitting" @click="openPollDialog()" x-text="pickCount ? 'Next: set times (' + pickCount + ')' : 'Next'"></button>
                                 </div>
                             </div>
                             <template x-if="selectedDay">
@@ -221,13 +221,13 @@
 
                                                     <div class="panel-dm-actions" x-show="isCurrentUserDM && s.status !== 'Cancelled'">
                                                         <div class="session-actions">
-                                                            <button type="button" class="btn-action btn-action-confirm"
-                                                                    x-show="s.status === 'Suggested' && !isPastSuggestion(s)"
-                                                                    @click="requestSessionStatusChange('Confirmed', s)">Confirm</button>
-                                                            <button type="button" class="btn-action btn-action-cancel"
+                                                            <button type="button" class="btn btn--danger btn--sm"
                                                                     x-text="s.status === 'Suggested' ? 'Withdraw' : 'Cancel'"
                                                                     @click="requestSessionStatusChange('Cancelled', s)"></button>
-                                                            <button type="button" class="btn-action" @click="copySession(s)">Copy</button>
+                                                            <button type="button" class="btn btn--plain btn--sm" @click="copySession(s)">Copy</button>
+                                                            <button type="button" class="btn btn--action btn--sm"
+                                                                    x-show="s.status === 'Suggested' && !isPastSuggestion(s)"
+                                                                    @click="requestSessionStatusChange('Confirmed', s)">Confirm</button>
                                                         </div>
                                                         <p class="session-status-warning" x-show="selectedSession && selectedSession.id === s.id && pendingSessionAction" x-text="selectedSession && selectedSession.id === s.id ? getSessionStatusWarning() : ''"></p>
                                                     </div>
@@ -235,16 +235,15 @@
                                             </template>
                                             <div class="poll-card-foot panel-dm-actions" x-show="isCurrentUserDM && g.poll">
                                                 <div class="session-actions">
-                                                    <button type="button" class="btn-action" @click="addPollDate(g.poll)">+ Add a date</button>
-                                                    <button type="button" class="btn-action" @click="openRepeat(currentCampaignId, g.poll.id, g.poll.dates)">Repeat…</button>
-                                                    <button type="button" class="btn-action btn-action-cancel" x-show="g.poll?.multi" @click="requestPollWithdraw(g.poll)">Withdraw poll</button>
+                                                    <button type="button" class="btn btn--danger btn--sm" x-show="g.poll?.multi" @click="requestPollWithdraw(g.poll)">Withdraw poll</button>
+                                                    <button type="button" class="btn btn--plain btn--sm" @click="openRepeat(currentCampaignId, g.poll.id, g.poll.dates)">Repeat…</button>
+                                                    <button type="button" class="btn btn--plain btn--sm" @click="addPollDate(g.poll)">+ Add a date</button>
                                                 </div>
-                                                <p class="session-status-warning" x-show="g.poll && pendingPollWithdraw === g.poll.id" x-text="g.poll ? getPollWithdrawWarning(g.poll) : ''"></p>
                                             </div>
                                         </div>
                                     </template>
-                                    <button type="button" class="btn-action panel-suggest" x-show="isCurrentUserDM && !picking && !getPickBlockReason(selectedDay)" @click="openCreateSession(selectedDay)">+ Suggest session</button>
-                                    <button type="button" class="btn-close" @click="clearSelectedDay()">Show month agenda</button>
+                                    <button type="button" class="btn btn--action btn--sm btn--block" x-show="isCurrentUserDM && !picking && !getPickBlockReason(selectedDay)" @click="openCreateSession(selectedDay)">+ Suggest session</button>
+                                    <button type="button" class="btn btn--plain btn--sm btn--block" @click="clearSelectedDay()">Show month agenda</button>
                                 </div>
                             </template>
                             <template x-if="!selectedDay">
@@ -259,7 +258,7 @@
                                             <span class="agenda-status" x-text="row.status"></span>
                                         </button>
                                     </template>
-                                    <button type="button" class="btn-action panel-suggest" x-show="isCurrentUserDM && !picking" @click="startPicking({ mode: 'new' })">Suggest dates</button>
+                                    <button type="button" class="btn btn--action btn--sm btn--block" x-show="isCurrentUserDM && !picking" @click="startPicking({ mode: 'new' })">Suggest dates</button>
                                 </div>
                             </template>
                         </aside>
@@ -293,8 +292,8 @@
                         </div>
                     </template>
                     <div class="poll-rows-under">
-                        <button type="button" class="text-link" x-show="pollRows.length > 1" @click="useFirstRowForAll()">Use the first row's time for all</button>
-                        <button type="button" class="text-link" @click="backToCalendar()">Back to the calendar</button>
+                        <button type="button" class="btn btn--plain btn--sm" x-show="pollRows.length > 1" @click="useFirstRowForAll()">Use the first row's time for all</button>
+                        <button type="button" class="btn btn--plain btn--sm" @click="backToCalendar()">Back to the calendar</button>
                     </div>
                 </div>
                 <div class="form-group">
@@ -307,8 +306,8 @@
                 </div>
                 <p class="poll-error" role="alert" x-show="pollError" x-text="pollError"></p>
                 <div class="modal-actions">
-                    <button type="submit" class="btn-create" :disabled="pollSubmitting || pollRows.length === 0" x-text="pollSubmitLabel"></button>
-                    <button type="button" class="btn-cancel" :disabled="pollSubmitting" @click="closePollDialog()">Cancel</button>
+                    <button type="button" class="btn btn--plain" :disabled="pollSubmitting" @click="closePollDialog()">Cancel</button>
+                    <button type="submit" class="btn btn--action" :disabled="pollSubmitting || pollRows.length === 0" x-text="pollSubmitLabel"></button>
                 </div>
             </form>
         </div>
@@ -347,10 +346,27 @@
                 <p class="form-hint" x-show="repeat.existing && !repeat.edit" x-text="'This replaces the current schedule: ' + repeatReplaces() + '.'"></p>
                 <p class="poll-error" role="alert" x-show="repeat.error" x-text="repeat.error"></p>
                 <div class="modal-actions">
-                    <button type="submit" class="btn-create" :disabled="repeat.busy" x-text="repeat.edit ? 'Save' : 'Repeat'"></button>
-                    <button type="button" class="btn-cancel" :disabled="repeat.busy" @click="closeRepeat()">Cancel</button>
+                    <button type="button" class="btn btn--plain" :disabled="repeat.busy" @click="closeRepeat()">Cancel</button>
+                    <button type="submit" class="btn btn--action" :disabled="repeat.busy" x-text="repeat.edit ? 'Save' : 'Repeat'"></button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="confirmModal" class="modal confirm-modal" :class="{ 'modal-open': confirmDialog.open }" @click.self="closeConfirm(false)" @keydown.escape.window="confirmDialog.open && closeConfirm(false)" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+        <div class="modal-content confirm-modal-content">
+            <div class="modal-header">
+                <h2 id="confirmModalTitle" x-text="confirmDialog.title"></h2>
+                <button type="button" class="modal-close" @click="closeConfirm(false)" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-form">
+                <p class="confirm-modal-message" x-text="confirmDialog.message"></p>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn--danger" @click="closeConfirm(true)">Yes</button>
+                    <button type="button" class="btn btn--action" x-ref="confirmCancelBtn" @click="closeConfirm(false)">No</button>
+                </div>
+            </div>
         </div>
     </div>
 

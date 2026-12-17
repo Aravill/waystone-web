@@ -75,7 +75,7 @@ test('repeat a poll: the next cycle is posted at once, and Stop ends it', async 
         await expect(line).toContainText('New poll every week: ');
         await expect(line).toContainText('Next posted ' + shortDay(dateFromToday(24 - 21)));
         await line.getByRole('button', { name: 'Stop' }).click();
-        await page.getByRole('dialog', { name: 'Stop repeating' }).getByRole('button', { name: 'Stop repeating' }).click();
+        await page.getByRole('dialog', { name: 'Stop repeating' }).getByRole('button', { name: 'Yes' }).click();
         await expect(line).toBeHidden();
         expect((await (await admin.get(`/api/campaigns/${id}/poll-schedule`)).json()).schedule).toBeNull();
     } finally {

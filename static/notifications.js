@@ -283,14 +283,14 @@
                     </div>
                     <div class="jukebox-meta" x-show="g.listeners != null" x-text="g.listeners + ' listening'"></div>
                     <div class="jukebox-actions">
-                        <button type="button" class="campaign-action-btn" @click="openPopup(g)" x-text="g.role === 'dm' ? (g.live ? 'Broadcasting' : 'Open') : 'Listen'"></button>
+                        <button type="button" class="btn btn--action btn--sm" @click="openPopup(g)" x-text="g.role === 'dm' ? (g.live ? 'Broadcasting' : 'Open') : 'Listen'"></button>
                     </div>
                     <div class="jukebox-remote" x-show="isCurrent(g)">
                         <label class="jukebox-vol"><span x-text="g.role === 'dm' ? 'Send volume' : 'Volume'"></span>
                             <input type="range" min="0" max="1" step="0.01" :value="popup ? popup.volume : 0" @input="command('volume', Number($event.target.value))"></label>
                         <div class="jukebox-remote-buttons">
-                            <button type="button" class="campaign-action-btn" @click="command('mute', !(popup && popup.muted))" x-text="popup && popup.muted ? 'Unmute' : 'Mute'"></button>
-                            <button type="button" class="btn-danger" @click="command('stop')" x-text="g.role === 'dm' ? 'Stop' : 'Close'"></button>
+                            <button type="button" class="btn btn--plain btn--sm" @click="command('mute', !(popup && popup.muted))" x-text="popup && popup.muted ? 'Unmute' : 'Mute'"></button>
+                            <button type="button" class="btn btn--plain btn--sm" @click="command('stop')" x-text="g.role === 'dm' ? 'Stop' : 'Close'"></button>
                         </div>
                     </div>
                 </li>

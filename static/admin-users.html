@@ -9,15 +9,15 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=19"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=100">
-    <link rel="stylesheet" href="/static/notifications.css?v=15">
-    <link rel="stylesheet" href="/static/admin.css?v=5" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/styles.css?v=101">
+    <link rel="stylesheet" href="/static/notifications.css?v=16">
+    <link rel="stylesheet" href="/static/admin.css?v=6" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=22"></script>
+    <script defer src="/static/notifications.js?v=23"></script>
     <script defer src="/static/admin-tabs.js?v=2"></script>
     <script defer src="/static/admin-users.js?v=11"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
@@ -67,8 +67,8 @@
                         <span class="form-hint">@<span x-text="q.discord_username"></span> · asked <span x-text="askedAgo(q.created_at)"></span></span>
                     </div>
                     <div class="access-request-actions">
-                        <button type="button" class="submit-btn" @click="openApprove(q)">Approve</button>
-                        <button type="button" class="action-btn danger" @click="confirmAction('Refuse request', 'Refuse ' + q.display_name + '? They can\'t ask again until you remove the refusal.', () => refuse(q.discord_user_id))">Refuse</button>
+                        <button type="button" class="btn btn--danger btn--sm" @click="confirmAction('Refuse request', 'Refuse ' + q.display_name + '? They can\'t ask again until you remove the refusal.', () => refuse(q.discord_user_id))">Refuse</button>
+                        <button type="button" class="btn btn--action btn--sm" @click="openApprove(q)">Approve</button>
                     </div>
                 </div>
             </template>
@@ -82,7 +82,7 @@
                         <span class="form-hint">@<span x-text="q.discord_username"></span></span>
                     </div>
                     <div class="access-request-actions">
-                        <button type="button" class="action-btn danger" @click="confirmAction('Remove refusal', 'Remove the refusal for ' + q.display_name + '? They can ask again.', () => removeRequest(q.discord_user_id))">Remove</button>
+                        <button type="button" class="btn btn--danger btn--sm" @click="confirmAction('Remove refusal', 'Remove the refusal for ' + q.display_name + '? They can ask again.', () => removeRequest(q.discord_user_id))">Remove</button>
                     </div>
                 </div>
             </template>
@@ -91,10 +91,10 @@
         <!-- Add user form -->
         <section class="card" style="margin-bottom: 1rem;">
             <h2 class="section-header">Add User</h2>
-            <form @submit.prevent="addUser()" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <form @submit.prevent="addUser()" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
                 <input type="text" x-model="newUsername" placeholder="username" required pattern="[A-Za-z0-9_\-]{2,32}" autocapitalize="none" style="flex: 1;">
                 <input type="text" x-model="newName" placeholder="name (optional)" style="flex: 1;">
-                <button type="submit" :disabled="loading" class="submit-btn">Add</button>
+                <button type="submit" :disabled="loading" class="btn btn--action">Add</button>
             </form>
         </section>
 
@@ -105,10 +105,10 @@
                 Send it to the user; they choose their own password with it.
                 Valid for 7 days. Shown once: it can't be retrieved later.
             </p>
-            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+            <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
                 <code x-text="invite && invite.url" style="user-select: all; word-break: break-all;"></code>
-                <button @click="copyInvite()" class="action-btn">Copy</button>
-                <button @click="invite = null" class="action-btn">Dismiss</button>
+                <button @click="invite = null" class="btn btn--plain btn--sm">Dismiss</button>
+                <button @click="copyInvite()" class="btn btn--action btn--sm">Copy</button>
             </div>
         </div>
 
@@ -149,14 +149,14 @@
                                 <span x-show="!user.roles || !user.roles.includes('admin')" class="admin-tag admin-tag--muted">—</span>
                             </td>
                             <td>
-                                <div style="display: flex; gap: 0.375rem; flex-wrap: wrap;">
-                                    <button x-show="!user.is_env_admin" @click="confirmAction(user.must_change_password ? 'New invite' : 'Reset password', (user.must_change_password ? 'Create a new invite for ' + user.username + '? Any earlier invite or temporary password stops working.' : 'Reset password for ' + user.username + '? Their current password stops working and a new invite link is created.'), () => resetPassword(user))" class="action-btn" x-text="user.must_change_password ? 'New invite' : 'Reset password'"></button>
-                                    <button x-show="!user.blocked && !user.is_env_admin" @click="confirmAction('Block user', 'Block ' + user.username + '?', () => blockUser(user.id))" class="action-btn danger">Block</button>
-                                    <button x-show="user.blocked" @click="unblockUser(user.id)" class="action-btn">Unblock</button>
-                                    <button x-show="!user.roles || !user.roles.includes('admin')" @click="confirmAction('Make admin', 'Promote ' + user.username + ' to admin?', () => makeAdmin(user.id))" class="action-btn">Make admin</button>
-                                    <button x-show="user.roles && user.roles.includes('admin') && !user.is_env_admin" @click="confirmAction('Remove admin', 'Remove admin from ' + user.username + '?', () => removeAdmin(user.id))" class="action-btn danger">Remove admin</button>
-                                    <a class="action-btn" :href="'/profile/consent?user_id=' + encodeURIComponent(user.id)">Consent form</a>
-                                    <button x-show="!user.is_env_admin" @click="confirmAction('Remove user', 'Permanently remove ' + user.username + '?', () => removeUser(user.id))" class="action-btn danger">Remove</button>
+                                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                                    <button x-show="!user.is_env_admin" @click="confirmAction(user.must_change_password ? 'New invite' : 'Reset password', (user.must_change_password ? 'Create a new invite for ' + user.username + '? Any earlier invite or temporary password stops working.' : 'Reset password for ' + user.username + '? Their current password stops working and a new invite link is created.'), () => resetPassword(user))" class="btn btn--plain btn--sm" x-text="user.must_change_password ? 'New invite' : 'Reset password'"></button>
+                                    <button x-show="!user.blocked && !user.is_env_admin" @click="confirmAction('Block user', 'Block ' + user.username + '?', () => blockUser(user.id))" class="btn btn--danger btn--sm">Block</button>
+                                    <button x-show="user.blocked" @click="unblockUser(user.id)" class="btn btn--plain btn--sm">Unblock</button>
+                                    <button x-show="!user.roles || !user.roles.includes('admin')" @click="confirmAction('Make admin', 'Promote ' + user.username + ' to admin?', () => makeAdmin(user.id))" class="btn btn--plain btn--sm">Make admin</button>
+                                    <button x-show="user.roles && user.roles.includes('admin') && !user.is_env_admin" @click="confirmAction('Remove admin', 'Remove admin from ' + user.username + '?', () => removeAdmin(user.id))" class="btn btn--danger btn--sm">Remove admin</button>
+                                    <a class="btn btn--plain btn--sm" :href="'/profile/consent?user_id=' + encodeURIComponent(user.id)">Consent form</a>
+                                    <button x-show="!user.is_env_admin" @click="confirmAction('Remove user', 'Permanently remove ' + user.username + '?', () => removeUser(user.id))" class="btn btn--danger btn--sm">Remove</button>
                                 </div>
                             </td>
                         </tr>
@@ -180,14 +180,14 @@
                 </select>
             </div>
             <div x-show="selectedCampaign">
-                <form @submit.prevent="addPlayer()" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem;">
+                <form @submit.prevent="addPlayer()" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem;">
                     <select x-model="newPlayerId" required style="flex: 1;">
                         <option value="">add a player…</option>
                         <template x-for="u in addablePlayers" :key="u.id">
                             <option :value="u.id" x-text="u.nickname || u.name || u.username"></option>
                         </template>
                     </select>
-                    <button type="submit" :disabled="loading || !newPlayerId" class="submit-btn">Add</button>
+                    <button type="submit" :disabled="loading || !newPlayerId" class="btn btn--action">Add</button>
                 </form>
                 <table>
                     <thead>
@@ -201,8 +201,8 @@
                             <tr>
                                 <td x-text="p.display_name"></td>
                                 <td>
-                                    <div style="display: flex; gap: 0.375rem; flex-wrap: wrap;">
-                                        <button @click="confirmAction('Remove player', 'Remove ' + p.display_name + ' from this game?', () => removePlayer(p.id))" class="action-btn danger">Remove</button>
+                                    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                                        <button @click="confirmAction('Remove player', 'Remove ' + p.display_name + ' from this game?', () => removePlayer(p.id))" class="btn btn--danger btn--sm">Remove</button>
                                     </div>
                                 </td>
                             </tr>
@@ -236,8 +236,8 @@
                     </div>
                     <p class="game-form-error" role="alert" x-show="approveDialog.error" x-text="approveDialog.error"></p>
                     <div class="modal-actions">
-                        <button type="button" class="btn-cancel" @click="approveDialog.open = false">Cancel</button>
-                        <button type="submit" class="submit-btn" :disabled="approveDialog.saving">Approve</button>
+                        <button type="button" class="btn btn--plain" @click="approveDialog.open = false">Cancel</button>
+                        <button type="submit" class="btn btn--action" :disabled="approveDialog.saving">Approve</button>
                     </div>
                 </form>
             </div>
@@ -249,8 +249,8 @@
                 <h3 x-text="confirmModal.title" style="margin-bottom: 0.75rem;"></h3>
                 <p x-text="confirmModal.message" class="form-hint" style="margin-bottom: 1.5rem;"></p>
                 <div style="display: flex; gap: 0.75rem; justify-content: center;">
-                    <button @click="confirmModal.onConfirm(); confirmModal.visible = false" class="action-btn danger">Confirm</button>
-                    <button @click="confirmModal.visible = false" class="action-btn">Cancel</button>
+                    <button @click="confirmModal.onConfirm(); confirmModal.visible = false" class="btn btn--danger">Yes</button>
+                    <button @click="confirmModal.visible = false" class="btn btn--action" x-init="$watch('confirmModal.visible', v => v && $nextTick(() => $el.focus()))">No</button>
                 </div>
             </div>
         </div>

@@ -33,7 +33,7 @@ window.gamePage = function () {
         messageVisible: false,
         messageText: '',
         messageType: '',
-        confirmDialog: { open: false, title: '', message: '', confirmLabel: '', resolve: null },
+        confirmDialog: { open: false, title: '', message: '', confirmLabel: '', danger: true, resolve: null },
         picker: { open: false, loading: false, busy: false, characters: [], selected: '', creating: false, form: { name: '' }, error: '' },
         noteDlg: { open: false, text: '', error: '', busy: false }, // a quick note for the game's codex
         entryDlg: { open: false, session: null, name: '', error: '', busy: false }, // naming a session before its journal page is made
@@ -591,7 +591,7 @@ window.gamePage = function () {
             if (status === 'Confirmed') {
                 // Confirming one date of a poll removes the others, so say which
                 const warning = pollConfirmWarning(s, dates);
-                ask = { title: 'Confirm session', message: warning ? `${warning} The players will be notified.` : `Confirm the session on ${when}? The players will be notified.`, confirmLabel: 'Confirm' };
+                ask = { title: 'Confirm session', message: warning ? `${warning} The players will be notified.` : `Confirm the session on ${when}? The players will be notified.`, confirmLabel: 'Confirm', danger: false };
             } else if (suggested) {
                 // The last upcoming date counts as withdrawing the poll, so the players are told
                 ask = { title: 'Withdraw date', message: `Withdraw the date ${when}?${dates.length <= 1 ? ' The players will be told.' : ''}`, confirmLabel: 'Withdraw' };
@@ -901,6 +901,7 @@ window.gamePage = function () {
             await this.sendCharacter('PUT', JSON.stringify({ character_id: this.picker.selected }), 'Character chosen');
         },
         async clearCharacter() {
+            if (!(await this.askConfirm({ title: 'Clear character', message: 'Clear your character for this game? You go back to TBD.' }))) return;
             await this.sendCharacter('DELETE', undefined, 'Character cleared');
         },
         async sendCharacter(method, body, success) {
@@ -988,17 +989,18 @@ window.gamePage = function () {
         },
 
         // askConfirm opens the confirm modal and resolves to true on confirm, false on cancel.
-        askConfirm({ title, message, confirmLabel }) {
+        // Danger by default: "Yes" on the left, "No" focused on the right. `danger: false` shows [Cancel] [confirmLabel].
+        askConfirm({ title, message, confirmLabel, danger = true }) {
             if (this.confirmDialog.resolve) this.confirmDialog.resolve(false);
             return new Promise((resolve) => {
-                this.confirmDialog = { open: true, title, message, confirmLabel: confirmLabel || 'Confirm', resolve };
+                this.confirmDialog = { open: true, title, message, confirmLabel: confirmLabel || 'Confirm', danger, resolve };
                 this.$nextTick(() => this.$refs.confirmCancelBtn?.focus());
             });
         },
 
         closeConfirm(result) {
             const resolve = this.confirmDialog.resolve;
-            this.confirmDialog = { open: false, title: '', message: '', confirmLabel: '', resolve: null };
+            this.confirmDialog = { open: false, title: '', message: '', confirmLabel: '', danger: true, resolve: null };
             if (resolve) resolve(result);
         },
 

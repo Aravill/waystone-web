@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=19"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=100">
+    <link rel="stylesheet" href="/static/styles.css?v=101">
     <script defer src="/static/vendor/alpinejs.min.js"></script>
     <style>
         [x-cloak] { display: none !important; }
@@ -68,7 +68,7 @@
                         <label for="confirmPassword">Confirm new password</label>
                         <input id="confirmPassword" type="password" x-model="confirmPassword" autocomplete="new-password" minlength="10" required>
                     </div>
-                    <button type="submit" class="submit-btn" :disabled="saving">Set password</button>
+                    <button type="submit" class="btn btn--action btn--block" :disabled="saving">Set password</button>
                 </form>
             </div>
         </template>

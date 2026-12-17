@@ -219,7 +219,7 @@ test.describe('after the entry exists', () => {
     await page.locator('.game-panel').getByRole('button', { name: 'Delete' }).click();
     const dialog = page.getByRole('dialog', { name: 'Delete session' });
     await expect(dialog).toContainText('journal page stays in the codex as an ordinary page');
-    await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Yes' }).click();
     await expect(page.locator('.game-row')).toHaveCount(0);
 
     const kept = await world.pageOf('roy', pageId);

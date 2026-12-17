@@ -133,6 +133,10 @@ window.notificationSettingsPage = function() {
             await this.loadPush();
         },
 
+        async removePushDeviceAsk(d) {
+            if (await this.askConfirm({ title: 'Remove device', message: 'Remove ' + d.label + '? It stops getting push notifications.' })) await this.removePushDevice(d);
+        },
+
         async removePushDevice(d) {
             try {
                 const response = await fetch('/api/push/subscriptions/' + encodeURIComponent(d.id), { method: 'DELETE' });
