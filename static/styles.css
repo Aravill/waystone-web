@@ -704,6 +704,39 @@ button:disabled {
     border-color: var(--rubric);
 }
 
+/* Pressed: one step darker than hover, colour only */
+.submit-btn:active:not(:disabled),
+.btn-create:active:not(:disabled),
+.profile-setup-done:active:not(:disabled),
+.session-actions .btn-action-confirm:active:not(:disabled),
+.campaign-signup-btn:active:not(:disabled),
+#signupsModal .signups-btn-accept:active:not(:disabled),
+.toolbar-button:active:not(:disabled),
+.btn-action:active:not(:disabled),
+.btn-close:active:not(:disabled),
+.btn-response:active:not(:disabled),
+.btn-cancel:active:not(:disabled),
+.campaign-action-btn:active:not(:disabled),
+.campaign-link-button:active:not(:disabled),
+.nav-btn:active:not(:disabled),
+.panel-suggest:active:not(:disabled),
+#signupsModal .signups-btn-decline:active:not(:disabled),
+#signupsModal .signups-open-toggle:active:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 80%, var(--bg));
+    color: var(--bg);
+    border-color: color-mix(in srgb, var(--ink) 80%, var(--bg));
+}
+
+.danger-btn:active:not(:disabled),
+.btn-danger:active:not(:disabled),
+.btn-confirm-danger:active:not(:disabled),
+.session-actions .btn-action-cancel:active:not(:disabled),
+#signupsModal .signups-btn-kick:active:not(:disabled) {
+    background: color-mix(in srgb, var(--rubric) 80%, var(--ink));
+    color: var(--bg);
+    border-color: color-mix(in srgb, var(--rubric) 80%, var(--ink));
+}
+
 .submit-btn {
     width: 100%;
 }
@@ -788,6 +821,8 @@ textarea {
 }
 
 textarea:focus {
+    outline: 2px solid var(--rubric);
+    outline-offset: 0.125rem;
     border: 1px solid var(--rubric);
     padding-bottom: 0.625rem;
 }

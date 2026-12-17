@@ -2147,8 +2147,10 @@ a.cx-chip--tag[aria-current] {
 }
 
 .cx-layout button:disabled {
-    opacity: 0.45;
-    cursor: default;
+    color: var(--muted);
+    outline: 1px dashed var(--line);
+    outline-offset: -1px;
+    cursor: not-allowed;
 }
 
 .cx-layout .cx-layout-toggle {
