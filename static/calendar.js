@@ -9,7 +9,7 @@ const MAX_POLL_DATES = 31;
 
 window.calendarPage = function () {
     return {
-        displayName: 'User',
+        displayName: window.waystoneCachedName || 'User',
         isAdmin: false,
         currentUserId: '',
         campaign: null,

@@ -20,7 +20,7 @@ window.changePasswordPage = function() {
         userLoaded: false,
         isAdmin: false,
         username: '',
-        displayName: '',
+        displayName: window.waystoneCachedName || '',
         needsProfileSetup: false,
         currentPassword: '',
         newPassword: '',

@@ -16,6 +16,10 @@ module.exports = defineConfig({
     timezoneId: 'Europe/Prague',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // Turns off the cross-document view transitions (styles.css): headless Chromium stops rendering
+    // after a link navigation that would run one ("Transition was skipped", no more frames).
+    // A context option: `use.reducedMotion` is silently ignored.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [
     {

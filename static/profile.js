@@ -1,7 +1,7 @@
 // Profile Alpine component
 window.profilePage = function() {
     return {
-        displayName: 'User',
+        displayName: window.waystoneCachedName || 'User',
         isAdmin: false,
         loading: true,
         profile: null,

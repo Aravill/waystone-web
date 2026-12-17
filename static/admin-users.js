@@ -1,6 +1,6 @@
 window.adminUsersPage = function () {
     return {
-        displayName: '',
+        displayName: window.waystoneCachedName || '',
         isAdmin: false,
         loading: false,
         users: [],

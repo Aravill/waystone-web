@@ -304,8 +304,10 @@ a {
     pointer-events: none;
 }
 
+/* Both sides take an equal share of the free space, so the nav sits still while theme.js and
+   notifications.js fill in the right side after first paint. */
 .header-left {
-    flex: 0 0 auto;
+    flex: 1 1 0;
 }
 
 .logo {
@@ -334,7 +336,8 @@ a {
 }
 
 .header-right {
-    flex: 0 0 auto;
+    flex: 1 1 0;
+    justify-content: flex-end;
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -393,7 +396,18 @@ a {
     text-align: center;
 }
 
-.user-menu-avatar.has-image {
+/* Until Alpine fills the header in, the name and letter come from theme.js's cache. */
+.user-menu-name:empty::before {
+    content: var(--header-name, '');
+}
+
+.user-menu-avatar:empty::before {
+    content: var(--header-initial, '');
+}
+
+/* theme.js sets has-avatar and --header-avatar on <html> before first paint. */
+.has-avatar .user-menu-avatar {
+    background-image: var(--header-avatar);
     background-position: center;
     background-size: cover;
     color: transparent;
@@ -451,7 +465,16 @@ a {
     gap: 1.75rem;
 }
 
+/* Codices and Admin start hidden; theme.js puts the last known access on <html> before first paint,
+   so they are there from the start instead of jumping in once /auth/current-user answers. */
+.nav-codex .nav-bar .nav-item[data-codex][hidden],
+.nav-admin .nav-bar .nav-item[data-admin][hidden] {
+    display: block;
+}
+
 .nav-item {
+    position: relative; /* holds its .nav-ink */
+    isolation: isolate; /* keeps the ink behind the text but above the header */
     padding: 0.375rem 0;
     color: var(--muted);
     text-decoration: none;
@@ -459,7 +482,7 @@ a {
     font-size: 1.3125rem;
     line-height: 1.2;
     border-bottom: 2px solid transparent;
-    transition: color 0.15s, border-color 0.15s;
+    transition: color 0.15s;
 }
 
 .nav-item:hover {
@@ -468,7 +491,104 @@ a {
 
 .nav-item.active {
     color: var(--ink);
-    border-bottom-color: var(--rubric);
+}
+
+/* The active tab's mark: a faint folio wash behind the tab (the guide's fill for a selected item)
+   standing on a 4px rubric bar whose ends fade. Every tab has a .nav-ink; only the active one shows,
+   and it carries a view-transition-name, so a page change moves the mark from the old tab to the new
+   one (cross-document view transitions, Turbo's same-document one, or the JS fallback in theme.js). */
+.nav-ink {
+    position: absolute;
+    inset: -0.125rem -0.625rem -2px;
+    z-index: -1;
+    border-radius: 3px 3px 0 0;
+    background: radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, var(--ink) 9%, var(--folio)), transparent);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.nav-ink::after {
+    content: '';
+    position: absolute;
+    left: 0.625rem;
+    right: 0.625rem;
+    bottom: 0;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg,
+        color-mix(in srgb, var(--rubric) 30%, transparent),
+        var(--rubric) 28%, var(--rubric) 72%,
+        color-mix(in srgb, var(--rubric) 30%, transparent));
+}
+
+.nav-item.active .nav-ink {
+    opacity: 1;
+    view-transition-name: nav-ink;
+}
+
+/* Moving between pages: the header stays put (it renders the same on both), the content
+   cross-fades and the tab underline slides. Browsers without cross-document view transitions
+   (Firefox for now) just load the page as before. */
+@view-transition {
+    navigation: auto;
+}
+
+::view-transition-group(*) {
+    animation-duration: 0.35s;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* The header is its own group, the same on both pages, so it stays put. The rest (root) goes in
+   two steps: the old content fades out over the new page, whose content theme.js keeps hidden
+   until its data is in and then fades in (page-reveal, REVEAL_MIN in theme.js waits for this). */
+.header {
+    view-transition-name: site-header;
+}
+
+::view-transition-image-pair(root) {
+    isolation: auto;
+}
+
+::view-transition-old(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: vt-fade-out 0.2s ease-in both;
+}
+
+::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: none;
+}
+
+@keyframes vt-fade-out {
+    to { opacity: 0; }
+}
+
+/* theme.js keeps everything under the header hidden until the page's first data is in, then
+   fades it in at once (page-reveal), so it doesn't fill in piece by piece after the cross-fade. */
+.page-loading .header ~ * {
+    opacity: 0;
+}
+
+.page-reveal .header ~ * {
+    animation: page-reveal 0.3s ease-out;
+}
+
+/* The same leave in browsers without cross-document view transitions (theme.js, page-leaving). */
+.page-leaving .header ~ * {
+    opacity: 0;
+    transition: opacity 0.2s ease-in;
+}
+
+@keyframes page-reveal {
+    from { opacity: 0; transform: translateY(0.25rem); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @view-transition {
+        navigation: none;
+    }
 }
 
 /* ---------- Page shell ---------- */

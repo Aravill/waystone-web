@@ -821,7 +821,7 @@ function codexFolderDefault(folders, folderId) {
 
 window.codexPage = function () {
     return window.codexWithMap({ // adds the map part, codex-map-page.js
-        displayName: 'User',
+        displayName: window.waystoneCachedName || 'User',
         isAdmin: false,
         currentUserId: '',
         route: { screen: 'home', id: '' },

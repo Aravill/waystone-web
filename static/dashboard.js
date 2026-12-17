@@ -6,7 +6,7 @@ const EMPTY_AGENDA = () => ({ in_progress: [], awaiting: [], ahead: [], games: [
 
 window.dashboardPage = function () {
     return {
-        displayName: '',
+        displayName: window.waystoneCachedName || '',
         isAdmin: false,
         loading: true,
         loaded: false,
