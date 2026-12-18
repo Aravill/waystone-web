@@ -45,7 +45,7 @@ All colours are CSS custom properties on `:root`. Never hard-code a hex value in
 | Token | Name | Hex | Usage |
 |-------|------|-----|-------|
 | `--bg` | Vellum | `#F2EAD8` | Page background, cards, inputs |
-| `--cloth` | Cloth | `#F2EAD8` | Banner fill (same as `--bg` on parchment) |
+| `--cloth` | Cloth | `#FBF6EC` | Banner fill (`--bg` is remapped to it inside `.campaign-item`) |
 | `--folio` | Folio | `#E6DBC2` | Selected / hover fill, modal backdrop page, raised areas |
 | `--ink` | Iron-gall | `#2B241C` | Text, strong rules, Action button fill |
 | `--muted` | Faded ink | `#6B5E4B` | Metadata, labels, inactive nav, finished/cancelled |
@@ -55,6 +55,10 @@ All colours are CSS custom properties on `:root`. Never hard-code a hex value in
 | `--verdigris` | Verdigris | `#355E52` | Success, Ongoing, accepted, confirmed sessions |
 | `--ochre` | Ochre | `#7A5A12` | Tentative, On Hiatus |
 | `--shadow` | Shadow | `rgba(43, 36, 28, 0.24)` | Banner drop-shadow colour |
+| `--desk` | Desk | `#DCCDB0` | The window around the page column (`body`); the column itself is `--bg` (`body::before`, as wide as `.container`). The Codices have no column |
+| `--surface` | Surface | `#FBF6EC` | Cards and boxes (`.card`, `.modal-content`, Home's boxes, `.profile-card`); inside one `--bg` is remapped to it |
+| `--head` | Header band | `#2F2219` | The header's full-width band. Inside `.header` the base tokens are remapped to `--head-ink`, `--head-muted`, `--head-accent` (rubric), and its drop-down panels get the page's back (`--pg-*`) |
+| `--head-rule` | Header rule | `#A97D1E` | The double rule under the band |
 
 ### Candlelight (dark)
 
@@ -63,7 +67,6 @@ The same tokens redefined. Applied with `[data-theme="dark"]` on `<html>`, and b
 | Token | Hex |
 |-------|-----|
 | `--bg` | `#16120E` |
-| `--cloth` | `#160D0D` |
 | `--folio` | `#2A231B` |
 | `--ink` | `#E8DCC4` |
 | `--muted` | `#A8997F` |
@@ -73,6 +76,10 @@ The same tokens redefined. Applied with `[data-theme="dark"]` on `<html>`, and b
 | `--verdigris` | `#7FB09E` |
 | `--ochre` | `#D4A94A` |
 | `--shadow` | `rgba(0, 0, 0, 0.7)` |
+| `--desk` | `#0B0907` |
+| `--surface` | `#1F1913` |
+| `--cloth` | `#221414` |
+| `--head` / `--head-ink` / `--head-muted` / `--head-accent` / `--head-rule` | `#2A1D14` / `#E8DCC4` / `#B5A486` / `#E08A6A` / `#8C6516` |
 
 ```css
 :root {
