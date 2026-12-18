@@ -342,7 +342,7 @@ window.gamePage = function () {
         get seatsLabel() {
             const max = parseInt(this.campaign?.desired_player_count, 10) || 0;
             const taken = (this.campaign?.players || []).length;
-            return `${taken} / ${max > 0 ? max : '∞'} seats · sign-ups ${this.campaign?.sign_ups_open ? 'open' : 'closed'}`;
+            return `${taken} / ${max > 0 ? max : '∞'} seats, sign-ups ${this.campaign?.sign_ups_open ? 'open' : 'closed'}`;
         },
         get signupStatus() {
             return this.campaign?.current_user_signup_status || '';
@@ -392,7 +392,7 @@ window.gamePage = function () {
         },
         sessionMeta(s) {
             let meta = s.time ? timeWithZone(this.timeRange(s), s) : 'Time not recorded';
-            if (s.time && s.duration > 0) meta += ` · ${getDurationLabel(s)}`;
+            if (s.time && s.duration > 0) meta += `, ${getDurationLabel(s)}`;
             return meta;
         },
         upcomingTime(s) {
@@ -630,10 +630,10 @@ window.gamePage = function () {
             return `${duration}proposed by ♛ ${this.campaign?.dm_user?.display_name || 'the DM'}`;
         },
         playedMeta(s) {
-            const duration = s.duration > 0 ? `${getDurationLabel(s)} · ` : '';
+            const duration = s.duration > 0 ? `${getDurationLabel(s)}, ` : '';
             const total = s.attendees.length + this.playedAbsent(s).length;
             let meta = `${duration}${s.attendees.length} of ${total} at the table`;
-            if (s.manual) meta += ` · added by ♛ ${this.campaign?.dm_user?.display_name || 'the DM'}`;
+            if (s.manual) meta += `, added by ♛ ${this.campaign?.dm_user?.display_name || 'the DM'}`;
             return meta;
         },
         // The DM and players who weren't at a played session.
@@ -1271,7 +1271,7 @@ window.gamePage = function () {
             const dm = people.find((p) => p.role === 'dm');
             const players = people.filter((p) => p.role === 'player').length;
             let line = (dm ? '♛ ' + dm.display_name + ' and ' : '') + players + (players === 1 ? ' player' : ' players');
-            if (this.campaign?.content) line += ' · ' + this.gridClashes + (this.gridClashes === 1 ? ' clash' : ' clashes') + ' with the content list';
+            if (this.campaign?.content) line += ', ' + this.gridClashes + (this.gridClashes === 1 ? ' clash' : ' clashes') + ' with the content list';
             return line;
         },
         otherName(o) {

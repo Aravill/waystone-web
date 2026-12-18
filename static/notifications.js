@@ -26,9 +26,9 @@
             </template>
         </ul>
         <div class="notif-pager" x-show="page > 0 || hasMore">
-            <button type="button" class="notif-markall" :disabled="page === 0" @click="turn(-1)" aria-label="Newer notifications">‹ Newer</button>
+            <button type="button" class="notif-markall" :disabled="page === 0" @click="turn(-1)" aria-label="Newer notifications">Newer</button>
             <span class="notif-range" x-text="(page * PAGE + 1) + '\u2013' + (page * PAGE + items.length)"></span>
-            <button type="button" class="notif-markall" :disabled="!hasMore" @click="turn(1)" aria-label="Older notifications">Older ›</button>
+            <button type="button" class="notif-markall" :disabled="!hasMore" @click="turn(1)" aria-label="Older notifications">Older</button>
         </div>
     </div>
 </div>`;
@@ -190,7 +190,7 @@
             message(n) {
                 const d = n.data || {};
                 const count = parseInt(d.count, 10) || 1;
-                const dayList = d.dates ? d.dates.split(',').map((x) => this.fmtDay(x)).join(' · ') : '';
+                const dayList = d.dates ? d.dates.split(',').map((x) => this.fmtDay(x)).join(', ') : '';
                 const actor = (n.actor_user && n.actor_user.display_name) || 'Someone';
                 const title = n.campaign_title || d.campaign_title || '';
                 const when = `${d.date || ''} ${d.time || ''}`.trim() + (d.timezone ? ` (${d.timezone})` : '');

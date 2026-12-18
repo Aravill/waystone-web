@@ -69,7 +69,7 @@ func dayList(dates string, esc func(string) string) string {
 	for i, p := range parts {
 		parts[i] = fmtDay(p, esc)
 	}
-	return strings.Join(parts, " · ")
+	return strings.Join(parts, ", ")
 }
 
 var mdReplacer = strings.NewReplacer(

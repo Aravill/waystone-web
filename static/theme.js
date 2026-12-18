@@ -9,6 +9,46 @@
         if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
     } catch (e) { /* storage unavailable: follow the system theme */ }
 
+    // Palettes (STYLE_GUIDE.md, Colour and "Trying palettes"): the palettes in palettes.css are picked by
+    // <html data-palette> (none = the default); a lab palette is an override in <head>. Both go in before first
+    // paint (Turbo keeps <html>'s attributes and untracked head elements); palette-lab.js loads only when asked for
+    // or while a palette other than the default is on.
+    let palette = null;
+    try {
+        palette = JSON.parse(localStorage.getItem('waystone-palette') || 'null');
+        if (palette && palette.css === undefined && /^[a-z0-9-]+$/.test(palette.id || '')) {
+            root.dataset.palette = palette.id;
+        } else if (palette && typeof palette.css === 'string') {
+            const st = document.createElement('style');
+            st.id = 'ws-palette';
+            st.textContent = palette.css;
+            document.head.appendChild(st);
+        } else palette = null;
+    } catch (e) { palette = null; }
+    let labLoading = false;
+    const loadLab = () => {
+        if (labLoading || window.waystonePaletteLab) return;
+        labLoading = true;
+        const sc = document.createElement('script');
+        sc.src = '/static/palette-lab.js?v=5';
+        document.head.appendChild(sc);
+    };
+    let labWanted = !!palette;
+    try {
+        labWanted = labWanted || new URLSearchParams(location.search).has('palette')
+            || localStorage.getItem('waystone-palette-lab') === '1';
+    } catch (e) { /* storage unavailable */ }
+    if (labWanted) loadLab();
+    window.addEventListener('keydown', (e) => {
+        if (e.altKey && e.shiftKey && e.code === 'KeyP') { window.waystoneLabAsked = true; loadLab(); }
+    });
+
+    // A Codices screen with side columns (/codices/c/..., /codices/p/...) has a full-width header band (styles.css);
+    // until Alpine sets the screen class, cx-sides says so from the address, so the band doesn't flick out on load.
+    const cxSides = (path) => root.classList.toggle('cx-sides', /^\/codices\/[cp]\/[^/]/.test(path));
+    cxSides(location.pathname);
+    document.addEventListener('turbo:visit', (e) => { try { cxSides(new URL(e.detail.url).pathname); } catch (err) { /* keep */ } });
+
     // The nav's Codices and Admin tabs and the header name depend on /auth/current-user. The last
     // answer is kept in localStorage and applied here, before first paint, so the tabs don't jump in
     // on every page; refreshHeaderAvatar corrects it. Cleared on the login page (another user may log in).

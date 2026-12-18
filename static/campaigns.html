@@ -7,17 +7,18 @@
     <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
-    <meta name="theme-color" content="#F2EAD8">
-    <script src="/static/theme.js?v=21"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=109">
-    <link rel="stylesheet" href="/static/notifications.css?v=16">
+    <meta name="theme-color" content="#EFE6D8">
+    <script src="/static/theme.js?v=27"></script>
+    <link rel="stylesheet" href="/static/palettes.css?v=2">
+    <link rel="stylesheet" href="/static/styles.css?v=125">
+    <link rel="stylesheet" href="/static/notifications.css?v=17">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=23"></script>
-    <script defer src="/static/campaigns.js?v=80"></script>
+    <script defer src="/static/notifications.js?v=25"></script>
+    <script defer src="/static/campaigns.js?v=84"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="campaignsPage()">
@@ -212,7 +213,7 @@
                                 </div>
                             <div class="cf-panel" x-show="consentOpen[signup.user_id]" x-cloak>
                                     <dl class="cf-lines" x-html="consentLinesHtml(signup)"></dl>
-                                    <p class="cc-meta"><span x-text="'Updated ' + consentDay(signup.consent && signup.consent.updated_at)"></span> · <button type="button" class="text-link cf-toggle" @click="showAllConsent(signup)" x-text="consentFull[signup.user_id] ? 'Hide all answers' : 'Show all ' + (signup.consent ? signup.consent.total : 0) + ' answers'"></button></p>
+                                    <p class="cc-meta"><span x-text="'Updated ' + consentDay(signup.consent && signup.consent.updated_at)"></span>. <button type="button" class="text-link cf-toggle" @click="showAllConsent(signup)" x-text="consentFull[signup.user_id] ? 'Hide all answers' : 'Show all ' + (signup.consent ? signup.consent.total : 0) + ' answers'"></button></p>
                                     <div class="cf-full" x-show="consentFull[signup.user_id]" x-html="consentFull[signup.user_id]"></div>
                                 </div>
                             </li>
@@ -243,7 +244,7 @@
                                 </div>
                             <div class="cf-panel" x-show="consentOpen[signup.user_id]" x-cloak>
                                     <dl class="cf-lines" x-html="consentLinesHtml(signup)"></dl>
-                                    <p class="cc-meta"><span x-text="'Updated ' + consentDay(signup.consent && signup.consent.updated_at)"></span> · <button type="button" class="text-link cf-toggle" @click="showAllConsent(signup)" x-text="consentFull[signup.user_id] ? 'Hide all answers' : 'Show all ' + (signup.consent ? signup.consent.total : 0) + ' answers'"></button></p>
+                                    <p class="cc-meta"><span x-text="'Updated ' + consentDay(signup.consent && signup.consent.updated_at)"></span>. <button type="button" class="text-link cf-toggle" @click="showAllConsent(signup)" x-text="consentFull[signup.user_id] ? 'Hide all answers' : 'Show all ' + (signup.consent ? signup.consent.total : 0) + ' answers'"></button></p>
                                     <div class="cf-full" x-show="consentFull[signup.user_id]" x-html="consentFull[signup.user_id]"></div>
                                 </div>
                             </li>

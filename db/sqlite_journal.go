@@ -506,7 +506,7 @@ func migrateCampaignJournalTx(tx *sql.Tx, campaignID string) (int, error) {
 			if r.MergedWith > 0 {
 				merged := fmt.Sprintf("Merged with revision %d", r.MergedWith)
 				if note != "" {
-					note += " · " + merged
+					note += ". " + merged
 				} else {
 					note = merged
 				}

@@ -318,7 +318,7 @@ function codexLiveList(spec, ctx) {
         return `<li><a class="wikilink" href="${codexPageUrl(p)}" data-pid="${escapeHtml(p.id)}">${escapeHtml(p.title)}</a> <small>${escapeHtml(path || 'Top level')}</small></li>`;
     }).join('') + (more > 0 ? `<li class="cx-live-more">and ${more} more</li>` : '');
     const notes = q.unknown.map((u) => `<p class="cx-live-note">Unknown list option: ${escapeHtml(u)}</p>`).join('');
-    return `<div class="cx-live"><div class="cx-live-h"><span><b>Live list</b> · ${escapeHtml(label.join(' · ') || 'all pages')}</span><span>${rows.length} ${rows.length === 1 ? 'page' : 'pages'}</span></div>${notes}` +
+    return `<div class="cx-live"><div class="cx-live-h"><span><b>Live list:</b> ${escapeHtml(label.join(', ') || 'all pages')}</span><span>${rows.length} ${rows.length === 1 ? 'page' : 'pages'}</span></div>${notes}` +
         (shown.length ? `<ul>${items}</ul>` : '<p class="cx-live-note">No pages match yet.</p>') + '</div>';
 }
 
@@ -781,7 +781,7 @@ function codexJournalPrefix(folderName) {
 
 function codexPageItemHtml(p, currentId, canDrag = false, prefix = '') {
     const shown = prefix && p.title.startsWith(prefix) && p.title.length > prefix.length ? p.title.slice(prefix.length) : p.title;
-    const also = p.aliases.length ? `<span class="muted"> · also ${escapeHtml(p.aliases.join(', '))}</span>` : '';
+    const also = p.aliases.length ? `<span class="muted">, also ${escapeHtml(p.aliases.join(', '))}</span>` : '';
     const special = { timeline: CODEX_TL_ICON, map: CODEX_MAP_ICON }[p.kind];
     const kind = `<span class="cx-ty" aria-hidden="true">${special || CODEX_PAGE_ICON}</span>`;
     const kindText = special ? `<span class="visually-hidden"> (${p.kind})</span>` : '';
@@ -1249,7 +1249,7 @@ window.codexPage = function () {
         // The eyebrow's game part; it carries the number when the heading is the name.
         get journalKicker() {
             if (!this.journal) return '';
-            return this.journal.campaign_title + (this.journalName && this.journal.number ? ' · Session ' + this.journal.number : '');
+            return this.journal.campaign_title + (this.journalName && this.journal.number ? ', Session ' + this.journal.number : '');
         },
         get journalWho() {
             const list = this.journal ? this.journal.attendees : [];
@@ -1809,9 +1809,9 @@ window.codexPage = function () {
             return t.charAt(0).toUpperCase() + t.slice(1) + (t.endsWith('.') ? '' : '.');
         },
         recentHtml(r, withCodex) {
-            const note = r.note ? ` · ${escapeHtml(r.note)}` : '';
-            const where = withCodex ? ` · ${escapeHtml(r.codex.name)}` : '';
-            return `<a href="${codexPageUrl({ id: r.page_id, title: r.title })}">${escapeHtml(r.title)}</a><span class="muted"> · revision ${r.number} by ${escapeHtml(r.author_user.display_name)}${where}${note} · ${escapeHtml(this.shortDate(r.created_at))}</span>`;
+            const note = r.note ? `, ${escapeHtml(r.note)}` : '';
+            const where = withCodex ? `, ${escapeHtml(r.codex.name)}` : '';
+            return `<a href="${codexPageUrl({ id: r.page_id, title: r.title })}">${escapeHtml(r.title)}</a><span class="muted"> (revision ${r.number} by ${escapeHtml(r.author_user.display_name)}, ${escapeHtml(this.shortDate(r.created_at))}${where}${note})</span>`;
         },
         get treeHtml() {
             if (!this.codex) return '';
@@ -2329,7 +2329,7 @@ window.codexPage = function () {
                 const pages = data.nodes.filter((n) => !n.missing).length;
                 const wanted = data.nodes.length - pages;
                 const pairs = new Set(data.links.map((l) => (l.source < l.target ? l.source + '|' + l.target : l.target + '|' + l.source))).size;
-                this.graphSummary = `${this.countLabel(pages, 'page')} · ${this.countLabel(pairs, 'link')}` + (wanted ? ` · ${wanted} not written yet` : '');
+                this.graphSummary = `${this.countLabel(pages, 'page')}, ${this.countLabel(pairs, 'link')}` + (wanted ? `, ${wanted} not written yet` : '');
                 this.graphReady = true;
                 await this.$nextTick();
                 if (this.route !== r) return;
@@ -2759,7 +2759,7 @@ window.codexPage = function () {
                     }
                 }
                 if (score < 0) continue;
-                const meta = [via ? 'also ' + via : '', this.acrossCodices ? names.get(t.codex_id) || '' : ''].filter(Boolean).join(' · ');
+                const meta = [via ? 'also ' + via : '', this.acrossCodices ? names.get(t.codex_id) || '' : ''].filter(Boolean).join(', ');
                 out.push({ id: t.id, title: t.title, score, meta });
             }
             out.sort((a, b) => a.score - b.score || (codexNorm(a.title) < codexNorm(b.title) ? -1 : 1));
@@ -3110,19 +3110,19 @@ window.codexPage = function () {
         get tlJump() {
             return codexTlJump(codexTlGroups(this.tlEvents), this.tlCal);
         },
-        // "10 events, 5 with a page · 790–1204 AR" and the usual revision line.
+        // "10 events, 5 with a page, 790–1204 AR" and the usual revision line.
         get tlSummary() {
             const p = this.page;
             const rev = 'Revision ' + p.current_revision + ' · last edited by ' + p.updated_by_user.display_name + ' ' + this.formatStamp(p.updated_at);
             const ev = this.tlEvents;
-            if (!ev.length) return 'No events yet · ' + rev;
+            if (!ev.length) return 'No events yet. ' + rev;
             const c = this.tlCal;
             const years = ev.map((e) => e.year);
             const lo = Math.min(...years);
             const hi = Math.max(...years);
             let range = codexTlYear(lo, c);
             if (lo !== hi) range = lo >= 0 ? `${lo}–${hi}` + (c.era ? ' ' + c.era : '') : `${codexTlYear(lo, c)} – ${codexTlYear(hi, c)}`;
-            return `${this.countLabel(ev.length, 'event')}, ${ev.filter((e) => e.linked).length} with a page · ${range} · ${rev}`;
+            return `${this.countLabel(ev.length, 'event')}, ${ev.filter((e) => e.linked).length} with a page, ${range}. ${rev}`;
         },
         // The timelines that have an event pointing at this page.
         get onTimelines() {
@@ -3158,7 +3158,7 @@ window.codexPage = function () {
             const d = this.dlg;
             if (d.type !== 'calendar') return '';
             const cal = { months: d.months.split('\n').map((s) => s.trim()).filter(Boolean), era: d.era.trim(), before_era: d.beforeEra.trim() };
-            return codexTlDate({ year: 1203, month: 2, day: 14 }, cal) + ' · ' + codexTlDate({ year: -40, month: 0, day: 0 }, cal);
+            return codexTlDate({ year: 1203, month: 2, day: 14 }, cal) + ', ' + codexTlDate({ year: -40, month: 0, day: 0 }, cal);
         },
         // The year row under the sticky bar is the current one in Jump to.
         updateJump() {
@@ -3579,8 +3579,8 @@ window.codexPage = function () {
             const o = codexTemplateOutline(this.fillTpl(t.body || '', this.dlg.title.trim() || 'Untitled'));
             const empty = !String(t.body || '').trim();
             return {
-                fields: o.fields.join(' · '),
-                sections: o.sections.join(' · '),
+                fields: o.fields.join(', '),
+                sections: o.sections.join(', '),
                 note: empty ? 'Starts as an empty page.' : o.fields.length || o.sections.length ? '' : 'Plain text, no fields or sections.',
                 tags: (t.tags || []).join(', ')
             };
@@ -4719,7 +4719,7 @@ window.codexPage = function () {
             }
             const at = new Date();
             if (codexDraftWrite(this.page.id, d.base, { body: d.body, note: d.note, initial: d.initial.body, at: at.toISOString() })) {
-                this.draftStatus = 'Draft kept on this device · ' + at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                this.draftStatus = 'Draft kept on this device at ' + at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             }
         },
         clearDraft() {

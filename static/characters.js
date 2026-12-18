@@ -21,7 +21,7 @@ function characterGameBadgesHtml(games) {
     if (!games || games.length === 0) return '<span class="char-no-games">Not in any game yet</span>';
     return games.map((g) => {
         const glyph = GAME_STATUS_GLYPHS[g.campaign_status] || '●';
-        const state = g.active ? g.campaign_status : `ended · ${g.campaign_status}`;
+        const state = g.active ? g.campaign_status : `ended (${g.campaign_status})`;
         return `<a class="char-game${g.active ? '' : ' is-ended'}" href="/games/${encodeURIComponent(g.campaign_id)}" title="${escapeHtml(state)}">`
             + `<span aria-hidden="true">${glyph}</span> ${escapeHtml(g.title)}`
             + `<span class="char-game-state">${escapeHtml(g.active ? g.campaign_status : 'ended')}</span></a>`;

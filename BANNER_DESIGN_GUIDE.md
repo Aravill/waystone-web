@@ -1,6 +1,6 @@
 # Banner Design Guide
 
-Decisions for the game banners (game cards on the Games page). It extends `STYLE_GUIDE.md`; everything there (tokens, type, hairlines, no fills or glows) still applies. When a new banner decision is made, record it here.
+Decisions for the game banners (game cards on the Games page). It extends `STYLE_GUIDE.md`; everything there (tokens, type, hairlines, no fills or glows beyond the dyed cloth) still applies. When a new banner decision is made, record it here.
 
 - **Mock-up:** `docs/design/mockups/banners.dc.html` (source of the design canvas at https://claude.ai/artifact/4oz5scXW83XZTtL3ziQrJw). It is the reference for every coordinate below.
 - **Status:** implemented. In `campaigns.js`: the `BANNERS` table (geometry per variant), `bannerClothHtml()`, `mapBannerPath()`, `bannerMapper()`, and a global `requestAnimationFrame` loop `bannerFrame()`. In `styles.css`: `.banner-cloth`, `.banner-outline`, `.banner-orn`, `.banner-hang`, `.banner-swing`, `.banner-ring-o` / `-i`, `.banner-type`, `.banner-separator`, `.campaign-notice`, `.card-headpiece`. One hidden defs SVG in `campaigns.html` holds `#banner-flash` (gradient), `#banner-shadow` and `#banner-shadow-sm`. The previous iteration (`.banner-N` clip-path polygons, corner ornaments) is removed.
@@ -15,7 +15,7 @@ All coordinates are px on a 360px-wide card, origin at the card's top-left.
 - **Decoration breaks the silhouette.** Tassels, charms and bells hang below; tears, cuts, chips, nicks, dog-ears, frayed edges and stitched repairs eat into it. Wear is drawn as lines (stitches, cracks, loose threads), never as texture.
 - **The content area stays calm.** All of that lives at the edges and in the top and bottom zones; text never sits on an ornament.
 - **Colours:** outline `--line`, ornaments and inner lines `--muted`, medallion ring `--ink`. Tokens only, so both themes work unchanged.
-- **Cloth colour:** the outline is filled with the `--cloth` token: a faint red-brown `#160D0D` on candlelight, the same as `--bg` on parchment. The medallion keeps `--bg`.
+- **Cloth colour:** each game's dye is its status colour, the same as its status badge (`--dye-pitch` rubric, `--dye-ongoing` verdigris, `--dye-hiatus` ochre, `--dye-finished`/`--dye-cancelled` muted in `styles.css`, picked by `gameDye(status)` in `campaigns.js`; Michal chose state over a random per-game hash, Dec 2026), and the outline is filled with `--cloth` mixed with it by `--dye-mix` (22% on parchment, 20% on candlelight) inside `.campaign-item`. The same dye tints the head of the game's page, so a game keeps its colour from the list to its page. On the tint, `--muted` takes the dye's hue and rubric, verdigris and ochre move a fifth toward the ink, so every text pair keeps 4.5:1. The medallion follows the cloth (`--bg` is remapped to it). The cloth is still the only fill: lines stay hairlines.
 - **Drop shadow:** the one exception to "no shading". Each banner casts a soft shadow down and to the right, so it reads as cloth hanging in front of the page. The outline path is filled with `--cloth` and carries an SVG `feDropShadow` (dx 4, dy 8, blur 6). Hanging ornaments get a tighter one (dx 2, dy 4, blur 1.5). The colour is a `--shadow` token: `rgba(43,36,28,0.24)` on parchment, `rgba(0,0,0,0.7)` on candlelight. The shadow moves with the cloth; text casts none. The filters set `color-interpolation-filters="sRGB"`: the default linear RGB rounds dark colours differently in each browser (the cloth came out reddish in Chrome and plain `--bg` in Firefox). Use an SVG filter, not CSS `drop-shadow()` on the SVG element, which would shadow every line inside it.
 
 ---
@@ -36,7 +36,7 @@ All coordinates are px on a 360px-wide card, origin at the card's top-left.
 ### Notice / headpiece row
 
 - One fixed row below the medallion: `y 58–80`, centre line `y 69`.
-- **No alert:** the variant's existing headpiece (from `HEADPIECES` in `campaigns.js`), centred, 90% of the card width (`x 18–342`), 18px tall, built as end · rule · centre · rule · end.
+- **No alert:** the variant's existing headpiece (from `HEADPIECES` in `campaigns.js`), centred, 90% of the card width (`x 18–342`), 18px tall, built as end, rule, centre, rule, end.
 - **Alert:** the pending notice replaces the headpiece in the same row, left-aligned at `x = 28`. The full copy fits ("✦ A session awaits thy reply", "✦ 3 sign-ups to review"); no shortened wording is needed.
 - The notice never sits on the top edge (it touched the border), and it never pushes content down.
 - Silhouette features must clear this row. A corner cut has to end above `y 58`, or stay at least ~17px from the headpiece ends. The top-right concave cut is r30 for this reason; r46 hit the headpiece.
@@ -51,7 +51,7 @@ Cards in a row share row tracks (CSS subgrid), so the same parts line up across 
 |-------|------|-------|
 | top | `92px` | Medallion, top edge, notice / headpiece row |
 | head | auto | Status badge + game system, title, summary |
-| people | auto | **Separator**, DM (avatar and name), player avatars, seats · next session |
+| people | auto | **Separator**, DM (avatar and name), player avatars, seats, next session |
 | spacer | `auto` | Takes the slack when the row is taller than the content |
 | buttons | auto | Action buttons |
 | bottom | `120px` | Tails, points, tongues, hanging ornaments |
@@ -132,7 +132,7 @@ The 3-column track holds one clear action per banner. `Calendar` shows only to m
 ## Order
 
 - **Sections:** the Games page lists banners in two sections, `§ Thy games` (the viewer is the DM or a player) and `§ Open to join` (not a member; sign-ups open, or the viewer's own sign-up is waiting). Each section is its own `.campaigns-list` grid with its own subgrid tracks. Every other game is a compact ledger row, not a banner (`STYLE_GUIDE.md`, Games page). The hash, FLIP sliding, hover and click-through work for banners as before.
-- **Needs action first**, then by status: Pitch · Ongoing · On Hiatus · Finished · Cancelled, inside each section. Ties keep the API's order. Unknown statuses go last. Sorted in `loadCampaigns()` (`campaignNeedsAction()`, `bannerStatusRank()`).
+- **Needs action first**, then by status: Pitch, Ongoing, On Hiatus, Finished, Cancelled, inside each section. Ties keep the API's order. Unknown statuses go last. Sorted in `loadCampaigns()` (`campaignNeedsAction()`, `bannerStatusRank()`).
 - **Reordering slides, it never jumps.** When a refresh changes the order (a banner stops needing action, a status changes), every moved banner glides from its old place to its new one: FLIP via `bannerPositions()` / `slideBanners()`, 0.7s ease-out, translation only (no rotation, so the hairlines stay crisp). Skipped under reduced motion.
 
 ---

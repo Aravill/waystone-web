@@ -1,4 +1,6 @@
-/* Hallmark · checked: 2026-12-17 · genre: editorial (inferred) · scope: app · built: the project · redesign: polish · waived (style guide): 37 five families, 3 side rules, 54 eyebrows, 63 middle dots and arrows, 67 codices caps labels, F24 modal sheet, 39a primary hover opacity · v2.0.0 */
+/* Hallmark · checked: 2026-12-18 · genre: editorial (inferred) · scope: app · built: the project · redesign: restyle · posture: full palette (paper, the game/person/codex dyes as low washes, state colours, rubric as the signal) · waived (style guide): 37 five families, 3 side rules, 54 eyebrows, 67 codices caps labels, F24 modal sheet, 39a primary hover opacity, 10a header band and page column widths · v2.0.0 */
+/* Hallmark · waive 38iii · the muted count beside a codex box head is the site's own section-count · every section head on Home, Games and Codices counts the same way */
+/* Hallmark · dismissed 11 · the five selectors are one rule: the calendar day magnifier, the only hover lift on the site */
 /* Waystone "Scriptorium" theme. Spec: STYLE_GUIDE.md. Tokens only, never raw colours in components. */
 
 /* Fonts: vendored woff2 (SIL Open Font License), latin + latin-ext subsets. Inter for text, Barlow Condensed
@@ -196,53 +198,25 @@
 }
 
 :root {
-    --bg: #F2EAD8; --cloth: #F2EAD8; --folio: #E6DBC2; --ink: #2B241C; --muted: #6B5E4B;
-    --line: rgba(43, 36, 28, 0.4);
-    --ctl: rgba(43, 36, 28, 0.64);
-    --rubric: #8E2A1E; --verdigris: #355E52; --ochre: #7A5A12;
-    --backdrop: var(--folio);
-    --btn-gilt: #A97D1E; --btn-hot: #FFF6D6; --btn-orn: #E0BC62; --btn-orn-hi: #F0CE78; --btn-ink-hi: #473B2D; --btn-press: #120E0A; --btn-rub-press: #6C1D14; --btn-rub-press-fg: #F2EAD8;
-    --shadow: rgba(43, 36, 28, 0.24);
-    --scrim: rgba(43, 36, 28, 0.55);
-    --flash-lift: #fff;
-    --cx-backdrop: rgba(10, 8, 6, 0.78);
+    /* Every colour token (--bg, --ink, --rubric, the surfaces, header band, dyes, buttons, logo) is in palettes.css,
+       one block per palette. Only what no palette changes stays here. */
     color-scheme: light;
     --font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
     --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
     --font-title: 'IM Fell English SC', 'Waystone Fell', serif;
     --font-black: 'UnifrakturMaguntia', serif;
-    /* Logo smoulder: halo and flare colours, and the gilt edge the letters get while it breathes */
-    --logo-glow: #B8470E; --logo-ember: #C2410C; --logo-edge: #B8860B;
     /* Standing-stone brand mark, used as a CSS mask so it follows currentColor */
     --stone-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 56'%3E%3Cg fill='none' stroke='black' stroke-width='3'%3E%3Cpath d='M8 54L10 14Q22 0 34 14L36 54Z'/%3E%3Cpath d='M22 18V42M16 26L22 32L28 26'/%3E%3Cpath d='M2 54H42'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        --bg: #16120E; --cloth: #160D0D; --folio: #2A231B; --ink: #E8DCC4; --muted: #A8997F;
-        --line: rgba(232, 220, 196, 0.3);
-        --ctl: rgba(232, 220, 196, 0.5);
-        --rubric: #D9735C; --verdigris: #7FB09E; --ochre: #D4A94A;
-        --logo-glow: #E0912F; --logo-ember: #FF8A3D; --logo-edge: transparent;
-        --backdrop: rgba(0, 0, 0, 0.6);
-        --btn-gilt: #8C6516; --btn-hot: #FFE08A; --btn-orn: #8C6516; --btn-orn-hi: #7A5410; --btn-ink-hi: #F7EEDA; --btn-press: #CBBD9F; --btn-rub-press: #8F3524; --btn-rub-press-fg: #F7EEDA;
-        --shadow: rgba(0, 0, 0, 0.7);
-        --scrim: rgba(0, 0, 0, 0.74);
         color-scheme: dark;
     }
 }
 
 :root[data-theme="dark"] {
-    --bg: #16120E; --cloth: #160D0D; --folio: #2A231B; --ink: #E8DCC4; --muted: #A8997F;
-    --line: rgba(232, 220, 196, 0.3);
-    --ctl: rgba(232, 220, 196, 0.5);
-    --rubric: #D9735C; --verdigris: #7FB09E; --ochre: #D4A94A;
-    --logo-glow: #E0912F; --logo-ember: #FF8A3D; --logo-edge: transparent;
-    --backdrop: rgba(0, 0, 0, 0.6);
-    --btn-gilt: #8C6516; --btn-hot: #FFE08A; --btn-orn: #8C6516; --btn-orn-hi: #7A5410; --btn-ink-hi: #F7EEDA; --btn-press: #CBBD9F; --btn-rub-press: #8F3524; --btn-rub-press-fg: #F7EEDA;
-    --shadow: rgba(0, 0, 0, 0.7);
-    --scrim: rgba(0, 0, 0, 0.74);
     color-scheme: dark;
 }
 
@@ -264,12 +238,157 @@ html { scrollbar-gutter: stable; }
 
 body {
     font: 1rem/1.55 var(--font-text);
-    background: var(--bg);
+    background: var(--desk);
     color: var(--ink);
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     overflow-x: clip;
+}
+
+/* The page column: a sheet of --bg on the darker desk, as wide as .container, fixed behind everything (z-index -1
+   in the root stacking context, so body must never become one). The Codices fill the window and have no column. */
+:root {
+    /* The page's own values, for things inside the header band or a surface that must look like the page again. */
+    --pg-bg: var(--bg); --pg-ink: var(--ink); --pg-muted: var(--muted); --pg-rubric: var(--rubric);
+    --pg-line: var(--line); --pg-ctl: var(--ctl); --pg-folio: var(--folio); --pg-cloth: var(--cloth);
+    --pg-verdigris: var(--verdigris); --pg-ochre: var(--ochre);
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: min(100%, 74rem);
+    transform: translateX(-50%);
+    background: var(--bg);
+    box-shadow: 0 0 2.5rem var(--shadow);
+    pointer-events: none;
+}
+
+/* The header band and the page column are as wide as .container (the header is 3rem narrower, at most 71rem), except
+   on a Codices screen with side columns (page list, rail), where both open out to the window's edges (50vw takes in the
+   scrollbar; body clips it). Until the first screen is in (page-loading, or before Alpine has set a screen class), the
+   address decides, through theme.js's cx-sides: the codex shows its home screen while its first data loads, and the band
+   must not flick in and out on load. Codices screens change in place, so the widening animates there; Turbo re-inserts the
+   permanent header in the new body, so arriving or leaving switches at once, with the page swap. */
+:root {
+    --band-out: 1.5rem;
+    --band-ease: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+body.codex-page:has(.cx-shell[class*="cx-shell--"]:not(.cx-shell--home, .cx-shell--help)),
+html.cx-sides.page-loading body.codex-page,
+html.cx-sides body.codex-page:not(:has([class*="cx-shell--"])) {
+    --band-out: max(1.5rem, calc(50vw - 35.5rem));
+}
+
+body.codex-page:has(.cx-shell[class*="cx-shell--"]:not(.cx-shell--home, .cx-shell--help))::before,
+html.cx-sides.page-loading body.codex-page::before,
+html.cx-sides body.codex-page:not(:has([class*="cx-shell--"]))::before {
+    width: 100%;
+}
+
+body::before {
+    transition: width 0.5s var(--band-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body::before,
+    .header::before,
+    .header::after {
+        transition: none;
+    }
+}
+
+/* Cards and boxes have a fill of their own; inside one, --bg means that fill, so knock-outs and inverse buttons follow. */
+.card, .modal-content, .profile-card, .poll-card, .home-start, .home-push, .consent-card, .char-card, .next-card, .open-card, .rl {
+    --bg: var(--surface);
+    background: var(--bg);
+}
+
+/* A game's dye (--dye, set by gameDye) tints its banner's cloth and its game page's head. On the tint, muted text
+   takes the dye's hue and the state colours move a fifth toward the ink, so every text pair keeps 4.5:1. */
+.campaign-item,
+.dyed,
+.game-head,
+.game-head + .game-tabs,
+.calendar-head {
+    --muted: color-mix(in srgb, var(--dye, var(--pg-muted)) var(--dye-muted), var(--pg-ink));
+    --rubric: color-mix(in srgb, var(--pg-rubric) 80%, var(--pg-ink));
+    --verdigris: color-mix(in srgb, var(--pg-verdigris) 80%, var(--pg-ink));
+    --ochre: color-mix(in srgb, var(--pg-ochre) 80%, var(--pg-ink));
+}
+
+.campaign-item {
+    --cloth: color-mix(in srgb, var(--dye, var(--pg-cloth)) var(--dye-mix), var(--pg-cloth));
+    --bg: var(--cloth);
+}
+
+/* A card about one game (Home's next session, open games, characters) wears the game's dye like its banner. */
+.dyed {
+    --bg: color-mix(in srgb, var(--dye, var(--surface)) var(--dye-mix), var(--surface));
+    background: var(--bg);
+}
+
+.game-head,
+.game-head + .game-tabs,
+.calendar-head {
+    --bg: color-mix(in srgb, var(--dye, var(--surface)) var(--dye-mix), var(--surface));
+    background: var(--bg);
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+}
+
+.game-head,
+.calendar-head {
+    padding-top: 1.25rem;
+    border-top: 3px solid var(--dye, var(--ink));
+}
+
+.game-head + .game-tabs {
+    margin-top: 0;
+    padding-top: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .game-head,
+    .game-head + .game-tabs,
+    .calendar-head {
+        margin-inline: -1rem;
+        padding-inline: 1rem;
+    }
+}
+
+/* The header band: the base tokens are remapped to the --head-* ones, and its drop-down panels look like the page again. */
+.header {
+    --bg: var(--head); --ink: var(--head-ink); --muted: var(--head-muted); --rubric: var(--head-accent);
+    --line: color-mix(in srgb, var(--head-ink) 35%, transparent);
+    --ctl: color-mix(in srgb, var(--head-ink) 55%, transparent);
+    --folio: color-mix(in srgb, var(--head-ink) 12%, var(--head));
+    color: var(--ink);
+}
+
+.header::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    left: calc(-1 * var(--band-out));
+    right: calc(-1 * var(--band-out));
+    background: var(--head);
+    pointer-events: none;
+    transition: left 0.5s var(--band-ease), right 0.5s var(--band-ease);
+}
+
+.header :is(.user-menu-panel, .notif-panel) {
+    --bg: var(--pg-bg); --ink: var(--pg-ink); --muted: var(--pg-muted); --rubric: var(--pg-rubric);
+    --line: var(--pg-line); --ctl: var(--pg-ctl); --folio: var(--pg-folio);
+    color: var(--ink);
 }
 
 :focus-visible {
@@ -304,15 +423,16 @@ a {
     border-bottom: 3px solid transparent; /* room for the rule below */
 }
 
-/* The double rule under the header runs edge to edge; body clips the overflow. */
+/* The double rule under the header spans the band. */
 .header::after {
     content: '';
     position: absolute;
-    left: -100vmax;
-    right: -100vmax;
+    left: calc(-1 * var(--band-out));
+    right: calc(-1 * var(--band-out));
     bottom: -3px;
-    border-bottom: 3px double var(--ink);
+    border-bottom: 3px double var(--head-rule);
     pointer-events: none;
+    transition: left 0.5s var(--band-ease), right 0.5s var(--band-ease);
 }
 
 /* Both sides take an equal share of the free space, so the nav sits still while theme.js and
@@ -1032,7 +1152,7 @@ h2 {
 .btn--block { display: flex; width: 100%; min-height: 46px; }
 .btn:is(:focus-visible) { outline: 2px solid var(--ochre); outline-offset: 4px; }
 
-/* the lozenges at the middle of the left and right edges; they re-form (with a little bounce) after a hover */
+/* the lozenges at the middle of the left and right edges; they re-form after a hover, settling without a bounce */
 .btn::before,
 .btn::after {
     content: '';
@@ -1043,7 +1163,7 @@ h2 {
     background: var(--orn);
     transform: rotate(45deg);
     pointer-events: none;
-    animation: btn-reform 0.28s 0.12s both cubic-bezier(0.3, 1.6, 0.5, 1);
+    animation: btn-reform 0.32s 0.12s both cubic-bezier(0.16, 1, 0.3, 1);
 }
 .btn::before { left: -4px; }
 .btn::after { right: -4px; }
@@ -1771,12 +1891,13 @@ select option {
     fill: var(--bg);
 }
 
-/* Status badge: outlined, glyph first */
+/* Status badge: outlined, glyph first, on a wash of its own colour */
 .campaign-status-badge,
 .profile-status {
     display: inline-block;
     padding: 0.0625rem 0.5rem;
     border: 1px solid currentColor;
+    background: color-mix(in srgb, currentColor var(--state-mix), transparent);
     font-size: 0.84375rem;
 }
 
@@ -1991,9 +2112,9 @@ select option {
     min-height: 1.875rem;
 }
 
-.campaign-players .user-button + .user-button::before,
-.campaign-players .campaign-nameplate + .campaign-nameplate::before {
-    content: '\00a0·\00a0';
+.campaign-players .user-button:has(+ .user-button)::after,
+.campaign-players .campaign-nameplate:has(+ .campaign-nameplate)::after {
+    content: ',';
     display: inline-block;
     color: var(--muted);
 }
@@ -2023,11 +2144,14 @@ select option {
     object-fit: cover;
 }
 
+/* A letter avatar wears its person's dye (--who, set by userAvatarHtml), the same on every page. */
 .user-avatar--letter {
     font-family: var(--font-display);
     font-size: 1.0625rem;
     line-height: 1;
     color: var(--ink);
+    background: color-mix(in srgb, var(--who, var(--folio)) var(--who-mix), var(--surface));
+    border-color: color-mix(in srgb, var(--who, var(--ink)) 45%, var(--line));
 }
 
 .user-avatar {
@@ -2038,7 +2162,7 @@ select option {
 .user-avatar-link:hover .user-avatar,
 .user-avatar-link:focus-visible .user-avatar {
     border-color: var(--ink);
-    background: color-mix(in srgb, var(--ink) 12%, var(--folio));
+    background: color-mix(in srgb, var(--who, var(--ink)) calc(var(--who-mix) + 14%), var(--surface));
 }
 
 .signups-item-avatar {
@@ -2576,7 +2700,7 @@ select option {
     justify-content: space-between;
     align-items: flex-end;
     gap: 0.5rem 2rem;
-    padding: 0.5rem 0 1.25rem;
+    padding-bottom: 1.25rem;
     border-bottom: 1px solid var(--ink);
 }
 
@@ -2659,8 +2783,8 @@ select option {
 }
 
 .legend-confirmed::before {
-    border-color: var(--verdigris);
-    background: var(--verdigris);
+    border-color: var(--dye-ongoing);
+    background: var(--dye-ongoing);
 }
 
 .legend-suggested::before {
@@ -2896,7 +3020,8 @@ select option {
 /* The session fills the day: a frame inset from the hairlines, holding the day number too.
    Sizes scale with the cell. The tint mixes with --bg, so hover and selection don't change its contrast. */
 .day-frame { position: absolute; inset: 2cqw; display: flex; flex-direction: column; gap: 2cqw; padding: 3.5cqw 4cqw; border: 1px dashed var(--ink); }
-.frame-Confirmed { border: 1px solid var(--verdigris); background: color-mix(in srgb, var(--verdigris) 10%, var(--bg)); }
+/* A confirmed day is in the green of an ongoing game */
+.frame-Confirmed { border: 1px solid var(--dye-ongoing); background: color-mix(in srgb, var(--dye-ongoing) 18%, var(--bg)); }
 .frame-Cancelled { border: 1px solid var(--muted); color: var(--muted); }
 .frame-Cancelled .day-number { color: var(--muted); }
 .day-frame-head { display: flex; align-items: baseline; gap: 4cqw; }
@@ -2911,7 +3036,7 @@ select option {
 .reply-tentative { color: var(--ochre); }
 .reply-declined, .reply-awaiting { color: var(--rubric); }
 .day-tally { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: auto; padding-top: 2cqw; border-top: 1px solid var(--line); text-align: center; }
-.frame-Confirmed .day-tally { border-top-color: var(--verdigris); }
+.frame-Confirmed .day-tally { border-top-color: var(--dye-ongoing); }
 .day-tally > * { display: flex; flex-direction: column; align-items: center; min-width: 0; font-size: clamp(0.6875rem, 11cqw, 0.875rem); line-height: 1.15; }
 .day-tally > * + * { border-left: 1px solid var(--line); }
 /* The x-for <template> is a sibling too: keep it out of the grid and off the first border */
@@ -2940,12 +3065,12 @@ select option {
 .calendar-day:nth-last-of-type(-n+7) .day-frame { transform-origin: center bottom; }
 .calendar-day:nth-of-type(7n+1):nth-last-of-type(-n+7) .day-frame { transform-origin: left bottom; }
 .calendar-day:nth-of-type(7n):nth-last-of-type(-n+7) .day-frame { transform-origin: right bottom; }
-.day-frame { transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.3, 1.25), box-shadow 0.2s; }
+.day-frame { transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .calendar-day.has-session:not(.day-cancelled, .is-pick-target, .is-pick-blocked, .is-pick-selected):is(:hover, :focus-within) { z-index: 5; transition: background-color 0.15s, z-index 0s; }
     @container (min-width: 86px) {
         .calendar-day.has-session:not(.day-cancelled, .is-pick-target, .is-pick-blocked, .is-pick-selected):is(:hover, :focus-within) .day-frame { transform: scale(1.6) translateY(-4px); box-shadow: 0 16px 32px -8px var(--shadow), 0 3px 8px var(--shadow); background: var(--bg); }
-        .calendar-day.has-session:not(.day-cancelled, .is-pick-target, .is-pick-blocked, .is-pick-selected):is(:hover, :focus-within) .frame-Confirmed { background: color-mix(in srgb, var(--verdigris) 10%, var(--bg)); }
+        .calendar-day.has-session:not(.day-cancelled, .is-pick-target, .is-pick-blocked, .is-pick-selected):is(:hover, :focus-within) .frame-Confirmed { background: color-mix(in srgb, var(--dye-ongoing) 18%, var(--bg)); }
     }
 }
 /* Strong candidate: a suggestion with over 70% of all players accepted */
@@ -3282,16 +3407,19 @@ select option {
 .chip-Confirmed {
     color: var(--verdigris);
     border: 1px solid var(--verdigris);
-    background: color-mix(in srgb, var(--verdigris) 10%, transparent);
+    background: color-mix(in srgb, var(--verdigris) var(--state-mix), transparent);
 }
 
+/* Suggested is tentative: ochre's wash, the ink keeps the text */
 .chip-Suggested {
     border: 1px dashed var(--ink);
+    background: color-mix(in srgb, var(--ochre) var(--state-mix), transparent);
 }
 
 .chip-Cancelled {
     color: var(--muted);
     border: 1px solid var(--muted);
+    background: color-mix(in srgb, var(--muted) var(--state-mix), transparent);
     text-decoration: line-through;
 }
 
@@ -3918,7 +4046,7 @@ select option {
 .ahead-mine.reply-none { color: var(--muted); }
 .ahead-mine.is-you { color: var(--rubric); font-weight: 600; }
 
-/* A poll row's "Poll · 3 dates" stands in for the hidden time and tag columns on phones */
+/* A poll row's "Poll, 3 dates" stands in for the hidden time and tag columns on phones */
 .ahead-poll-note { visibility: hidden; }
 
 /* Played: one row per session, so a later element can sit under its button */
@@ -4327,10 +4455,6 @@ select option {
     color: var(--rubric);
     font-size: 0.9375rem;
     font-weight: 600;
-}
-
-.entry-cue::after {
-    content: ' →';
 }
 
 /* The "..." menu of a row */
@@ -5911,9 +6035,10 @@ select option {
 }
 .consent-ans .g { font-weight: 600; }
 .consent-a1 { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.consent-a2 { color: var(--ochre); border-style: dashed; border-color: var(--ochre); }
-.consent-a3 { color: var(--ink); border-color: var(--ctl); }
-.consent-a4 { color: var(--verdigris); border-color: var(--verdigris); }
+/* 2 to 4 sit on a wash of their own colour (--state-mix), like the status badges */
+.consent-a2 { color: var(--ochre); border-style: dashed; border-color: var(--ochre); background: color-mix(in srgb, var(--ochre) var(--state-mix), transparent); }
+.consent-a3 { color: var(--ink); border-color: var(--ctl); background: color-mix(in srgb, var(--ctl) var(--state-mix), transparent); }
+.consent-a4 { color: var(--verdigris); border-color: var(--verdigris); background: color-mix(in srgb, var(--verdigris) calc(var(--state-mix) + 4%), transparent); }
 .consent-a0 { color: var(--muted); border-style: dotted; border-color: var(--line); }
 .consent-ans .dot {
     position: absolute;

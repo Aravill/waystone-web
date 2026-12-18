@@ -77,7 +77,7 @@ window.adminConsentPage = function () {
             const active = this.groups.filter((g) => !g.retired);
             const topics = active.reduce((n, g) => n + g.topics.filter((t) => !t.retired).length, 0);
             const retired = this.retiredList().length;
-            return `${active.length} groups · ${topics} topics${retired ? ' · ' + retired + ' retired' : ''}. Players answer each as "How OK are you with …?" on a 1-4 scale.`;
+            return `${active.length} groups, ${topics} topics${retired ? ', ' + retired + ' retired' : ''}. Players answer each as "How OK are you with …?" on a 1-4 scale.`;
         },
         activeGroups() { return this.groups.filter((g) => !g.retired); },
         activeTopics(g) { return g.topics.filter((t) => !t.retired); },
@@ -141,7 +141,7 @@ window.adminConsentPage = function () {
             for (const g of this.groups) {
                 if (g.retired) {
                     const n = g.topics.length;
-                    list.push({ key: 'g' + g.key, kind: 'group', ref: g, name: g.name, where: 'Group · ' + n + (n === 1 ? ' topic' : ' topics') });
+                    list.push({ key: 'g' + g.key, kind: 'group', ref: g, name: g.name, where: 'Group, ' + n + (n === 1 ? ' topic' : ' topics') });
                 } else {
                     for (const t of g.topics.filter((x) => x.retired)) list.push({ key: 't' + t.key, kind: 'topic', ref: t, group: g, name: t.name, where: g.name });
                 }

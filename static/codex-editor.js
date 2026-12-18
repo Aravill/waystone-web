@@ -118,7 +118,7 @@
             const options = [];
             for (const p of titles()) {
                 options.push({ label: p.title, detail: p.kind === 'map' ? 'map' : '', apply: put(p.title + ']]') });
-                for (const a of p.aliases || []) options.push({ label: a, detail: '→ ' + p.title, apply: put(p.title + '|' + a + ']]') });
+                for (const a of p.aliases || []) options.push({ label: a, detail: 'alias of ' + p.title, apply: put(p.title + '|' + a + ']]') });
             }
             // A space typed right after "[[" re-runs this (validFor fails), so lead is counted again.
             return { from: m.from + 2 + lead, options, validFor: /^(?!\s)[^\[\]\n|#]*$/ }; // a # re-runs this for the headings

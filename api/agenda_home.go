@@ -113,12 +113,13 @@ func homeCharacters(v *campaignViewer, members []homeMember) []map[string]interf
 			continue
 		}
 		list = append(list, map[string]interface{}{
-			"id":             a.CharacterID,
-			"name":           a.CharacterName,
-			"system":         m.campaign.System,
-			"status":         a.CharacterStatus,
-			"campaign_id":    m.campaign.ID,
-			"campaign_title": m.campaign.Title,
+			"id":              a.CharacterID,
+			"name":            a.CharacterName,
+			"system":          m.campaign.System,
+			"status":          a.CharacterStatus,
+			"campaign_id":     m.campaign.ID,
+			"campaign_title":  m.campaign.Title,
+			"campaign_status": m.campaign.Status,
 		})
 	}
 	sort.SliceStable(list, func(a, b int) bool {

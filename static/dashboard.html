@@ -7,19 +7,20 @@
     <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
-    <meta name="theme-color" content="#F2EAD8">
-    <script src="/static/theme.js?v=21"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=109">
-    <link rel="stylesheet" href="/static/dashboard.css?v=19" data-turbo-track="dynamic">
-    <link rel="stylesheet" href="/static/notifications.css?v=16">
+    <meta name="theme-color" content="#EFE6D8">
+    <script src="/static/theme.js?v=27"></script>
+    <link rel="stylesheet" href="/static/palettes.css?v=2">
+    <link rel="stylesheet" href="/static/styles.css?v=125">
+    <link rel="stylesheet" href="/static/dashboard.css?v=20" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/notifications.css?v=17">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=23"></script>
-    <script defer src="/static/campaigns.js?v=80"></script>
-    <script defer src="/static/dashboard.js?v=12"></script>
+    <script defer src="/static/notifications.js?v=25"></script>
+    <script defer src="/static/campaigns.js?v=84"></script>
+    <script defer src="/static/dashboard.js?v=13"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="dashboardPage()">
@@ -77,7 +78,7 @@
                                         </template>
                                         <div class="home-open-grid" x-show="agenda.open_to_join.length > 0">
                                             <template x-for="g in agenda.open_to_join" :key="g.id">
-                                                <article class="open-card">
+                                                <article class="open-card dyed" :style="'--dye:' + gameDye(g.status)">
                                                     <p class="char-sys" x-text="g.system"></p>
                                                     <h3><a :href="'/games/' + encodeURIComponent(g.id)" x-text="g.title"></a></h3>
                                                     <p class="meta" x-text="openMeta(g)"></p>
@@ -192,7 +193,7 @@
                 <section x-show="nextSession" aria-labelledby="nextHeading">
                     <h2 id="nextHeading" class="section-header">Your next session</h2>
                     <template x-if="nextSession">
-                        <article class="next-card">
+                        <article class="next-card dyed" :style="'--dye:' + gameDye(nextSession.campaign.status)">
                             <div class="next-head">
                                 <div class="next-day" aria-hidden="true">
                                     <span x-text="dayParts(nextSession, true).month"></span>
@@ -202,8 +203,8 @@
                                 <div class="next-info">
                                     <span class="role-chip" :class="{ 'is-dm': nextSession.role === 'dm' }" x-text="roleChip(nextSession)"></span>
                                     <h3 class="next-title"><a :href="gameUrl(nextSession)" x-text="nextSession.campaign.title"></a></h3>
-                                    <p class="next-when"><span x-text="whenLine(nextSession)"></span> <span class="soon" x-text="'· ' + soonWord(nextSession)"></span></p>
-                                    <p class="meta"><span aria-hidden="true">♛</span> <span class="visually-hidden">Dungeon master: </span><span x-text="dmName(nextSession)"></span><span x-show="nextSession.number"> · Session <span x-text="nextSession.number"></span></span><span x-show="nextSession.campaign.discord_channel_url"> · <a :href="nextSession.campaign.discord_channel_url" target="_blank" rel="noopener" x-text="'Discord #' + nextSession.campaign.discord_channel_name"></a></span></p>
+                                    <p class="next-when"><span x-text="whenLine(nextSession)"></span><span class="soon" x-text="', ' + soonWord(nextSession)"></span></p>
+                                    <p class="meta"><span aria-hidden="true">♛</span> <span class="visually-hidden">Dungeon master: </span><span x-text="dmName(nextSession)"></span><span x-show="nextSession.number">, Session <span x-text="nextSession.number"></span></span><span x-show="nextSession.campaign.discord_channel_url">, <a :href="nextSession.campaign.discord_channel_url" target="_blank" rel="noopener" x-text="'Discord #' + nextSession.campaign.discord_channel_name"></a></span></p>
                                 </div>
                             </div>
                             <div class="next-grid">
@@ -310,7 +311,7 @@
                                 <li>
                                     <a class="prev-game" :href="'/games/' + encodeURIComponent(p.campaign_id)" x-text="p.title"></a>
                                     <span x-text="prevOtherLine(p)"></span>
-                                    <span class="meta"><span x-text="shortDate(p)"></span><template x-if="p.page"><span> · <a :href="pageUrl(p)">Read</a></span></template></span>
+                                    <span class="meta"><span x-text="shortDate(p)"></span><template x-if="p.page"><span>, <a :href="pageUrl(p)">Read</a></span></template></span>
                                 </li>
                             </template>
                         </ul>
@@ -321,10 +322,10 @@
                     <h2 id="characterHeading" class="section-header">Your characters</h2>
                     <div class="char-cards">
                         <template x-for="c in agenda.characters" :key="c.id + '/' + c.campaign_id">
-                            <article class="char-card">
+                            <article class="char-card dyed" :style="'--dye:' + gameDye(c.campaign_status)">
                                 <p class="char-sys" x-text="c.system"></p>
                                 <h3><a :href="'/characters/' + encodeURIComponent(c.id)" x-text="c.name"></a></h3>
-                                <p class="meta" x-text="'Playing in ' + c.campaign_title + ' · ' + statusWord(c.status)"></p>
+                                <p class="meta" x-text="'Playing in ' + c.campaign_title + ' (' + statusWord(c.status) + ')'"></p>
                             </article>
                         </template>
                         <template x-for="g in characterNudges" :key="g.id">
@@ -364,7 +365,7 @@
                         <template x-for="s in comingUp" :key="s.id">
                             <div class="ledger-row agenda-row-home" role="listitem">
                                 <a class="ledger-game" :href="gameUrl(s)" x-text="s.campaign.title"></a>
-                                <p class="ledger-meta"><span x-text="shortDate(s) + (s.time ? ' · ' + s.time : '')"></span><template x-if="mineHtml(s)"><span> · <span class="ledger-mine" :class="mineClass(s)" x-html="mineHtml(s)"></span></span></template></p>
+                                <p class="ledger-meta"><span x-text="shortDate(s) + (s.time ? ', ' + s.time : '')"></span><template x-if="mineHtml(s)"><span>, <span class="ledger-mine" :class="mineClass(s)" x-html="mineHtml(s)"></span></span></template></p>
                             </div>
                         </template>
                     </div>
@@ -397,7 +398,7 @@
                     <h2 id="openHeading" class="section-header">Open to join</h2>
                     <div class="open-list">
                         <template x-for="g in openToJoinSide" :key="g.id">
-                            <article class="open-card">
+                            <article class="open-card dyed" :style="'--dye:' + gameDye(g.status)">
                                 <p class="char-sys" x-text="g.system"></p>
                                 <h3><a :href="'/games/' + encodeURIComponent(g.id)" x-text="g.title"></a></h3>
                                 <p class="meta" x-text="openMeta(g)"></p>

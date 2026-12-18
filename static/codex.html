@@ -7,27 +7,28 @@
     <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
-    <meta name="theme-color" content="#F2EAD8">
-    <script src="/static/theme.js?v=21"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=109">
-    <link rel="stylesheet" href="/static/notifications.css?v=16">
-    <link rel="stylesheet" href="/static/codex-books.css?v=1" data-turbo-track="dynamic">
-    <link rel="stylesheet" href="/static/codex.css?v=69" data-turbo-track="dynamic">
+    <meta name="theme-color" content="#EFE6D8">
+    <script src="/static/theme.js?v=27"></script>
+    <link rel="stylesheet" href="/static/palettes.css?v=2">
+    <link rel="stylesheet" href="/static/styles.css?v=125">
+    <link rel="stylesheet" href="/static/notifications.css?v=17">
+    <link rel="stylesheet" href="/static/codex-books.css?v=2" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/codex.css?v=74" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=23"></script>
-    <script defer src="/static/campaigns.js?v=80"></script>
-    <script defer src="/static/codex-editor.js?v=10"></script>
-    <script defer src="/static/codex-graph.js?v=6"></script>
+    <script defer src="/static/notifications.js?v=25"></script>
+    <script defer src="/static/campaigns.js?v=84"></script>
+    <script defer src="/static/codex-editor.js?v=11"></script>
+    <script defer src="/static/codex-graph.js?v=7"></script>
     <script defer src="/static/codex-help.js?v=13"></script>
-    <script defer src="/static/codex-books.js?v=1"></script>
+    <script defer src="/static/codex-books.js?v=2"></script>
     <script defer src="/static/codex-pins.js?v=1"></script>
     <script defer src="/static/codex-map.js?v=2"></script>
-    <script defer src="/static/codex-map-page.js?v=5"></script>
-    <script defer src="/static/codex.js?v=64"></script>
+    <script defer src="/static/codex-map-page.js?v=6"></script>
+    <script defer src="/static/codex.js?v=65"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -94,7 +95,7 @@
         <button type="button" class="cx-note" x-show="canNote" x-cloak aria-label="Quick note" aria-keyshortcuts="N" title="Quick note (N)" @click="openQuickNote()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M9 12h6M12 9v6"/></svg><span>Note</span><kbd aria-hidden="true">N</kbd></button>
     </div>
 
-    <div class="cx-shell" :class="{ ['cx-shell--' + screen]: true, ['cx-width--' + pageWidth]: true, 'cx-width-anim': widthAnim, 'nav-open': navOpen, 'nav-anim': navAnim }" @keydown.escape.window="navOpen && closeNav()">
+    <div class="cx-shell" :style="currentCodexId && window.codexDye ? '--dye:' + codexDye(currentCodexId) : ''" :class="{ ['cx-shell--' + screen]: true, ['cx-width--' + pageWidth]: true, 'cx-width-anim': widthAnim, 'nav-open': navOpen, 'nav-anim': navAnim }" @keydown.escape.window="navOpen && closeNav()">
         <div class="cx-scrim" @click="closeNav()"></div>
 
         <!-- Left nav: the folder tree. A drawer on phones. -->
@@ -222,7 +223,7 @@
                                 <h1 class="cx-title" id="filesTitle" tabindex="-1">Attachments</h1>
                             </div>
                         </header>
-                        <p class="cx-sub" x-show="files.length" x-text="countLabel(files.length, 'file') + ' · ' + codexFileSize(filesTotal)"></p>
+                        <p class="cx-sub" x-show="files.length" x-text="countLabel(files.length, 'file') + ', ' + codexFileSize(filesTotal)"></p>
                         <p class="same" x-show="filesLoading">Loading the files…</p>
                         <p class="same" x-show="filesError" role="alert" x-text="filesError"></p>
                         <p class="inbox-empty" x-show="!filesLoading && !filesError && files.length === 0">No files are attached to any page.</p>
@@ -281,7 +282,7 @@
                                 <button type="button" class="btn btn--action btn--sm" id="gvCardCreate" hidden>Create page</button>
                             </div>
                             <p class="gv-nomatch" id="gvNoMatch" role="status" hidden>No page matches.</p>
-                            <p class="gv-hint">Drag to move around · scroll or pinch to zoom · drag a page to move it · click a page for details</p>
+                            <p class="gv-hint">Drag to move around, scroll or pinch to zoom, drag a page to move it, click a page for details</p>
                         </div>
                     </section>
                 </template>
@@ -380,9 +381,9 @@
                                 </template>
                             </ul>
                             <p class="cx-pager" x-show="home.recent.length > CODEX_LIST_PAGE">
-                            <button type="button" class="text-link" :disabled="pagers.homeRecent === 0" @click="turnPage(home.recent, 'homeRecent', -1)" aria-label="Newer changes">‹ Newer</button>
+                            <button type="button" class="text-link" :disabled="pagers.homeRecent === 0" @click="turnPage(home.recent, 'homeRecent', -1)" aria-label="Newer changes">Newer</button>
                             <span x-text="pageRange(home.recent, 'homeRecent')"></span>
-                            <button type="button" class="text-link" :disabled="pagerAtEnd(home.recent, 'homeRecent')" @click="turnPage(home.recent, 'homeRecent', 1)" aria-label="Older changes">Older ›</button>
+                            <button type="button" class="text-link" :disabled="pagerAtEnd(home.recent, 'homeRecent')" @click="turnPage(home.recent, 'homeRecent', 1)" aria-label="Older changes">Older</button>
                         </p>
                         </section>
                     </div>
@@ -408,7 +409,7 @@
                             <p class="same" x-show="filterTag && taggedPages.length === 0">No page has this tag.</p>
                             <ul class="page-list" x-show="filterTag && taggedPages.length">
                                 <template x-for="p in taggedPages" :key="p.id">
-                                    <li><a :href="pageUrl(p)" x-text="p.title"></a><span class="muted" x-show="p.aliases.length" x-text="' · also ' + p.aliases.join(', ')"></span></li>
+                                    <li><a :href="pageUrl(p)" x-text="p.title"></a><span class="muted" x-show="p.aliases.length" x-text="', also ' + p.aliases.join(', ')"></span></li>
                                 </template>
                             </ul>
                             <p><a :href="'/codices/c/' + encodeURIComponent(codex.codex.id)">Show all pages</a></p>
@@ -426,7 +427,7 @@
                                         <h3 class="cx-group-name" :id="'group-' + g.id" x-text="g.label"></h3>
                                         <ul class="page-list">
                                             <template x-for="p in g.pages" :key="p.id">
-                                                <li><a :href="pageUrl(p)" x-text="p.title"></a><span class="muted" x-show="p.aliases.length" x-text="' · also ' + p.aliases.join(', ')"></span></li>
+                                                <li><a :href="pageUrl(p)" x-text="p.title"></a><span class="muted" x-show="p.aliases.length" x-text="', also ' + p.aliases.join(', ')"></span></li>
                                             </template>
                                         </ul>
                                     </section>
@@ -434,7 +435,7 @@
                             </div>
                             <ul class="page-list" x-show="pageFilter.trim()">
                                 <template x-for="p in filteredPages" :key="p.id">
-                                    <li><a :href="pageUrl(p)" x-text="p.title"></a><span class="muted" x-show="p.aliases.length" x-text="' · also ' + p.aliases.join(', ')"></span></li>
+                                    <li><a :href="pageUrl(p)" x-text="p.title"></a><span class="muted" x-show="p.aliases.length" x-text="', also ' + p.aliases.join(', ')"></span></li>
                                 </template>
                             </ul>
                         </section>
@@ -468,7 +469,7 @@
                             <div class="cx-head-text">
                                 <p class="cx-kicker" x-show="isTimeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18"/><rect x="5" y="5" width="4" height="4" fill="currentColor"/><rect x="5" y="15" width="4" height="4"/><path d="M12 7h8M12 17h6"/></svg>Timeline</p>
                                 <p class="cx-kicker" x-show="isMap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Map</p>
-                                <p class="cx-kicker" x-show="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Campaign journal · <span x-text="journalKicker"></span></p>
+                                <p class="cx-kicker" x-show="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Campaign journal, <span x-text="journalKicker"></span></p>
                                 <h1 class="cx-title" tabindex="-1" x-text="pageHeading"></h1>
                             </div>
                             <div class="cx-actions">
@@ -684,7 +685,7 @@
                                     <input type="file" hidden x-ref="imgInput" accept="image/png,image/jpeg,image/webp,image/gif" multiple @change="onPickFiles($event)">
                                 </div>
                                 <div class="cx-thumbs-wrap" x-show="pageData.images.length">
-                                    <h3 class="cx-props-label">Images on this page · <span x-text="pageData.images.length"></span></h3>
+                                    <h3 class="cx-props-label">Images on this page <small class="section-count" x-text="pageData.images.length"></small></h3>
                                     <ul class="cx-thumbs">
                                         <template x-for="img in pageData.images" :key="img.id">
                                             <li>
@@ -701,7 +702,7 @@
                                     </ul>
                                 </div>
                                 <div class="cx-thumbs-wrap" x-show="pageData.attachments.length">
-                                    <h3 class="cx-props-label">Attachments on this page · <span x-text="pageData.attachments.length"></span></h3>
+                                    <h3 class="cx-props-label">Attachments on this page <small class="section-count" x-text="pageData.attachments.length"></small></h3>
                                     <ul class="cx-attach-list">
                                         <template x-for="a in pageData.attachments" :key="a.id">
                                             <li>
@@ -712,7 +713,7 @@
                                     </ul>
                                 </div>
                                 <p class="hint">Add, replace or remove files in the Attachments box on the page.</p>
-                                <p class="hint hint--formatting">Formatting: **bold** · *italic* · # heading · - list · 1. list · &gt; quote · [link](https://…) · [[Page title]] or [[Page title|shown text]] to link a page in this codex · ![[image.png|caption]] to show an image · ![[rules.pdf|label]] to link an attached file · <a :href="helpUrl" target="_blank" rel="noopener">Full writing guide</a></p>
+                                <p class="hint hint--formatting">Formatting: **bold**, *italic*, # heading, - list, 1. list, &gt; quote, [link](https://…), [[Page title]] or [[Page title|shown text]] to link a page in this codex, ![[image.png|caption]] to show an image, ![[rules.pdf|label]] to link an attached file, <a :href="helpUrl" target="_blank" rel="noopener">Full writing guide</a></p>
                             </div>
                             <div class="field field--note">
                                 <label for="fNote">What changed (optional)</label>
@@ -774,7 +775,7 @@
                                 <div class="detail-head">
                                     <div>
                                         <h2 class="detail-title">§ Revision <span class="t-no" x-text="selected"></span></h2>
-                                        <p class="detail-sub" x-text="selectedRevision ? selectedRevision.author_user.display_name + ' · ' + formatStamp(selectedRevision.created_at) + (revNote(selectedRevision) ? ' · ' + revNote(selectedRevision) : '') : ''"></p>
+                                        <p class="detail-sub" x-text="selectedRevision ? selectedRevision.author_user.display_name + ' · ' + formatStamp(selectedRevision.created_at) + (revNote(selectedRevision) ? ' (' + revNote(selectedRevision) + ')' : '') : ''"></p>
                                     </div>
                                     <span class="legend" x-show="selected === currentRevision">This is the current version.</span>
                                     <button type="button" class="btn btn--action" x-show="canEdit && selected !== currentRevision" :disabled="busy" @click="restore()">Restore this version</button>
@@ -784,7 +785,7 @@
                                         <button type="button" class="tab" :aria-pressed="historyMode === 'changes'" @click="historyMode = 'changes'">Changes</button>
                                         <button type="button" class="tab" :aria-pressed="historyMode === 'full'" @click="historyMode = 'full'">Full text</button>
                                     </div>
-                                    <span class="legend" x-show="historyMode === 'changes' && previousRevision">Against revision <span x-text="previousRevision ? previousRevision.number : ''"></span>: <ins>added</ins> · <del>removed</del></span>
+                                    <span class="legend" x-show="historyMode === 'changes' && previousRevision">Against revision <span x-text="previousRevision ? previousRevision.number : ''"></span>: <ins>added</ins>, <del>removed</del></span>
                                 </div>
                                 <p class="same" x-show="bodyLoading">Loading this revision…</p>
                                 <div x-show="historyMode === 'full'">
@@ -824,7 +825,7 @@
                             </ul>
                         </section>
                         <section class="cx-box" aria-label="Pins" x-show="isMap && mapPins.length">
-                            <h2>Pins · <span x-text="mapPins.length"></span></h2>
+                            <h2>Pins <small class="section-count" x-text="mapPins.length"></small></h2>
                             <label class="mp-find"><span class="visually-hidden">Find a pin</span><input type="search" placeholder="Find a pin" autocomplete="off" x-model="mapQ"></label>
                             <ul class="mp-list">
                                 <template x-for="p in mapPinList" :key="p.id">
@@ -850,13 +851,13 @@
                             </ul>
                         </section>
                         <section class="cx-box cx-box--files" aria-label="Attachments" x-show="pageData.attachments.length || canEdit">
-                            <h2>Attachments · <span x-text="pageData.attachments.length"></span></h2>
+                            <h2>Attachments <small class="section-count" x-text="pageData.attachments.length"></small></h2>
                             <p class="cx-box-empty" x-show="pageData.attachments.length === 0">No files yet.</p>
                             <ul x-show="pageData.attachments.length">
                                 <template x-for="a in pageData.attachments" :key="a.id">
                                     <li>
                                         <a class="cx-file" :href="a.url" :target="a.inline ? '_blank' : null" :rel="a.inline ? 'noopener' : null" :download="a.inline ? null : a.name" x-text="a.name"></a>
-                                        <small class="muted"><span x-text="codexFileSize(a.size)"></span> · added by <span x-text="a.uploaded_by_user.display_name"></span> · <span x-text="shortDate(a.created_at)"></span></small>
+                                        <small class="muted"><span x-text="codexFileSize(a.size)"></span>, added by <span x-text="a.uploaded_by_user.display_name"></span>, <span x-text="shortDate(a.created_at)"></span></small>
                                         <span class="cx-file-acts" x-show="canEdit">
                                             <button type="button" class="text-link" :disabled="attach.busy" :aria-label="'Replace ' + a.name" @click="startReplace(a)">Replace</button>
                                             <button type="button" class="text-link" :disabled="attach.busy" :aria-label="'Remove ' + a.name" @click="removeAttachment(a)">Remove</button>
@@ -876,11 +877,11 @@
                             <h2>Local graph</h2>
                             <a class="local-graph" :href="graphUrl(page.id)" aria-label="Open the graph view">
                                 <svg class="gv-svg" id="localSvg" viewBox="0 0 240 160" aria-hidden="true"></svg>
-                                <span class="local-open">Open graph view →</span>
+                                <span class="local-open">Open graph view</span>
                             </a>
                         </section>
                         <section class="cx-box" aria-label="Linked from">
-                            <h2>Linked from · <span x-text="linkedFrom.length"></span></h2>
+                            <h2>Linked from <small class="section-count" x-text="linkedFrom.length"></small></h2>
                             <p class="cx-box-empty" x-show="linkedFrom.length === 0">No other page links here yet.</p>
                             <ul x-show="linkedFrom.length">
                                 <template x-for="b in linkedFrom" :key="b.id">
@@ -889,7 +890,7 @@
                             </ul>
                         </section>
                         <section class="cx-box cx-box--mentions" aria-label="Mentioned, not linked" x-show="mentions.loaded">
-                            <h2>Mentioned, not linked · <span x-text="mentions.total"></span></h2>
+                            <h2>Mentioned, not linked <small class="section-count" x-text="mentions.total"></small></h2>
                             <p class="cx-box-empty" x-show="mentions.list.length === 0">No plain mentions of this title.</p>
                             <p class="cx-box-actions" x-show="mentions.can_edit && mentions.list.length > 1"><button type="button" class="btn btn--plain btn--sm" :disabled="mentions.busy" @click="linkAllMentions()" x-text="mentions.progress || ('Link all ' + mentions.list.length)"></button></p>
                             <ul x-show="mentions.list.length">
@@ -933,9 +934,9 @@
                             </template>
                         </ul>
                         <p class="cx-pager" x-show="codex.wanted.length > CODEX_LIST_PAGE">
-                            <button type="button" class="text-link" :disabled="pagers.wanted === 0" @click="turnPage(codex.wanted, 'wanted', -1)" aria-label="Previous wanted pages">‹ Previous</button>
+                            <button type="button" class="text-link" :disabled="pagers.wanted === 0" @click="turnPage(codex.wanted, 'wanted', -1)" aria-label="Previous wanted pages">Previous</button>
                             <span x-text="pageRange(codex.wanted, 'wanted')"></span>
-                            <button type="button" class="text-link" :disabled="pagerAtEnd(codex.wanted, 'wanted')" @click="turnPage(codex.wanted, 'wanted', 1)" aria-label="Next wanted pages">Next ›</button>
+                            <button type="button" class="text-link" :disabled="pagerAtEnd(codex.wanted, 'wanted')" @click="turnPage(codex.wanted, 'wanted', 1)" aria-label="Next wanted pages">Next</button>
                         </p>
                     </section>
                 </template>
@@ -949,9 +950,9 @@
                             </template>
                         </ul>
                         <p class="cx-pager" x-show="codex.recent.length > CODEX_LIST_PAGE">
-                            <button type="button" class="text-link" :disabled="pagers.recent === 0" @click="turnPage(codex.recent, 'recent', -1)" aria-label="Newer changes">‹ Newer</button>
+                            <button type="button" class="text-link" :disabled="pagers.recent === 0" @click="turnPage(codex.recent, 'recent', -1)" aria-label="Newer changes">Newer</button>
                             <span x-text="pageRange(codex.recent, 'recent')"></span>
-                            <button type="button" class="text-link" :disabled="pagerAtEnd(codex.recent, 'recent')" @click="turnPage(codex.recent, 'recent', 1)" aria-label="Older changes">Older ›</button>
+                            <button type="button" class="text-link" :disabled="pagerAtEnd(codex.recent, 'recent')" @click="turnPage(codex.recent, 'recent', 1)" aria-label="Older changes">Older</button>
                         </p>
                     </section>
                 </template>
@@ -1033,7 +1034,7 @@
                                 <p class="hint"><button type="button" class="btn btn--plain btn--sm" @click="openTemplates()">Manage templates</button></p>
                             </div>
                             <div class="cx-np-side">
-                                <p class="cx-np-label">Preview · <span x-text="tplSelected.name"></span></p>
+                                <p class="cx-np-label">Preview: <span x-text="tplSelected.name"></span></p>
                                 <div class="cx-tpl-preview game-text codex-text" role="region" aria-label="Starting text of the page" tabindex="0" x-html="tplPreviewHtml"></div>
                                 <p class="cx-np-tags" x-show="tplSelected.tags.length" x-text="'Adds tags: ' + tplSelected.tags.join(', ')"></p>
                                 <template x-if="dlg.note">
@@ -1118,7 +1119,7 @@
                             </div>
                             <div class="tl-linked" x-show="dlg.linked">
                                 <span class="tl-mk tl-mk--linked" aria-hidden="true"></span>
-                                <span class="tl-linked-title"><span x-text="dlg.linked ? dlg.linked.title : ''"></span><small x-text="dlg.linked ? [dlg.linked.folder, ...dlg.linked.tags].filter(Boolean).join(' · ') : ''"></small></span>
+                                <span class="tl-linked-title"><span x-text="dlg.linked ? dlg.linked.title : ''"></span><small x-text="dlg.linked ? [dlg.linked.folder, ...dlg.linked.tags].filter(Boolean).join(', ') : ''"></small></span>
                                 <button type="button" class="btn btn--plain btn--sm" @click="unlinkEvent()">Unlink</button>
                             </div>
                             <p class="hint" x-show="!dlg.linked">Link a page and the event takes its title.</p>
@@ -1134,7 +1135,7 @@
                                 <div><label for="dEvYear">Year</label><input type="number" id="dEvYear" step="1" inputmode="numeric" x-model="dlg.year"></div>
                                 <div><label for="dEvMonth">Month <span class="muted">(optional)</span></label>
                                     <select id="dEvMonth" x-model="dlg.month">
-                                        <option value="">—</option>
+                                        <option value="">None</option>
                                         <template x-for="o in monthOptions" :key="o.n"><option :value="String(o.n)" x-text="o.label" :selected="String(o.n) === dlg.month"></option></template>
                                     </select>
                                 </div>
@@ -1159,7 +1160,7 @@
                                 </ul>
                             </div>
                             <div class="tl-linked" x-show="dlg.linked">
-                                <span class="tl-linked-title"><span x-text="dlg.linked ? dlg.linked.title : ''"></span><small x-text="dlg.linked ? [dlg.linked.folder, ...dlg.linked.tags].filter(Boolean).join(' · ') : ''"></small></span>
+                                <span class="tl-linked-title"><span x-text="dlg.linked ? dlg.linked.title : ''"></span><small x-text="dlg.linked ? [dlg.linked.folder, ...dlg.linked.tags].filter(Boolean).join(', ') : ''"></small></span>
                                 <button type="button" class="btn btn--plain btn--sm" id="dPinUnlink" @click="unlinkPin()">Unlink</button>
                             </div>
                             <p class="hint" x-text="dlg.linked ? 'The pin shows this page\'s name and the start of its text.' : 'Link a page and the pin takes its name.'"></p>
@@ -1266,7 +1267,7 @@
                         <div class="form-group">
                             <label for="dTplBody">Text</label>
                             <textarea id="dTplBody" class="cx-tpl-body" rows="12" spellcheck="false" x-model="dlg.body"></textarea>
-                            <p class="hint">Write {{title}} where the page's title should go and {{date}} for the day it's made. [[ ]] leaves an empty link to fill in.</p>
+                            <p class="hint">Write {{title}} where the page’s title should go and {{date}} for the day it’s made. [[ ]] leaves an empty link to fill in.</p>
                         </div>
                     </div>
                 </template>

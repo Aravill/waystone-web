@@ -269,10 +269,10 @@ window.dashboardPage = function () {
                 weekday: d.toLocaleDateString('en-US', { weekday: short ? 'short' : 'long' })
             };
         },
-        // "Friday, Dec 5 · 19:00–23:00 CET"
+        // "Friday, Dec 5, 19:00–23:00 CET"
         whenLine(s) {
             const day = parseDateLocal(s.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-            return s.time ? day + ' · ' + this.timeRange(s) : day;
+            return s.time ? day + ', ' + this.timeRange(s) : day;
         },
         // "today", "tomorrow" or "in 3 days"
         soonWord(s) {
@@ -301,7 +301,7 @@ window.dashboardPage = function () {
         },
         comingLabel(s) {
             const replies = s.replies || [];
-            return "Who's coming · " + replies.filter((r) => r.participation === 'Accepted').length + ' of ' + replies.length;
+            return "Who's coming (" + replies.filter((r) => r.participation === 'Accepted').length + ' of ' + replies.length + ')';
         },
         // "3 yes, 1 maybe, 1 no reply" (zero parts left out)
         dmReplies(s) {
@@ -313,12 +313,12 @@ window.dashboardPage = function () {
             if (c.awaiting) parts.push(c.awaiting + ' no reply');
             return parts.length ? parts.join(', ') : 'No players yet';
         },
-        // "♛ Simon · one-shot · 2 seats left" for an Open to join card
+        // "♛ Simon, one-shot, 2 seats left" for an Open to join card
         openMeta(g) {
             const parts = ['♛ ' + (g.dm_name || 'the DM')];
             if (g.type) parts.push(g.type.toLowerCase());
             if (g.seats_left !== null && g.seats_left !== undefined) parts.push(g.seats_left === 1 ? '1 seat left' : g.seats_left + ' seats left');
-            return parts.join(' · ');
+            return parts.join(', ');
         },
         statusWord(status) {
             return status ? status.charAt(0).toUpperCase() + status.slice(1) : '';
@@ -340,12 +340,12 @@ window.dashboardPage = function () {
             if (withGame) parts.push(p.title);
             parts.push('Session ' + p.number, formatShortDate(p.date));
             if (p.page && p.page.author) parts.push('written by ' + p.page.author);
-            return parts.join(' · ');
+            return parts.join(', ');
         },
         prevOtherLine(p) {
-            if (!p.page) return 'Session ' + p.number + ' · no write-up yet';
+            if (!p.page) return 'Session ' + p.number + ', no write-up yet';
             const name = this.sessionName(p);
-            return 'Session ' + p.number + (name ? ' · ' + name : '');
+            return 'Session ' + p.number + (name ? ', ' + name : '');
         },
         pageUrl(p) {
             return '/codices/p/' + encodeURIComponent(p.page.id) + '/journal';
@@ -456,7 +456,7 @@ window.dashboardPage = function () {
         },
         notifAgo(n) {
             const when = INBOX ? INBOX.timeAgo(n.created_at) : '';
-            return n.campaign_title ? n.campaign_title + ' · ' + when : when;
+            return n.campaign_title ? n.campaign_title + ', ' + when : when;
         },
         openInbox() {
             document.querySelector('.notif-btn')?.click();
@@ -472,9 +472,9 @@ window.dashboardPage = function () {
             return `${pluralCount(p.sessions.length, 'date')}, proposed by ♛ ${this.dmName(p)}.`;
         },
 
-        // "Began 18:00 CET, ends 22:00 · 1h 20m left"
+        // "Began 18:00 CET, ends 22:00, 1h 20m left"
         nowWhen(s) {
-            return `Began ${timeWithZone(s.time, s)}, ends ${s.end_time} · ${this.timeLeft(s)}`;
+            return `Began ${timeWithZone(s.time, s)}, ends ${s.end_time}, ${this.timeLeft(s)}`;
         },
         timeLeft(s) {
             const minutes = Math.max(0, Math.ceil((new Date(s.end_at).getTime() - this.now) / 60000));

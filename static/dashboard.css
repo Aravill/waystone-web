@@ -220,7 +220,7 @@
     color: var(--muted);
 }
 
-/* Coming up rows: the game, then "date · time · your reply" (the side column is narrow) */
+/* Coming up rows: the game, then "date, time, your reply" (the side column is narrow) */
 .agenda-row-home {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.125rem;

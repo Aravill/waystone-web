@@ -313,7 +313,7 @@
             dr.nodeEls.get(id).classList.add('sel');
             const d = g.byId.get(id);
             $('#gvCardTitle').textContent = d.title;
-            $('#gvCardWhere').textContent = d.missing ? `Not written yet · linked from ${plural(d.inn, 'page')}` : d.folder_path.length ? d.folder_path.map((f) => f.name).join(' › ') : 'Top level';
+            $('#gvCardWhere').textContent = d.missing ? `Not written yet, linked from ${plural(d.inn, 'page')}` : d.folder_path.length ? d.folder_path.map((f) => f.name).join(' › ') : 'Top level';
             const tagBox = $('#gvCardTags');
             tagBox.textContent = '';
             d.tags.forEach((t) => {
@@ -323,7 +323,7 @@
                 tagBox.append(c, ' ');
             });
             $('#gvCardText').textContent = d.missing ? 'Nobody has written this page yet.' : d.excerpt;
-            $('#gvCardCount').textContent = d.missing ? '' : `Links to ${d.out} · linked from ${d.inn}`;
+            $('#gvCardCount').textContent = d.missing ? '' : `Links to ${d.out}, linked from ${d.inn}`;
             const open = $('#gvCardOpen');
             const create = $('#gvCardCreate');
             open.hidden = d.missing;

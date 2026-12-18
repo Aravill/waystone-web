@@ -7,17 +7,18 @@
     <link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
-    <meta name="theme-color" content="#F2EAD8">
-    <script src="/static/theme.js?v=21"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=109">
-    <link rel="stylesheet" href="/static/notifications.css?v=16">
+    <meta name="theme-color" content="#EFE6D8">
+    <script src="/static/theme.js?v=27"></script>
+    <link rel="stylesheet" href="/static/palettes.css?v=2">
+    <link rel="stylesheet" href="/static/styles.css?v=125">
+    <link rel="stylesheet" href="/static/notifications.css?v=17">
     <link rel="stylesheet" href="/static/admin.css?v=6" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=23"></script>
+    <script defer src="/static/notifications.js?v=25"></script>
     <script defer src="/static/admin-tabs.js?v=2"></script>
     <script defer src="/static/admin-users.js?v=12"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
@@ -64,7 +65,7 @@
                     <span x-show="!q.avatar_url" class="access-request-avatar" aria-hidden="true" x-text="(q.display_name || '?').charAt(0).toUpperCase()"></span>
                     <div class="access-request-who">
                         <strong x-text="q.display_name"></strong>
-                        <span class="form-hint">@<span x-text="q.discord_username"></span> · asked <span x-text="askedAgo(q.created_at)"></span></span>
+                        <span class="form-hint">@<span x-text="q.discord_username"></span>, asked <span x-text="askedAgo(q.created_at)"></span></span>
                     </div>
                     <div class="access-request-actions">
                         <button type="button" class="btn btn--danger btn--sm" @click="confirmAction('Refuse request', 'Refuse ' + q.display_name + '? They can\'t ask again until you remove the refusal.', () => refuse(q.discord_user_id))">Refuse</button>
@@ -103,7 +104,7 @@
             <p class="form-hint" style="margin-bottom: 0.625rem;">
                 Invite link for <strong x-text="invite && invite.username"></strong>.
                 Send it to the user; they choose their own password with it.
-                Valid for 7 days. Shown once: it can't be retrieved later.
+                Valid for 7 days. Shown once: it can’t be retrieved later.
             </p>
             <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
                 <code x-text="invite && invite.url" style="user-select: all; word-break: break-all;"></code>
@@ -138,7 +139,7 @@
                     <template x-for="user in filteredUsers" :key="user.id">
                         <tr>
                             <td x-text="user.username"></td>
-                            <td x-text="user.name || '—'"></td>
+                            <td x-text="user.name || 'None'"></td>
                             <td>
                                 <span x-show="user.blocked" class="admin-tag admin-tag--danger">✗ Blocked</span>
                                 <span x-show="!user.blocked && !user.must_change_password" class="admin-tag admin-tag--ok">● Active</span>
@@ -146,7 +147,7 @@
                             </td>
                             <td>
                                 <span x-show="user.roles && user.roles.includes('admin')" class="admin-tag">♛ Admin</span>
-                                <span x-show="!user.roles || !user.roles.includes('admin')" class="admin-tag admin-tag--muted">—</span>
+                                <span x-show="!user.roles || !user.roles.includes('admin')" class="admin-tag admin-tag--muted">User</span>
                             </td>
                             <td>
                                 <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">

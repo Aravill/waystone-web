@@ -92,6 +92,12 @@ function bannerSeed(id) {
     return sum;
 }
 
+// The game's dye follows its status (--dye-pitch, --dye-ongoing ... in styles.css, the colours of its status badge):
+// its banner's cloth, its game page's head and calendar, and Home's cards about it.
+function gameDye(status) {
+    return `var(--dye-${status ? campaignStatusClass(status) : 'ongoing'})`;
+}
+
 function bannerVariant(id) {
     return (bannerSeed(id) % HEADPIECES.length) + 1;
 }
@@ -342,12 +348,19 @@ function campaignStatusClass(status) {
 }
 
 // Small square avatar: uploaded picture, or the default letter. Linked to the profile unless link is false.
+// A person's dye (--dye-1 ... --dye-8), for their letter avatar; hashed from the user id.
+function userDye(id) {
+    let h = 2166136261;
+    for (const ch of String(id || '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    return `var(--dye-${h % 8 + 1})`;
+}
+
 function userAvatarHtml(user, link = true) {
     if (!user) return '';
     const name = user.display_name || user.name || 'Unknown';
     const inner = user.avatar_url
         ? `<img class="user-avatar" src="${escapeHtml(user.avatar_url)}" alt="">`
-        : `<span class="user-avatar user-avatar--letter" aria-hidden="true">${escapeHtml(user.avatar_letter || '?')}</span>`;
+        : `<span class="user-avatar user-avatar--letter" aria-hidden="true"${user.id ? ` style="--who:${userDye(user.id)}"` : ''}>${escapeHtml(user.avatar_letter || '?')}</span>`;
     if (!link || !(user.profile_url || user.id)) return inner;
     const href = user.profile_url || `/profile?user_id=${encodeURIComponent(user.id)}`;
     const label = `${name}’s profile`;
@@ -375,7 +388,7 @@ function consentChipHtml(value, changedAt) {
     if (!s) return '<span class="consent-ans consent-a0" title="Not answered">…<span class="visually-hidden">Not answered</span></span>';
     const t = changedAt ? new Date(changedAt) : null;
     const recent = t && !isNaN(t) && Date.now() - t.getTime() < 14 * 86400000;
-    const dotTitle = recent ? ` · Changed on ${consentDay(changedAt)}` : '';
+    const dotTitle = recent ? `, changed on ${consentDay(changedAt)}` : '';
     return `<span class="consent-ans consent-a${s.value}" title="${escapeHtml(s.label + dotTitle)}"><span class="g" aria-hidden="true">${s.glyph}</span>${s.value}<span class="visually-hidden"> ${escapeHtml(s.label)}</span>${recent ? '<i class="dot" aria-hidden="true"></i>' : ''}</span>`;
 }
 
@@ -524,17 +537,17 @@ function repeatEveryLabel(weeks) {
     return weeks === 1 ? 'every week' : `every ${weeks} weeks`;
 }
 
-// "Fri 19:00 · Sat 14:00", or with ends and the zone "Fri 19:00–23:00 · Sat 14:00–19:00 CET". slots: {date, time, duration}.
+// "Fri 19:00, Sat 14:00", or with ends and the zone "Fri 19:00–23:00, Sat 14:00–19:00 CET". slots: {date, time, duration}.
 function repeatPatternLabel(slots, timezone, full) {
     const parts = (slots || []).map((s) => {
         const day = parseDateLocal(s.date).toLocaleDateString('en-US', { weekday: 'short' });
         return `${day} ${s.time}${full ? '–' + getSessionEndTime(s) : ''}`;
     });
     const zone = full && slots?.length ? zoneAbbr(timezone, slots[0].date) : '';
-    return parts.join(' · ') + (zone ? ' ' + zone : '');
+    return parts.join(', ') + (zone ? ' ' + zone : '');
 }
 
-// "New poll every week: Fri 19:00 · Sat 14:00. Next posted Mon, Dec 1."
+// "New poll every week: Fri 19:00, Sat 14:00. Next posted Mon, Dec 1."
 function repeatLine(schedule) {
     if (schedule.paused) return 'Repeating poll paused.';
     const next = schedule.next_post_at ? new Date(schedule.next_post_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
@@ -835,7 +848,7 @@ function signupsDialogMixin() {
         // Consent forms in the sign-ups dialog: lines first, the whole form on request.
         consentLabel(signup) {
             const c = signup.consent;
-            return c.answered < c.total ? `Consent form · ${c.answered} of ${c.total} answered` : 'Consent form';
+            return c.answered < c.total ? `Consent form: ${c.answered} of ${c.total} answered` : 'Consent form';
         },
 
         toggleConsent(userId) {
@@ -854,7 +867,7 @@ function signupsDialogMixin() {
             const never = lines.filter((l) => l.value === 1), warn = lines.filter((l) => l.value === 2);
             if (never.length) html += row('Never mention it', chips(never));
             if (warn.length) html += row('Warn me ahead of time', chips(warn));
-            if (!never.length && !warn.length) html += row('Never mention it · Warn me ahead of time', '<span class="cc-meta">Nothing marked.</span>');
+            if (!never.length && !warn.length) html += row('Never mention it, warn me ahead of time', '<span class="cc-meta">Nothing marked.</span>');
             if (c.other) html += row('Other topics', `<p class="cf-other-q">${escapeHtml(c.other)}</p>`);
             return html;
         },
@@ -1263,7 +1276,7 @@ window.campaignsPage = function () {
             }
 
             return `
-                <article class="campaign-item status-${escapeHtml(statusClass)}${needsAction ? ' needs-action' : ''}" id="campaign-${escapeHtml(campaign?.id ?? 'unknown')}" data-period="${banner.period + (seed % 5) / 10}" data-phase="${banner.phase + seed % 7}" data-sway-period="${13 + (seed % 21) / 10}" data-sway-phase="${(seed % 63) / 10}" style="--swing-dur:${2.1 + (seed % 5) / 10}s;--swing-delay:-${(seed % 23) / 10}s">
+                <article class="campaign-item status-${escapeHtml(statusClass)}${needsAction ? ' needs-action' : ''}" id="campaign-${escapeHtml(campaign?.id ?? 'unknown')}" data-period="${banner.period + (seed % 5) / 10}" data-phase="${banner.phase + seed % 7}" data-sway-period="${13 + (seed % 21) / 10}" data-sway-phase="${(seed % 63) / 10}" style="--dye:${gameDye(status)};--swing-dur:${2.1 + (seed % 5) / 10}s;--swing-delay:-${(seed % 23) / 10}s">
                     ${bannerClothHtml(variant, typeInfo.value, !pendingNoticeHtml)}
                     ${typeHotspotHtml}
                     ${pendingNoticeHtml ? `<div class="campaign-notice">${pendingNoticeHtml}</div>` : ''}

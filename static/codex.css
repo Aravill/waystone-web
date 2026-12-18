@@ -225,34 +225,12 @@ button.wikilink {
     display: none !important;
 }
 
-/* The band (top bar, box headings, dialog headers): parchment in the light theme, dark in the dark one. */
+/* The band (top bar, box headings, dialog headers) is --cx-bar* in palettes.css: parchment in the light theme,
+   dark in the dark one. */
 .codex-page {
-    --cx-bar: var(--folio);
-    --cx-bar-text: var(--ink);
-    --cx-bar-accent: var(--rubric);
-    --cx-bar-line: var(--line);
-    --cx-bar-fill: var(--bg);
     --cx-soft: color-mix(in srgb, var(--ink) 16%, transparent);
     --cx-hover: color-mix(in srgb, var(--ink) 9%, transparent);
     --cx-top-h: 3.5rem;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .codex-page {
-        --cx-bar: #0C0A07;
-        --cx-bar-text: #E8DCC4;
-        --cx-bar-accent: #D9735C;
-        --cx-bar-line: rgba(232, 220, 196, 0.2);
-        --cx-bar-fill: #2A231B;
-    }
-}
-
-:root[data-theme="dark"] .codex-page {
-    --cx-bar: #0C0A07;
-    --cx-bar-text: #E8DCC4;
-    --cx-bar-accent: #D9735C;
-    --cx-bar-line: rgba(232, 220, 196, 0.2);
-    --cx-bar-fill: #2A231B;
 }
 
 /* Top bar */
@@ -551,10 +529,11 @@ button.wikilink {
     display: none;
 }
 
+/* The page list wears a touch of the codex's dye (--dye on .cx-shell, the dye of its book on the shelf) */
 .cx-nav {
     grid-area: nav;
     min-width: 0;
-    background: var(--folio);
+    background: color-mix(in srgb, var(--dye, var(--folio)) var(--codex-mix), var(--folio));
     border-right: 1px solid var(--line);
 }
 
@@ -1503,35 +1482,30 @@ button.wikilink {
     --cx-thin: 90rem;
 }
 
-.cx-width--medium .cx-inner {
+/* The page width setting (Thin / Medium / Wide in the top bar) is for the screens that have that bar: the Codices home
+   (the shelf), which has none, keeps its own width. */
+.cx-shell:not(.cx-shell--home).cx-width--medium .cx-inner {
     max-width: max(var(--cx-thin), 75%);
 }
 
-.cx-width--wide .cx-inner {
+.cx-shell:not(.cx-shell--home).cx-width--wide .cx-inner {
     max-width: 100%; /* not none, so the change can be animated */
 }
 
-.cx-shell:is(.cx-width--medium, .cx-width--wide) .codex-text :is(p, ul, ol, blockquote),
-.cx-shell:is(.cx-width--medium, .cx-width--wide) .cx-help-intro {
+.cx-shell:not(.cx-shell--home):is(.cx-width--medium, .cx-width--wide) .codex-text :is(p, ul, ol, blockquote),
+.cx-shell:not(.cx-shell--home):is(.cx-width--medium, .cx-width--wide) .cx-help-intro {
     max-width: 100%;
 }
 
 /* Switching the width (only then: setPageWidth adds the class for the length of the change)
    stretches or squeezes the page instead of jumping. */
-.cx-width-anim :is(.cx-inner, .codex-text p, .codex-text ul, .codex-text ol, .codex-text blockquote, .cx-help-intro, .codex-shelf) {
+.cx-width-anim :is(.cx-inner, .codex-text p, .codex-text ul, .codex-text ol, .codex-text blockquote, .cx-help-intro) {
     transition: max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1), padding-left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .cx-width-anim :is(.cx-inner, .codex-text p, .codex-text ul, .codex-text ol, .codex-text blockquote, .cx-help-intro, .codex-shelf) {
+    .cx-width-anim :is(.cx-inner, .codex-text p, .codex-text ul, .codex-text ol, .codex-text blockquote, .cx-help-intro) {
         transition: none;
-    }
-}
-
-/* Wide: the first book of a row still needs room for its cover */
-@media (min-width: 601px) {
-    .cx-width--wide .codex-shelf {
-        padding-left: 4.75rem;
     }
 }
 
@@ -2564,6 +2538,11 @@ h4:hover > .cx-sec-copy,
 .cx-box small {
     display: block;
     font-size: 0.8125rem;
+}
+
+.cx-box > h2 .section-count {
+    display: inline;
+    color: color-mix(in srgb, var(--cx-bar-text) 70%, var(--cx-bar));
 }
 
 .cx-box ul.recent {

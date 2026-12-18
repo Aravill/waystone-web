@@ -68,7 +68,7 @@ test('a player answers, signs up, and the DM sees the lines and the grid', async
   await loginAs(page, 'testy');
   await page.goto(`/games/${world.gameId}?dialog=signups`);
   const modal = page.locator('#signupsModal');
-  await modal.getByRole('button', { name: /Consent form · 3 of 35 answered/ }).click();
+  await modal.getByRole('button', { name: /Consent form: 3 of 35 answered/ }).click();
   const panel = modal.locator('.cf-panel:visible');
   await expect(panel.locator('div').filter({ has: page.getByText('Never mention it', { exact: true }) }).getByText('Spiders').first()).toBeVisible();
   await expect(panel.locator('div').filter({ has: page.getByText('Warn me ahead of time', { exact: true }) }).getByText('Torture').first()).toBeVisible();
