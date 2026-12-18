@@ -28,6 +28,45 @@
     color: var(--rubric);
 }
 
+/* The inbox envelope (STYLE_GUIDE.md Interactions): it rocks on hover, and while the inbox is open its flap swings
+   up, hinged on the top edge, and stands above it as a roof; the inner V stays as the pocket's edge. The flap is a
+   second copy of that V, so the shut envelope looks exactly as before. Closing the inbox shuts it again. */
+.notif-env {
+    overflow: visible;
+    transform-origin: 50% 85%;
+}
+
+.notif-env-flap {
+    transform-box: view-box;
+    transform-origin: 12px 6px;
+}
+
+.notif-btn[aria-expanded="true"] .notif-env-flap {
+    transform: scaleY(-1);
+}
+
+@keyframes notif-env-rock {
+    0%, 100% { transform: none; }
+    20% { transform: rotate(-12deg) translateY(-1px); }
+    45% { transform: rotate(9deg) translateY(-1px); }
+    70% { transform: rotate(-4deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .notif-env-flap {
+        transition: transform 0.42s cubic-bezier(0.34, 1.4, 0.5, 1);
+    }
+
+    .notif-btn:hover .notif-env,
+    .notif-btn:focus-visible .notif-env {
+        animation: notif-env-rock 0.55s ease-in-out;
+    }
+
+    .notif-btn[aria-expanded="true"] .notif-env {
+        animation: none;
+    }
+}
+
 .notif-badge {
     position: absolute;
     top: 0;

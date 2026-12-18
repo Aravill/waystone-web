@@ -823,6 +823,28 @@ html.theme-switching::view-transition-image-pair(theme-toggle) {
     transform: rotate(180deg);
 }
 
+/* Drop-down menus unroll like a scroll: revealed from the top down while they settle a few pixels (STYLE_GUIDE.md
+   Interactions). Every menu that opens under its button is listed here, the Codices' ones included; the menus are
+   shown by x-show or <details open>, either of which restarts the animation. Opening only: they close at once. The
+   clip ends a little outside the box so the menus' offset outlines are never cut, and nothing stays clipped after. */
+@keyframes menu-unroll {
+    from { clip-path: inset(-0.25rem -0.25rem 100% -0.25rem); transform: translateY(-0.375rem); opacity: 0.4; }
+    70% { opacity: 1; }
+    to { clip-path: inset(-0.25rem -0.25rem -0.25rem -0.25rem); transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .user-menu[open] .user-menu-panel,
+    .notif-panel,
+    .row-menu-list,
+    .profile-avatar-menu,
+    .cx-pick-menu,
+    .cx-more-menu,
+    .codex-menu {
+        animation: menu-unroll 0.26s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    }
+}
+
 .user-menu-panel {
     position: absolute;
     right: 0;
