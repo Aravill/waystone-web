@@ -8,7 +8,7 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
-    <script src="/static/theme.js?v=20"></script>
+    <script src="/static/theme.js?v=21"></script>
     <link rel="stylesheet" href="/static/styles.css?v=105">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
     <link rel="stylesheet" href="/static/codex-books.css?v=1" data-turbo-track="dynamic">
@@ -19,7 +19,7 @@
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=23"></script>
-    <script defer src="/static/campaigns.js?v=77"></script>
+    <script defer src="/static/campaigns.js?v=78"></script>
     <script defer src="/static/codex-editor.js?v=10"></script>
     <script defer src="/static/codex-graph.js?v=6"></script>
     <script defer src="/static/codex-help.js?v=13"></script>
@@ -27,7 +27,7 @@
     <script defer src="/static/codex-pins.js?v=1"></script>
     <script defer src="/static/codex-map.js?v=2"></script>
     <script defer src="/static/codex-map-page.js?v=5"></script>
-    <script defer src="/static/codex.js?v=60"></script>
+    <script defer src="/static/codex.js?v=61"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -931,7 +931,7 @@
     </div>
 
     <!-- Form dialogs -->
-    <div class="modal" :class="{ 'modal-open': dlg.type }" @click.self="cancelDlg()" @keydown.escape.window="dlg.type && !confirmDialog.open && cancelDlg()" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <div class="modal" :class="{ 'modal-open': dlg.type }" :data-own-discard="['template', 'templates', 'quickNote', 'createMissing'].includes(dlg.type) ? '' : null" @click.self="cancelDlg()" @keydown.escape.window="dlg.type && !confirmDialog.open && cancelDlg()" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
         <div class="modal-content confirm-modal-content" :class="{ 'cx-dlg--wide': dlgWide }">
             <div class="modal-header">
                 <div>

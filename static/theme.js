@@ -300,3 +300,176 @@
             .catch(() => { /* no version footer */ });
     });
 })();
+
+// Dialogs (STYLE_GUIDE.md, Modals). Every dialog of the app is a `.modal` toggled with `modal-open`
+// (or an admin `.modal-overlay` shown with x-show), so one watcher gives them all the same keyboard
+// behaviour: focus moves to the first field (or the safe default button) on open, Tab stays inside,
+// Esc closes by pressing the dialog's own x, focus returns to the opener, and a dialog whose fields
+// the user changed asks "Discard your changes?" before Esc, the x, the backdrop or Cancel closes it.
+// A dialog with its own discard logic (or a draft of its own) carries `data-own-discard`.
+(function () {
+    const states = []; // the open dialogs, the one on top last
+    let lastTrigger = null;
+
+    const isOpen = (el) => el.isConnected
+        && (el.classList.contains('modal') ? el.classList.contains('modal-open') : getComputedStyle(el).display !== 'none');
+    const shown = (n) => n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden';
+    const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]';
+    const focusables = (el) => [...el.querySelectorAll(FOCUSABLE)].filter((n) => !n.disabled && n.tabIndex >= 0 && shown(n));
+    const top = () => {
+        for (let i = states.length - 1; i >= 0; i--) {
+            if (isOpen(states[i].el)) return states[i];
+        }
+        return null;
+    };
+
+    const serialize = (el) => [...el.querySelectorAll('input, select, textarea')]
+        .filter((n) => !['hidden', 'file', 'button', 'submit'].includes(n.type))
+        .map((n) => (n.type === 'checkbox' || n.type === 'radio' ? (n.checked ? '1' : '0') : n.value))
+        .join('\u0001');
+    const dirty = (s) => s.touched && !s.el.classList.contains('confirm-modal') && !s.el.hasAttribute('data-own-discard')
+        && serialize(s.el) !== s.snap;
+
+    const firstFocus = (el) => {
+        const field = [...el.querySelectorAll('.modal-form input:not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]), .modal-form select, .modal-form textarea')]
+            .find((n) => !n.disabled && !n.readOnly && shown(n));
+        if (field) return field;
+        const btns = [...el.querySelectorAll('.modal-actions .btn, .card .btn')].filter((n) => !n.disabled && shown(n));
+        return btns.find((n) => n.classList.contains('btn--action'))
+            || [...btns].reverse().find((n) => !n.classList.contains('btn--danger'))
+            || el.querySelector('.modal-close') || el;
+    };
+    const closeButton = (el) => {
+        const x = el.querySelector('.modal-close');
+        if (x) return x;
+        return [...el.querySelectorAll('.btn')].find((n) => n.classList.contains('btn--action')) || null;
+    };
+
+    function opened(el) {
+        const a = document.activeElement;
+        const s = {
+            el, touched: false, discardOK: false, snap: '',
+            opener: a && a !== document.body && !el.contains(a) ? a : lastTrigger,
+        };
+        states.push(s);
+        requestAnimationFrame(() => {
+            if (!states.includes(s) || !isOpen(el)) return;
+            s.snap = serialize(el);
+            if (!el.contains(document.activeElement)) {
+                const f = firstFocus(el);
+                if (f === el) el.tabIndex = -1;
+                f.focus({ preventScroll: true });
+            }
+        });
+    }
+    function closed(s) {
+        states.splice(states.indexOf(s), 1);
+        const a = document.activeElement;
+        if (s.opener && s.opener.isConnected && (!a || a === document.body || s.el.contains(a))) s.opener.focus({ preventScroll: true });
+    }
+    function sync(el) {
+        const s = states.find((x) => x.el === el);
+        const open = isOpen(el);
+        if (open && !s) opened(el);
+        else if (!open && s) closed(s);
+    }
+
+    // The in-app "Discard your changes?" confirm: Yes (danger) on the left, No (action, focused) on the right.
+    function askDiscard() {
+        return new Promise((resolve) => {
+            const m = document.createElement('div');
+            m.id = 'discardModal';
+            m.className = 'modal confirm-modal';
+            m.setAttribute('role', 'dialog');
+            m.setAttribute('aria-modal', 'true');
+            m.setAttribute('aria-labelledby', 'discardModalTitle');
+            m.innerHTML = '<div class="modal-content confirm-modal-content"><div class="modal-header">'
+                + '<h2 id="discardModalTitle">Discard your changes?</h2>'
+                + '<button type="button" class="modal-close" aria-label="Close">&times;</button></div>'
+                + '<div class="modal-form"><p class="confirm-modal-message">What you changed in this dialog is not saved.</p>'
+                + '<div class="modal-actions"><button type="button" class="btn btn--danger" data-yes>Yes</button>'
+                + '<button type="button" class="btn btn--action" data-no>No</button></div></div></div>';
+            const done = (result) => {
+                if (!m.isConnected) return;
+                m.classList.remove('modal-open');
+                sync(m);
+                setTimeout(() => m.remove());
+                resolve(result);
+            };
+            m.addEventListener('click', (e) => {
+                if (e.target.closest('[data-yes]')) done(true);
+                else if (e.target === m || e.target.closest('[data-no], .modal-close')) done(false);
+            });
+            document.body.appendChild(m);
+            m.classList.add('modal-open');
+            sync(m);
+        });
+    }
+
+    // Runs `act` (which presses the dialog's own close control) at once, or after the user agrees to drop changes.
+    async function guardedClose(s, act) {
+        if (s.discardOK || !dirty(s)) { act(); return; }
+        if (!(await askDiscard()) || !states.includes(s)) return;
+        s.discardOK = true;
+        try { act(); } finally { s.discardOK = false; }
+    }
+
+    document.addEventListener('click', (e) => {
+        const t = e.target;
+        if (!(t instanceof Element)) return;
+        const trigger = t.closest('button, a, summary, [tabindex]');
+        if (trigger && !states.some((x) => x.el.contains(trigger))) lastTrigger = trigger;
+        const s = top();
+        if (!s || s.discardOK || !s.el.contains(t) || !dirty(s)) return;
+        const cancel = t.closest('.modal-actions .btn--plain');
+        const control = t.closest('.modal-close') || (cancel && cancel.textContent.trim() === 'Cancel' ? cancel : null)
+            || (t === s.el && s.el.classList.contains('modal') ? s.el : null);
+        if (!control) return;
+        e.preventDefault();
+        e.stopPropagation();
+        guardedClose(s, () => control.click());
+    }, true);
+
+    document.addEventListener('input', (e) => {
+        if (!e.isTrusted) return;
+        const s = states.find((x) => x.el.contains(e.target));
+        if (s) s.touched = true;
+    }, true);
+    document.addEventListener('change', (e) => {
+        if (!e.isTrusted) return;
+        const s = states.find((x) => x.el.contains(e.target));
+        if (s) s.touched = true;
+    }, true);
+
+    // Bubbling, on the document, so a widget inside the dialog that uses Esc itself (a menu, a list) gets it first.
+    document.addEventListener('keydown', (e) => {
+        const s = top();
+        if (!s) return;
+        if (e.key === 'Tab') {
+            const list = focusables(s.el);
+            const a = document.activeElement;
+            if (!list.length) { e.preventDefault(); return; }
+            const edge = e.shiftKey ? list[0] : list[list.length - 1];
+            if (!s.el.contains(a) || a === edge) {
+                e.preventDefault();
+                list[e.shiftKey ? list.length - 1 : 0].focus();
+            }
+        } else if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing) {
+            const t = e.target;
+            if (t instanceof Element && (t.matches('[aria-expanded="true"]') || t.closest('[role="listbox"]'))) return;
+            const x = closeButton(s.el);
+            if (!x) return;
+            e.preventDefault();
+            e.stopPropagation();
+            guardedClose(s, () => x.click());
+        }
+    });
+
+    new MutationObserver((records) => {
+        for (const r of records) {
+            const t = r.target;
+            if (t.nodeType === 1 && t.matches('.modal, .modal-overlay')) sync(t);
+        }
+        for (const s of [...states]) if (!s.el.isConnected) closed(s);
+    }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+})();

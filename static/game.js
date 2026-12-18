@@ -42,6 +42,9 @@ window.gamePage = function () {
         schedule: null, // the game's repeating poll (DM only)
         ...repeatDialogMixin(),
         ...signedUpDialogMixin(),
+        ...campaignEditMixin(), // Edit game and Sign-ups open over this page
+        ...signupsDialogMixin(),
+        codexAccess: false,
         view: 'game', // 'content' on /games/{id}/content
         consent: null, // GET /api/consent: the catalog and the viewer's own answers
         table: null, // GET /api/campaigns/{id}/consent: everyone's answers (DM, players, admins)
@@ -60,6 +63,7 @@ window.gamePage = function () {
                 this.displayName = user.display_name || user.username;
                 this.isAdmin = (user.roles || []).includes('admin');
                 this.currentUserId = user.user_id || user.id || '';
+                this.codexAccess = user.codex_access === true;
             } catch (error) {
                 console.error('Auth check failed:', error);
                 window.location.href = '/login.html';
@@ -190,6 +194,12 @@ window.gamePage = function () {
                 if (seq === this.loadSeq) this.loading = false;
             }
         },
+
+        // Hooks for the shared Edit game and Sign-ups dialogs (campaigns.js).
+        get editingCampaign() { return this.campaign; },
+        dialogCampaign(id) { return this.campaign && this.campaign.id === id ? this.campaign : null; },
+        afterCampaignChange() { return this.load(); },
+        avatarHtml(user, link = true) { return userAvatarHtml(user, link); },
 
         get isDM() {
             return !!this.currentUserId && this.campaign?.dm === this.currentUserId;

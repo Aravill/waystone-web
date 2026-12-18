@@ -626,20 +626,14 @@ function repeatDialogMixin() {
 }
 
 // Campaigns Alpine component
-window.campaignsPage = function () {
+// The edit-game and sign-ups dialogs, shared by the Games page and the game page so each opens over the
+// page it was opened from. The page supplies `editingCampaign` (the game being edited), `dialogCampaign(id)`,
+// `afterCampaignChange()` (reload after a save), `showMessage`, `askConfirm` and `avatarHtml`.
+function campaignEditMixin() {
     return {
-        displayName: window.waystoneCachedName || 'User',
-        isAdmin: false,
-        codexAccess: false,
-        currentUserId: '',
-        campaigns: [],
         codices: [],
         codexHidden: null, // the edited game's codex when the DM can't see it, so the select still shows it
-        loading: true,
         modalOpen: false,
-        messageVisible: false,
-        messageText: '',
-        messageType: '',
         formData: {
             title: '',
             summary: '',
@@ -652,7 +646,132 @@ window.campaignsPage = function () {
         systems: [],
         campaignTypes: CAMPAIGN_TYPES,
         editingCampaignId: '',
-        returnTo: '', // set when a dialog was opened by a game page link; closing it goes back there
+
+        async loadSystems() {
+            try {
+                const response = await fetch('/api/systems');
+                if (!response.ok) {
+                    throw new Error('request failed');
+                }
+                this.systems = await response.json();
+            } catch (error) {
+                this.systems = [];
+                this.showMessage('Failed to load systems', 'error');
+            }
+        },
+
+        // The codices a game can be set in (editing only).
+        async loadCodices() {
+            if (this.codices.length) return;
+            try {
+                const response = await fetch('/api/codices');
+                if (response.ok) this.codices = (await response.json()).codices ?? [];
+                else this.showMessage('Could not load codices', 'error');
+            } catch (error) {
+                console.error('Failed to load codices:', error);
+                this.showMessage('Could not load codices', 'error');
+            }
+        },
+
+        async openEditModal(campaignId) {
+            const c = this.dialogCampaign(campaignId);
+            if (!c) {
+                return;
+            }
+            if (this.codexAccess) await this.loadCodices();
+            this.codexHidden = c.codex && !this.codices.some((x) => x.id === c.codex.id) ? c.codex : null;
+            this.editingCampaignId = c.id;
+            this.formData = {
+                title: c.title || '',
+                summary: c.summary || '',
+                description: c.description || '',
+                type: c.type || 'Campaign',
+                system: c.system || '',
+                codex_id: c.codex_id || '',
+                desired_player_count: parseInt(c.desired_player_count, 10) || ''
+            };
+            this.modalOpen = true;
+        },
+
+        closeModal() {
+            this.modalOpen = false;
+        },
+
+        handleModalBackdropClick(event) {
+            if (event.target.id === 'createCampaignModal') {
+                this.closeModal();
+            }
+        },
+
+        async handleCreateCampaign() {
+            const { title, summary, description, type, system, codex_id, desired_player_count } = this.formData;
+            if (!title || !summary || !description) {
+                this.showMessage('Title, summary and description are required', 'error');
+                return;
+            }
+            // x-model.number turns a cleared field into null, an untouched one stays ''
+            const unlimited = desired_player_count === '' || desired_player_count == null;
+            if (!unlimited && desired_player_count < 1) {
+                this.showMessage('Desired player count must be at least 1', 'error');
+                return;
+            }
+
+            const editing = !!this.editingCampaignId;
+            try {
+                const response = await fetch(editing ? `/api/campaigns/${encodeURIComponent(this.editingCampaignId)}` : '/api/campaigns', {
+                    method: editing ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, summary, description, type, system: (system || '').trim(), desired_player_count: Number(desired_player_count) || 0, ...(editing ? { codex_id } : {}) })
+                });
+                if (response.redirected || !response.headers.get('Content-Type')?.includes('application/json')) {
+                    window.location.href = '/login.html';
+                    return;
+                }
+                const data = await response.json();
+                if (!response.ok) {
+                    this.showMessage(data.error || (editing ? 'Failed to update game' : 'Failed to create game'), 'error');
+                    return;
+                }
+
+                this.showMessage(editing ? 'Game updated' : 'Game created successfully!', 'success');
+                this.closeModal();
+                await this.afterCampaignChange();
+            } catch (error) {
+                this.showMessage((editing ? 'Error updating game: ' : 'Error creating game: ') + error.message, 'error');
+            }
+        },
+
+        async requestStatus(status) {
+            if (status === 'Cancelled' && !(await this.askConfirm({
+                title: 'Cancel game',
+                message: `Cancel "${this.editingCampaign?.title || 'this game'}"? You can set it back to Ongoing later.`
+            }))) return;
+            await this.setCampaignStatus(status);
+        },
+
+        async setCampaignStatus(status) {
+            try {
+                const response = await fetch(`/api/campaigns/${encodeURIComponent(this.editingCampaignId)}/status`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status })
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    this.showMessage(data.error || 'Failed to change status', 'error');
+                } else {
+                    this.showMessage(data.message, 'success');
+                }
+                await this.afterCampaignChange();
+            } catch (error) {
+                this.showMessage('Error changing status: ' + error.message, 'error');
+            }
+        }
+    };
+}
+
+function signupsDialogMixin() {
+    return {
         signupsModalOpen: false,
         signupsCampaignId: '',
         signupsCampaignTitle: '',
@@ -663,6 +782,171 @@ window.campaignsPage = function () {
         showDeclinedSignups: false,
         consentOpen: {}, // sign-ups dialog: user ids whose consent form is expanded
         consentFull: {}, // user id -> the whole form as html once "Show all" was used
+
+        async openSignupsModal(campaignId, campaignTitle) {
+            this.signupsCampaignId = campaignId;
+            this.signupsCampaignTitle = campaignTitle;
+            this.signups = [];
+            this.showDeclinedSignups = false;
+            this.consentOpen = {};
+            this.consentFull = {};
+            this.signupsModalOpen = true;
+            await this.loadSignups();
+        },
+
+        closeSignupsModal() {
+            this.signupsModalOpen = false;
+        },
+
+        handleSignupsBackdropClick(event) {
+            if (event.target.id === 'signupsModal') {
+                this.closeSignupsModal();
+            }
+        },
+
+        async loadSignups() {
+            try {
+                const response = await fetch(`/api/campaigns/${encodeURIComponent(this.signupsCampaignId)}/signups`);
+                const data = await response.json();
+                if (!response.ok) {
+                    this.showMessage(data.error || 'Failed to load sign-ups', 'error');
+                    return;
+                }
+                this.signups = Array.isArray(data.signups) ? data.signups : [];
+                this.signupsAcceptedCount = data.accepted_count || 0;
+                this.signupsDesiredCount = parseInt(data.desired_player_count, 10) || 0;
+                this.signupsOpen = data.sign_ups_open === true;
+            } catch (error) {
+                this.showMessage('Error loading sign-ups: ' + error.message, 'error');
+            }
+        },
+
+        // Consent forms in the sign-ups dialog: lines first, the whole form on request.
+        consentLabel(signup) {
+            const c = signup.consent;
+            return c.answered < c.total ? `Consent form · ${c.answered} of ${c.total} answered` : 'Consent form';
+        },
+
+        toggleConsent(userId) {
+            this.consentOpen = { ...this.consentOpen, [userId]: !this.consentOpen[userId] };
+        },
+
+        consentLinesHtml(signup) {
+            const c = signup.consent;
+            if (!c) return '';
+            const clash = new Set(c.clashes || []);
+            const lines = c.lines || [];
+            const chips = (list) => list.map((l) => `<span class="cf-chip${clash.has(l.topic_id) ? ' is-clash' : ''}">${consentChipHtml(l.value)} ${escapeHtml(l.name)}</span>`).join('');
+            const row = (dt, dd, cls = '') => `<div><dt${cls ? ` class="${cls}"` : ''}>${dt}</dt><dd>${dd}</dd></div>`;
+            let html = '';
+            if (clash.size) html += row('✦ May come up in this game', chips(lines.filter((l) => clash.has(l.topic_id))), 'is-clash');
+            const never = lines.filter((l) => l.value === 1), warn = lines.filter((l) => l.value === 2);
+            if (never.length) html += row('Never mention it', chips(never));
+            if (warn.length) html += row('Warn me ahead of time', chips(warn));
+            if (!never.length && !warn.length) html += row('Never mention it · Warn me ahead of time', '<span class="cc-meta">Nothing marked.</span>');
+            if (c.other) html += row('Other topics', `<p class="cf-other-q">${escapeHtml(c.other)}</p>`);
+            return html;
+        },
+
+        async showAllConsent(signup) {
+            const id = signup.user_id;
+            if (this.consentFull[id]) {
+                this.consentFull = { ...this.consentFull, [id]: '' };
+                return;
+            }
+            try {
+                const response = await fetch('/api/consent/users/' + encodeURIComponent(id));
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to load');
+                this.consentFull = { ...this.consentFull, [id]: consentFormHtml(data) };
+            } catch (error) {
+                this.showMessage('Error loading the consent form: ' + error.message, 'error');
+            }
+        },
+
+        signupsByStatus(status) {
+            return this.signups.filter((signup) => signup.status === status);
+        },
+
+        isCampaignFull() {
+            return this.signupsDesiredCount > 0 && this.signupsAcceptedCount >= this.signupsDesiredCount;
+        },
+
+        formatSignupTime(ts) {
+            return ts ? new Date(ts).toLocaleString() : '—';
+        },
+
+        async setSignupStatus(userId, status) {
+            try {
+                const response = await fetch(`/api/campaigns/${encodeURIComponent(this.signupsCampaignId)}/signups/${encodeURIComponent(userId)}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status })
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    this.showMessage(data.error || 'Failed to update sign-up', 'error');
+                }
+                await this.loadSignups();
+                await this.afterCampaignChange();
+            } catch (error) {
+                this.showMessage('Error updating sign-up: ' + error.message, 'error');
+            }
+        },
+
+        async kickPlayer(userId) {
+            const who = this.signups?.find?.((x) => x.user_id === userId)?.signup_user?.display_name;
+            if (!(await this.askConfirm({ title: 'Kick player', message: `Remove ${who || 'this player'} from the game?` }))) return;
+            try {
+                const response = await fetch(`/api/campaigns/${encodeURIComponent(this.signupsCampaignId)}/players/${encodeURIComponent(userId)}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    this.showMessage(data.error || 'Failed to remove player', 'error');
+                }
+                await this.loadSignups();
+                await this.afterCampaignChange();
+            } catch (error) {
+                this.showMessage('Error removing player: ' + error.message, 'error');
+            }
+        },
+
+        async setSignupsOpen(open) {
+            try {
+                const response = await fetch(`/api/campaigns/${encodeURIComponent(this.signupsCampaignId)}/signups-open`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ open })
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    this.showMessage(data.error || 'Failed to update sign-ups', 'error');
+                } else {
+                    this.showMessage(data.message, 'success');
+                }
+                await this.loadSignups();
+                await this.afterCampaignChange();
+            } catch (error) {
+                this.showMessage('Error updating sign-ups: ' + error.message, 'error');
+            }
+        }
+    };
+}
+
+window.campaignsPage = function () {
+    return {
+        displayName: window.waystoneCachedName || 'User',
+        isAdmin: false,
+        codexAccess: false,
+        currentUserId: '',
+        campaigns: [],
+        loading: true,
+        messageVisible: false,
+        messageText: '',
+        messageType: '',
+        ...campaignEditMixin(),
+        ...signupsDialogMixin(),
         ...signedUpDialogMixin(),
         confirmDialog: { open: false, title: '', message: '', confirmLabel: '', resolve: null },
         messageAction: null,
@@ -684,6 +968,9 @@ window.campaignsPage = function () {
             if (this.isMember(c) || c?.status === 'Finished' || c?.status === 'Cancelled') return false;
             return c?.sign_ups_open === true || c?.current_user_signup_status === 'Pending';
         },
+
+        dialogCampaign(id) { return this.campaigns.find((c) => c.id === id) || null; },
+        afterCampaignChange() { return this.loadCampaigns(); },
 
         get editingCampaign() {
             return this.campaigns.find((c) => c.id === this.editingCampaignId) || null;
@@ -763,54 +1050,6 @@ window.campaignsPage = function () {
                 document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' });
             }
             await this.loadSystems();
-            this.openDeepLink();
-        },
-
-        // Links from the game page: ?edit=ID or ?signups=ID open that dialog,
-        // and closing it returns to the game page.
-        openDeepLink() {
-            const params = new URLSearchParams(location.search);
-            const find = (key) => this.campaigns.find((c) => c.id === params.get(key));
-            const edit = find('edit'), signups = find('signups');
-            const target = (edit?.can_manage ? edit : null)
-                || (signups && signups.dm === this.currentUserId ? signups : null);
-            if (!target) {
-                if (['edit', 'signups'].some((key) => params.has(key))) {
-                    history.replaceState(null, '', '/campaigns');
-                    this.showMessage("Game not found or you can't open that dialog", 'error');
-                }
-                return;
-            }
-            this.returnTo = '/games/' + encodeURIComponent(target.id);
-            if (target === edit) {
-                this.openEditModal(edit.id);
-            } else {
-                this.openSignupsModal(signups.id, signups.title);
-            }
-            history.replaceState(null, '', '/campaigns#campaign-' + target.id);
-            document.getElementById('campaign-' + target.id)?.scrollIntoView({ block: 'start' });
-        },
-
-        // Leaves for the page that opened the dialog, if any. replace() keeps the history
-        // from growing: the list page with the dialog is not a stop worth going back to.
-        leaveToReturnPage() {
-            if (!this.returnTo) return;
-            const to = this.returnTo;
-            this.returnTo = '';
-            window.location.replace(to);
-        },
-
-        async loadSystems() {
-            try {
-                const response = await fetch('/api/systems');
-                if (!response.ok) {
-                    throw new Error('request failed');
-                }
-                this.systems = await response.json();
-            } catch (error) {
-                this.systems = [];
-                this.showMessage('Failed to load systems', 'error');
-            }
         },
 
         // Turbo spike: the page is swapped away, so its document/window listeners must go too.
@@ -842,122 +1081,6 @@ window.campaignsPage = function () {
             this.modalOpen = true;
         },
 
-        // The codices a game can be set in (editing only).
-        async loadCodices() {
-            if (this.codices.length) return;
-            try {
-                const response = await fetch('/api/codices');
-                if (response.ok) this.codices = (await response.json()).codices ?? [];
-                else this.showMessage('Could not load codices', 'error');
-            } catch (error) {
-                console.error('Failed to load codices:', error);
-                this.showMessage('Could not load codices', 'error');
-            }
-        },
-
-        async openEditModal(campaignId) {
-            const c = this.campaigns.find((x) => x.id === campaignId);
-            if (!c) {
-                return;
-            }
-            if (this.codexAccess) await this.loadCodices();
-            this.codexHidden = c.codex && !this.codices.some((x) => x.id === c.codex.id) ? c.codex : null;
-            this.editingCampaignId = c.id;
-            this.formData = {
-                title: c.title || '',
-                summary: c.summary || '',
-                description: c.description || '',
-                type: c.type || 'Campaign',
-                system: c.system || '',
-                codex_id: c.codex_id || '',
-                desired_player_count: parseInt(c.desired_player_count, 10) || ''
-            };
-            this.modalOpen = true;
-        },
-
-        closeModal() {
-            this.modalOpen = false;
-            this.leaveToReturnPage();
-        },
-
-        handleModalBackdropClick(event) {
-            if (event.target.id === 'createCampaignModal') {
-                this.closeModal();
-            }
-        },
-
-        async handleCreateCampaign() {
-            const { title, summary, description, type, system, codex_id, desired_player_count } = this.formData;
-            if (!title || !summary || !description) {
-                this.showMessage('Title, summary and description are required', 'error');
-                return;
-            }
-            // x-model.number turns a cleared field into null, an untouched one stays ''
-            const unlimited = desired_player_count === '' || desired_player_count == null;
-            if (!unlimited && desired_player_count < 1) {
-                this.showMessage('Desired player count must be at least 1', 'error');
-                return;
-            }
-
-            const editing = !!this.editingCampaignId;
-            try {
-                const response = await fetch(editing ? `/api/campaigns/${encodeURIComponent(this.editingCampaignId)}` : '/api/campaigns', {
-                    method: editing ? 'PUT' : 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ title, summary, description, type, system: (system || '').trim(), desired_player_count: Number(desired_player_count) || 0, ...(editing ? { codex_id } : {}) })
-                });
-                if (response.redirected || !response.headers.get('Content-Type')?.includes('application/json')) {
-                    window.location.href = '/login.html';
-                    return;
-                }
-                const data = await response.json();
-                if (!response.ok) {
-                    this.showMessage(data.error || (editing ? 'Failed to update game' : 'Failed to create game'), 'error');
-                    return;
-                }
-
-                if (editing && this.returnTo) {
-                    // the game page shows "Game updated"
-                    const to = this.returnTo;
-                    this.returnTo = '';
-                    window.location.replace(to + '?updated=1');
-                    return;
-                }
-                this.showMessage(editing ? 'Game updated' : 'Game created successfully!', 'success');
-                this.closeModal();
-                await this.loadCampaigns();
-            } catch (error) {
-                this.showMessage((editing ? 'Error updating game: ' : 'Error creating game: ') + error.message, 'error');
-            }
-        },
-
-        async requestStatus(status) {
-            if (status === 'Cancelled' && !(await this.askConfirm({
-                title: 'Cancel game',
-                message: `Cancel "${this.editingCampaign?.title || 'this game'}"? You can set it back to Ongoing later.`
-            }))) return;
-            await this.setCampaignStatus(status);
-        },
-
-        async setCampaignStatus(status) {
-            try {
-                const response = await fetch(`/api/campaigns/${encodeURIComponent(this.editingCampaignId)}/status`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ status })
-                });
-                const data = await response.json();
-                if (!response.ok) {
-                    this.showMessage(data.error || 'Failed to change status', 'error');
-                } else {
-                    this.showMessage(data.message, 'success');
-                }
-                await this.loadCampaigns();
-            } catch (error) {
-                this.showMessage('Error changing status: ' + error.message, 'error');
-            }
-        },
-
         async deleteCampaign() {
             const campaign = this.editingCampaign;
             if (!campaign) {
@@ -978,7 +1101,6 @@ window.campaignsPage = function () {
                     this.showMessage(data.error || 'Failed to delete game', 'error');
                     return;
                 }
-                this.returnTo = ''; // the game page is gone; stay on the list
                 this.closeModal();
                 this.showMessage(data.message || 'Game deleted', 'success');
                 await this.loadCampaigns();
@@ -1262,156 +1384,6 @@ window.campaignsPage = function () {
             const resolve = this.confirmDialog.resolve;
             this.confirmDialog = { open: false, title: '', message: '', confirmLabel: '', resolve: null };
             if (resolve) resolve(result);
-        },
-
-        async openSignupsModal(campaignId, campaignTitle) {
-            this.signupsCampaignId = campaignId;
-            this.signupsCampaignTitle = campaignTitle;
-            this.signups = [];
-            this.showDeclinedSignups = false;
-            this.consentOpen = {};
-            this.consentFull = {};
-            this.signupsModalOpen = true;
-            await this.loadSignups();
-        },
-
-        closeSignupsModal() {
-            this.signupsModalOpen = false;
-            this.leaveToReturnPage();
-        },
-
-        handleSignupsBackdropClick(event) {
-            if (event.target.id === 'signupsModal') {
-                this.closeSignupsModal();
-            }
-        },
-
-        async loadSignups() {
-            try {
-                const response = await fetch(`/api/campaigns/${encodeURIComponent(this.signupsCampaignId)}/signups`);
-                const data = await response.json();
-                if (!response.ok) {
-                    this.showMessage(data.error || 'Failed to load sign-ups', 'error');
-                    return;
-                }
-                this.signups = Array.isArray(data.signups) ? data.signups : [];
-                this.signupsAcceptedCount = data.accepted_count || 0;
-                this.signupsDesiredCount = parseInt(data.desired_player_count, 10) || 0;
-                this.signupsOpen = data.sign_ups_open === true;
-            } catch (error) {
-                this.showMessage('Error loading sign-ups: ' + error.message, 'error');
-            }
-        },
-
-        // Consent forms in the sign-ups dialog: lines first, the whole form on request.
-        consentLabel(signup) {
-            const c = signup.consent;
-            return c.answered < c.total ? `Consent form · ${c.answered} of ${c.total} answered` : 'Consent form';
-        },
-
-        toggleConsent(userId) {
-            this.consentOpen = { ...this.consentOpen, [userId]: !this.consentOpen[userId] };
-        },
-
-        consentLinesHtml(signup) {
-            const c = signup.consent;
-            if (!c) return '';
-            const clash = new Set(c.clashes || []);
-            const lines = c.lines || [];
-            const chips = (list) => list.map((l) => `<span class="cf-chip${clash.has(l.topic_id) ? ' is-clash' : ''}">${consentChipHtml(l.value)} ${escapeHtml(l.name)}</span>`).join('');
-            const row = (dt, dd, cls = '') => `<div><dt${cls ? ` class="${cls}"` : ''}>${dt}</dt><dd>${dd}</dd></div>`;
-            let html = '';
-            if (clash.size) html += row('✦ May come up in this game', chips(lines.filter((l) => clash.has(l.topic_id))), 'is-clash');
-            const never = lines.filter((l) => l.value === 1), warn = lines.filter((l) => l.value === 2);
-            if (never.length) html += row('Never mention it', chips(never));
-            if (warn.length) html += row('Warn me ahead of time', chips(warn));
-            if (!never.length && !warn.length) html += row('Never mention it · Warn me ahead of time', '<span class="cc-meta">Nothing marked.</span>');
-            if (c.other) html += row('Other topics', `<p class="cf-other-q">${escapeHtml(c.other)}</p>`);
-            return html;
-        },
-
-        async showAllConsent(signup) {
-            const id = signup.user_id;
-            if (this.consentFull[id]) {
-                this.consentFull = { ...this.consentFull, [id]: '' };
-                return;
-            }
-            try {
-                const response = await fetch('/api/consent/users/' + encodeURIComponent(id));
-                const data = await response.json();
-                if (!response.ok) throw new Error(data.error || 'Failed to load');
-                this.consentFull = { ...this.consentFull, [id]: consentFormHtml(data) };
-            } catch (error) {
-                this.showMessage('Error loading the consent form: ' + error.message, 'error');
-            }
-        },
-
-        signupsByStatus(status) {
-            return this.signups.filter((signup) => signup.status === status);
-        },
-
-        isCampaignFull() {
-            return this.signupsDesiredCount > 0 && this.signupsAcceptedCount >= this.signupsDesiredCount;
-        },
-
-        formatSignupTime(ts) {
-            return ts ? new Date(ts).toLocaleString() : '—';
-        },
-
-        async setSignupStatus(userId, status) {
-            try {
-                const response = await fetch(`/api/campaigns/${encodeURIComponent(this.signupsCampaignId)}/signups/${encodeURIComponent(userId)}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ status })
-                });
-                const data = await response.json();
-                if (!response.ok) {
-                    this.showMessage(data.error || 'Failed to update sign-up', 'error');
-                }
-                await this.loadSignups();
-                await this.loadCampaigns();
-            } catch (error) {
-                this.showMessage('Error updating sign-up: ' + error.message, 'error');
-            }
-        },
-
-        async kickPlayer(userId) {
-            const who = this.signups?.find?.((x) => x.user_id === userId)?.signup_user?.display_name;
-            if (!(await this.askConfirm({ title: 'Kick player', message: `Remove ${who || 'this player'} from the game?` }))) return;
-            try {
-                const response = await fetch(`/api/campaigns/${encodeURIComponent(this.signupsCampaignId)}/players/${encodeURIComponent(userId)}`, {
-                    method: 'DELETE'
-                });
-                const data = await response.json();
-                if (!response.ok) {
-                    this.showMessage(data.error || 'Failed to remove player', 'error');
-                }
-                await this.loadSignups();
-                await this.loadCampaigns();
-            } catch (error) {
-                this.showMessage('Error removing player: ' + error.message, 'error');
-            }
-        },
-
-        async setSignupsOpen(open) {
-            try {
-                const response = await fetch(`/api/campaigns/${encodeURIComponent(this.signupsCampaignId)}/signups-open`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ open })
-                });
-                const data = await response.json();
-                if (!response.ok) {
-                    this.showMessage(data.error || 'Failed to update sign-ups', 'error');
-                } else {
-                    this.showMessage(data.message, 'success');
-                }
-                await this.loadSignups();
-                await this.loadCampaigns();
-            } catch (error) {
-                this.showMessage('Error updating sign-ups: ' + error.message, 'error');
-            }
         },
 
         // True when the user owes this game a reply: unanswered sessions (player) or pending sign-ups (DM).
