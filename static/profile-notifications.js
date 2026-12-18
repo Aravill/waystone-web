@@ -82,7 +82,7 @@ window.notificationSettingsPage = function() {
 
         pushDeviceMeta(d) {
             const day = (s) => new Date(s).toLocaleDateString([], { dateStyle: 'medium' });
-            return 'Added ' + day(d.created_at) + ' · ' + (d.last_ok_at ? 'last reached ' + day(d.last_ok_at) : 'not reached yet');
+            return 'Added ' + day(d.created_at) + ', ' + (d.last_ok_at ? 'last reached ' + day(d.last_ok_at) : 'not reached yet');
         },
 
         async loadPush() {

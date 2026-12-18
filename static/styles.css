@@ -1,4 +1,4 @@
-/* Hallmark · checked: 2026-12-17 · genre: editorial (inferred) · scope: app · built: the project · redesign: polish · waived (style guide): 37 five families, 3 side rules, 54 eyebrows, 63 middle dots and arrows, 67 codices caps labels, F24 modal sheet, 39a primary hover opacity · v2.0.0 */
+/* Hallmark · checked: 2026-12-17 · genre: editorial (inferred) · scope: app · built: the project · redesign: polish · waived (style guide): 37 five families, 3 side rules, 54 eyebrows, 67 codices caps labels, F24 modal sheet, 39a primary hover opacity · v2.0.0 */
 /* Waystone "Scriptorium" theme. Spec: STYLE_GUIDE.md. Tokens only, never raw colours in components. */
 
 /* Fonts: vendored woff2 (SIL Open Font License), latin + latin-ext subsets. Inter for text, Barlow Condensed
@@ -2140,9 +2140,9 @@ select option {
     min-height: 1.875rem;
 }
 
-.campaign-players .user-button + .user-button::before,
-.campaign-players .campaign-nameplate + .campaign-nameplate::before {
-    content: '\00a0·\00a0';
+.campaign-players .user-button:has(+ .user-button)::after,
+.campaign-players .campaign-nameplate:has(+ .campaign-nameplate)::after {
+    content: ',';
     display: inline-block;
     color: var(--muted);
 }
@@ -4067,7 +4067,7 @@ select option {
 .ahead-mine.reply-none { color: var(--muted); }
 .ahead-mine.is-you { color: var(--rubric); font-weight: 600; }
 
-/* A poll row's "Poll · 3 dates" stands in for the hidden time and tag columns on phones */
+/* A poll row's "Poll, 3 dates" stands in for the hidden time and tag columns on phones */
 .ahead-poll-note { visibility: hidden; }
 
 /* Played: one row per session, so a later element can sit under its button */
@@ -4476,10 +4476,6 @@ select option {
     color: var(--rubric);
     font-size: 0.9375rem;
     font-weight: 600;
-}
-
-.entry-cue::after {
-    content: ' →';
 }
 
 /* The "..." menu of a row */

@@ -901,10 +901,10 @@ window.calendarPage = function () {
             return groups;
         },
 
-        // "Poll A · date 2 of 3 · Dec 4 – Dec 18"
+        // "Poll A, date 2 of 3, Dec 4 – Dec 18"
         pollGroupHeading(g) {
             const n = g.poll.dates.findIndex((d) => d.id === g.selectedId) + 1;
-            return `Poll ${g.poll.letter}`.trim() + ` · date ${n} of ${g.poll.dates.length} · ${pollRangeLabel(g.poll.dates)}`;
+            return `Poll ${g.poll.letter}`.trim() + `, date ${n} of ${g.poll.dates.length}, ${pollRangeLabel(g.poll.dates)}`;
         },
 
         // A Suggested date whose start has passed: it dropped out of its poll and takes no replies or confirmation.
@@ -922,7 +922,7 @@ window.calendarPage = function () {
         },
 
         pollHeading(info) {
-            return `Poll ${info.letter}`.trim() + ` · ${pluralCount(info.dates.length, 'date')} · ${pollRangeLabel(info.dates)}`;
+            return `Poll ${info.letter}`.trim() + `, ${pluralCount(info.dates.length, 'date')}, ${pollRangeLabel(info.dates)}`;
         },
 
         // Month agenda: each poll of several dates is one row, at its first date in the month.

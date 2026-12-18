@@ -493,7 +493,7 @@ func (s *SQLiteStore) RenamePage(id, newTitle, userID string, keep int) (int, er
 			return 0, &NameTakenError{conflicts}
 		}
 	}
-	note := "Renamed " + oldTitle + " → " + newTitle
+	note := "Renamed " + oldTitle + " to " + newTitle
 
 	// Pages whose links resolve to this page through its old title. A title with a # in it (allowed before
 	// section links) is linked as page part + section, so the pages with links to its part before the #

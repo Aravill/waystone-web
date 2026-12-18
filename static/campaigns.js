@@ -380,7 +380,7 @@ function consentChipHtml(value, changedAt) {
     if (!s) return '<span class="consent-ans consent-a0" title="Not answered">…<span class="visually-hidden">Not answered</span></span>';
     const t = changedAt ? new Date(changedAt) : null;
     const recent = t && !isNaN(t) && Date.now() - t.getTime() < 14 * 86400000;
-    const dotTitle = recent ? ` · Changed on ${consentDay(changedAt)}` : '';
+    const dotTitle = recent ? `, changed on ${consentDay(changedAt)}` : '';
     return `<span class="consent-ans consent-a${s.value}" title="${escapeHtml(s.label + dotTitle)}"><span class="g" aria-hidden="true">${s.glyph}</span>${s.value}<span class="visually-hidden"> ${escapeHtml(s.label)}</span>${recent ? '<i class="dot" aria-hidden="true"></i>' : ''}</span>`;
 }
 
@@ -529,17 +529,17 @@ function repeatEveryLabel(weeks) {
     return weeks === 1 ? 'every week' : `every ${weeks} weeks`;
 }
 
-// "Fri 19:00 · Sat 14:00", or with ends and the zone "Fri 19:00–23:00 · Sat 14:00–19:00 CET". slots: {date, time, duration}.
+// "Fri 19:00, Sat 14:00", or with ends and the zone "Fri 19:00–23:00, Sat 14:00–19:00 CET". slots: {date, time, duration}.
 function repeatPatternLabel(slots, timezone, full) {
     const parts = (slots || []).map((s) => {
         const day = parseDateLocal(s.date).toLocaleDateString('en-US', { weekday: 'short' });
         return `${day} ${s.time}${full ? '–' + getSessionEndTime(s) : ''}`;
     });
     const zone = full && slots?.length ? zoneAbbr(timezone, slots[0].date) : '';
-    return parts.join(' · ') + (zone ? ' ' + zone : '');
+    return parts.join(', ') + (zone ? ' ' + zone : '');
 }
 
-// "New poll every week: Fri 19:00 · Sat 14:00. Next posted Mon, Dec 1."
+// "New poll every week: Fri 19:00, Sat 14:00. Next posted Mon, Dec 1."
 function repeatLine(schedule) {
     if (schedule.paused) return 'Repeating poll paused.';
     const next = schedule.next_post_at ? new Date(schedule.next_post_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
@@ -840,7 +840,7 @@ function signupsDialogMixin() {
         // Consent forms in the sign-ups dialog: lines first, the whole form on request.
         consentLabel(signup) {
             const c = signup.consent;
-            return c.answered < c.total ? `Consent form · ${c.answered} of ${c.total} answered` : 'Consent form';
+            return c.answered < c.total ? `Consent form: ${c.answered} of ${c.total} answered` : 'Consent form';
         },
 
         toggleConsent(userId) {
@@ -859,7 +859,7 @@ function signupsDialogMixin() {
             const never = lines.filter((l) => l.value === 1), warn = lines.filter((l) => l.value === 2);
             if (never.length) html += row('Never mention it', chips(never));
             if (warn.length) html += row('Warn me ahead of time', chips(warn));
-            if (!never.length && !warn.length) html += row('Never mention it · Warn me ahead of time', '<span class="cc-meta">Nothing marked.</span>');
+            if (!never.length && !warn.length) html += row('Never mention it, warn me ahead of time', '<span class="cc-meta">Nothing marked.</span>');
             if (c.other) html += row('Other topics', `<p class="cf-other-q">${escapeHtml(c.other)}</p>`);
             return html;
         },

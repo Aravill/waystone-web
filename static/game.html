@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=25"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=118">
+    <link rel="stylesheet" href="/static/styles.css?v=119">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
     <link rel="stylesheet" href="/static/codex-books.css?v=1" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
@@ -17,11 +17,11 @@
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=23"></script>
-    <script defer src="/static/campaigns.js?v=81"></script>
-    <script defer src="/static/characters.js?v=6"></script>
+    <script defer src="/static/notifications.js?v=24"></script>
+    <script defer src="/static/campaigns.js?v=82"></script>
+    <script defer src="/static/characters.js?v=7"></script>
     <script defer src="/static/codex-books.js?v=1"></script>
-    <script defer src="/static/game.js?v=26"></script>
+    <script defer src="/static/game.js?v=27"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="page-game" x-data="gamePage()">
@@ -76,7 +76,7 @@
                                     <img class="campaign-system-logo" :src="campaign.system_logo_url" :alt="campaign.system" :title="campaign.system">
                                 </template>
                                 <span class="game-kind" x-show="campaign.codex && (!campaign.codex.can_open || canNote)"><span x-show="!campaign.codex.can_open"><span>Codex: </span><span x-text="campaign.codex.name"></span></span> <button type="button" class="text-link" x-show="canNote" aria-keyshortcuts="N" title="Quick note (N)" @click="openNote()">Quick note</button></span>
-                                <span class="game-kind" x-show="campaign.discord_channel" x-text="campaign.discord_channel ? 'Discord: posts to #' + campaign.discord_channel.name + (campaign.discord_voice ? ' · events in 🔊' + campaign.discord_voice.name : '') : ''"></span>
+                                <span class="game-kind" x-show="campaign.discord_channel" x-text="campaign.discord_channel ? 'Discord: posts to #' + campaign.discord_channel.name + (campaign.discord_voice ? ', events in 🔊' + campaign.discord_voice.name : '') : ''"></span>
                                 <span class="campaign-status-badge" x-text="campaign.status"></span>
                             </div>
                             <h1 class="page-title game-title" x-text="campaign.title"></h1>
@@ -133,7 +133,7 @@
                             <section class="game-chronicle" aria-labelledby="chronicleHeading">
                                 <div class="game-ledger-nav">
                                     <h2 id="chronicleHeading" class="section-header">Sessions</h2>
-                                    <span class="game-count" x-text="played.length + ' session' + (played.length === 1 ? '' : 's') + ' played · ' + journalCount + ' in the journal'"></span>
+                                    <span class="game-count" x-text="played.length + ' session' + (played.length === 1 ? '' : 's') + ' played, ' + journalCount + ' in the journal'"></span>
                                 </div>
 
                                 <h3 class="game-ledger-label">Ahead</h3>
@@ -144,7 +144,7 @@
                                             <span class="ahead-date" x-text="r.kind === 'poll' ? pollRangeLabel(r.dates) : formatShort(r.s.date)"></span>
                                             <span class="ahead-time" :title="r.kind === 'poll' ? '' : r.s.timezone" x-text="r.kind === 'poll' ? pluralCount(r.dates.length, 'date') : (r.s.time ? timeRange(r.s) : '')"></span>
                                             <span class="ahead-status"><span class="panel-status-tag" :class="r.kind === 'poll' ? 'chip-Suggested' : `chip-${r.s.status}`" x-text="r.kind === 'poll' ? 'Poll' : r.s.status"></span></span>
-                                            <span class="ahead-counts" :class="{ 'ahead-poll-note': r.kind === 'poll' }" x-text="r.kind === 'poll' ? 'Poll · ' + pluralCount(r.dates.length, 'date') : (isMember ? aheadCounts(r.s) : '')"></span>
+                                            <span class="ahead-counts" :class="{ 'ahead-poll-note': r.kind === 'poll' }" x-text="r.kind === 'poll' ? 'Poll, ' + pluralCount(r.dates.length, 'date') : (isMember ? aheadCounts(r.s) : '')"></span>
                                             <span class="ahead-mine" :class="aheadRowMineClass(r)" x-show="isPlayer" x-html="aheadRowMine(r)"></span>
                                         </button>
                                     </template>
@@ -176,7 +176,7 @@
                                                         <span class="session-by" x-text="journalByline(s.journal)"></span>
                                                     </template>
                                                     <template x-if="s.journal && !s.journal.can_open">
-                                                        <span class="entry-none" x-text="'Written · in ' + s.journal.codex_name"></span>
+                                                        <span class="entry-none" x-text="'Written in ' + s.journal.codex_name"></span>
                                                     </template>
                                                     <template x-if="!s.journal">
                                                         <span class="entry-none">No entry yet</span>
@@ -198,7 +198,7 @@
                                                 <div class="row-menu-list" role="menu" x-show="menuFor === s.id" x-cloak>
                                                     <button type="button" role="menuitem" x-show="isDM" :disabled="busy" @click="menuDo(() => startEdit(s))" x-text="s.manual ? 'Edit session' : 'Edit attendance'"></button>
                                                     <button type="button" role="menuitem" x-show="!s.journal && canWriteJournal" :disabled="busy" @click="menuDo(() => writeEntry(s))">Write the entry</button>
-                                                    <a role="menuitem" x-show="s.journal && s.journal.can_open" :href="s.journal && s.journal.can_open ? journalUrl(s.journal, '/history') : '#'" x-text="s.journal ? 'Entry history · ' + s.journal.revisions : ''"></a>
+                                                    <a role="menuitem" x-show="s.journal && s.journal.can_open" :href="s.journal && s.journal.can_open ? journalUrl(s.journal, '/history') : '#'" x-text="s.journal ? 'Entry history (' + s.journal.revisions + ')' : ''"></a>
                                                     <hr x-show="isDM && s.manual">
                                                     <button type="button" role="menuitem" class="row-menu-danger" x-show="isDM && s.manual" :disabled="busy" @click="menuDo(() => deletePlayed(s))">Delete session</button>
                                                 </div>
@@ -206,7 +206,7 @@
                                         </li>
                                     </template>
                                 </ol>
-                                <button type="button" class="game-more" x-show="played.length > 5" :aria-expanded="showAll" @click="showAll = !showAll" x-text="showAll ? 'Show fewer ↑' : 'Show all ' + played.length + ' sessions ↓'"></button>
+                                <button type="button" class="game-more" x-show="played.length > 5" :aria-expanded="showAll" @click="showAll = !showAll" x-text="showAll ? 'Show fewer' : 'Show all ' + played.length + ' sessions'"></button>
                                 <p class="entry-cancelled" x-show="cancelledEntries.length > 0">
                                     <span>Journal pages of cancelled sessions:</span>
                                     <template x-for="c in cancelledEntries" :key="c.session_id">
@@ -224,16 +224,16 @@
                                 <div class="game-panel-states" aria-live="polite">
                                     <template x-for="g in upcomingGroups" :key="g.key">
                                         <div class="game-panel-state">
-                                            <button type="button" class="text-link game-back" @click="showCompany()"><span aria-hidden="true">←&nbsp;</span>Who’s playing</button>
+                                            <button type="button" class="text-link game-back" @click="showCompany()">Back to who’s playing</button>
                                             <div>
-                                                <p class="modal-eyebrow" x-text="g.multi ? 'Poll · ' + pluralCount(g.sessions.length, 'date') : upcomingEyebrow(g.sessions[0])"></p>
+                                                <p class="modal-eyebrow" x-text="g.multi ? 'Poll, ' + pluralCount(g.sessions.length, 'date') : upcomingEyebrow(g.sessions[0])"></p>
                                                 <h3 class="panel-heading" tabindex="-1" x-text="g.multi ? pollRangeLabel(g.sessions) : formatHeading(g.sessions[0].date)"></h3>
                                             </div>
                                             <div class="poll-card" :class="{ 'is-poll': g.multi, 'awaits-reply': g.multi && g.sessions.some((d) => awaitsMe(d)) }">
                                             <template x-for="s in g.sessions" :key="s.id">
                                             <div class="panel-session" :class="{ 'awaits-reply': !g.multi && awaitsMe(s) }">
                                                 <div class="panel-session-head">
-                                                    <span class="panel-session-time" :title="s.timezone"><span x-show="g.multi" x-text="formatShort(s.date) + ' · '"></span><span x-text="upcomingTime(s)"></span></span>
+                                                    <span class="panel-session-time" :title="s.timezone"><span x-show="g.multi" x-text="formatShort(s.date) + ', '"></span><span x-text="upcomingTime(s)"></span></span>
                                                     <span class="panel-status-tag" :class="`chip-${s.status}`" x-text="s.status"></span>
                                                 </div>
                                                 <div class="panel-session-meta" x-text="upcomingMeta(s)"></div>
@@ -426,7 +426,7 @@
                                             <div>
                                                 <span class="gl" x-text="g.name"></span>
                                                 <template x-for="t in g.topics" :key="t.id">
-                                                    <span class="cf-chip" :class="{ 'is-clash': isMine(t) }" :title="mineTitle(t) || null"><span x-text="t.name"></span><span x-show="isMine(t)" x-text="' · you: ' + mineWord(t)"></span></span>
+                                                    <span class="cf-chip" :class="{ 'is-clash': isMine(t) }" :title="mineTitle(t) || null"><span x-text="t.name"></span><span x-show="isMine(t)" x-text="', you: ' + mineWord(t)"></span></span>
                                                 </template>
                                             </div>
                                         </template>
@@ -481,7 +481,7 @@
                                                     <tr class="grp"><th :colspan="table.people.length + 1" scope="colgroup" x-text="g.name"></th></tr>
                                                     <template x-for="r in g.rows" :key="r.t.id">
                                                         <tr :class="{ 'is-clash': r.clash }">
-                                                            <td class="topic"><span class="tn" x-text="r.t.name"></span><span class="may" x-show="r.may" x-text="r.clash ? 'may come up · clash' : 'may come up'"></span></td>
+                                                            <td class="topic"><span class="tn" x-text="r.t.name"></span><span class="may" x-show="r.may" x-text="r.clash ? 'may come up, clash' : 'may come up'"></span></td>
                                                             <template x-for="p in table.people" :key="p.id">
                                                                 <td x-html="chip(valueFor(p.id, r.t.id), changedFor(p.id, r.t.id))"></td>
                                                             </template>
@@ -500,7 +500,7 @@
                                     <div class="cc-others">
                                         <template x-for="o in table.others" :key="o.user_id">
                                             <div class="o">
-                                                <p><b x-text="otherName(o)"></b> <span class="cc-meta" x-text="'· ' + consentDay(o.updated_at)"></span></p>
+                                                <p><b x-text="otherName(o)"></b> <span class="cc-meta" x-text="'(updated ' + consentDay(o.updated_at) + ')'"></span></p>
                                                 <p class="txt" x-text="o.text"></p>
                                             </div>
                                         </template>
@@ -637,7 +637,7 @@
                                 </div>
                             <div class="cf-panel" x-show="consentOpen[signup.user_id]" x-cloak>
                                     <dl class="cf-lines" x-html="consentLinesHtml(signup)"></dl>
-                                    <p class="cc-meta"><span x-text="'Updated ' + consentDay(signup.consent && signup.consent.updated_at)"></span> · <button type="button" class="text-link cf-toggle" @click="showAllConsent(signup)" x-text="consentFull[signup.user_id] ? 'Hide all answers' : 'Show all ' + (signup.consent ? signup.consent.total : 0) + ' answers'"></button></p>
+                                    <p class="cc-meta"><span x-text="'Updated ' + consentDay(signup.consent && signup.consent.updated_at)"></span>. <button type="button" class="text-link cf-toggle" @click="showAllConsent(signup)" x-text="consentFull[signup.user_id] ? 'Hide all answers' : 'Show all ' + (signup.consent ? signup.consent.total : 0) + ' answers'"></button></p>
                                     <div class="cf-full" x-show="consentFull[signup.user_id]" x-html="consentFull[signup.user_id]"></div>
                                 </div>
                             </li>
@@ -668,7 +668,7 @@
                                 </div>
                             <div class="cf-panel" x-show="consentOpen[signup.user_id]" x-cloak>
                                     <dl class="cf-lines" x-html="consentLinesHtml(signup)"></dl>
-                                    <p class="cc-meta"><span x-text="'Updated ' + consentDay(signup.consent && signup.consent.updated_at)"></span> · <button type="button" class="text-link cf-toggle" @click="showAllConsent(signup)" x-text="consentFull[signup.user_id] ? 'Hide all answers' : 'Show all ' + (signup.consent ? signup.consent.total : 0) + ' answers'"></button></p>
+                                    <p class="cc-meta"><span x-text="'Updated ' + consentDay(signup.consent && signup.consent.updated_at)"></span>. <button type="button" class="text-link cf-toggle" @click="showAllConsent(signup)" x-text="consentFull[signup.user_id] ? 'Hide all answers' : 'Show all ' + (signup.consent ? signup.consent.total : 0) + ' answers'"></button></p>
                                     <div class="cf-full" x-show="consentFull[signup.user_id]" x-html="consentFull[signup.user_id]"></div>
                                 </div>
                             </li>
@@ -883,7 +883,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <div>
-                    <p class="modal-eyebrow" x-text="entryDlg.session ? 'Session ' + entryDlg.session.number + ' · ' + formatDate(entryDlg.session.date) : ''"></p>
+                    <p class="modal-eyebrow" x-text="entryDlg.session ? 'Session ' + entryDlg.session.number + ', ' + formatDate(entryDlg.session.date) : ''"></p>
                     <h2 id="entryModalTitle">Name the session</h2>
                 </div>
                 <button type="button" class="modal-close" @click="closeEntry()" aria-label="Close">&times;</button>
@@ -908,7 +908,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <div>
-                    <p class="modal-eyebrow" x-text="campaign ? campaign.title + (campaign.system ? ' · ' + campaign.system : '') : ''"></p>
+                    <p class="modal-eyebrow" x-text="campaign ? campaign.title + (campaign.system ? ', ' + campaign.system : '') : ''"></p>
                     <h2 id="pickerTitle">Your character</h2>
                 </div>
                 <button type="button" class="modal-close" @click="closePicker()" aria-label="Close">&times;</button>

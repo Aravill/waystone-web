@@ -36,7 +36,7 @@
         get mapOpenPin() {
             return this.mapPins.find((p) => p.id === this.mapOpenId) || null;
         },
-        // "13 pins, 5 with a page · scale in miles · image added by Roy Nov 22, 2026"
+        // "13 pins, 5 with a page, scale in miles, image added by Roy Nov 22, 2026"
         get mapSummary() {
             const m = this.mapData;
             if (!m.image) return 'No image yet';
@@ -45,7 +45,7 @@
                 m.pins.length ? `${this.countLabel(m.pins.length, 'pin')}, ${linked} with a page` : 'No pins yet',
                 m.scale ? `scale in ${m.scale.unit}` : 'no scale',
                 `image added by ${m.image.uploaded_by_user.display_name}, ${this.mapDay(m.image.created_at)}`
-            ].join(' · ');
+            ].join(', ');
         },
         get mapPinList() {
             const q = codexNorm(this.mapQ);
