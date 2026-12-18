@@ -98,6 +98,37 @@
                 'bk-dye-ground': '#11160F', 'bk-tool': '#DDE6CC', 'bk-paper': '#171E14',
             },
         },
+        {
+            // From Michal's screenshot of cloth rolls: navy, olive, beige, terracotta, charcoal.
+            id: 'tailors-cloth', name: "Tailor's cloth",
+            note: 'Navy, olive, beige, terracotta, charcoal: beige paper by day, navy night, terracotta accent.',
+            light: {
+                'bg': '#EFE6D8', 'cloth': '#EFE6D8', 'folio': '#E2D3BE', 'ink': '#141B2B', 'muted': '#5A554F',
+                'line': 'rgba(20, 27, 43, 0.4)', 'ctl': 'rgba(20, 27, 43, 0.64)',
+                'rubric': '#9A3B1E', 'verdigris': '#545030', 'ochre': '#7A5A36',
+                'btn-gilt': '#A8805A', 'btn-hot': '#F7E9D2', 'btn-orn': '#CBAB8A', 'btn-orn-hi': '#DCC09E',
+                'btn-ink-hi': '#1F3050', 'btn-press': '#0D1424', 'btn-rub-press': '#813419', 'btn-rub-press-fg': '#EFE6D8',
+                'shadow': 'rgba(13, 20, 36, 0.24)', 'scrim': 'rgba(13, 20, 36, 0.55)',
+                'logo-glow': '#A54424', 'logo-ember': '#C0562E', 'logo-edge': '#B48A62',
+                'bk-dye-1': '#1F3050', 'bk-dye-2': '#68603B', 'bk-dye-3': '#813419', 'bk-dye-4': '#555354',
+                'bk-dye-5': '#B48A62', 'bk-dye-6': '#3C371A', 'bk-dye-7': '#182034', 'bk-dye-8': '#5E2513',
+                'bk-dye-ground': '#0D1424', 'bk-tool': '#EFE6D8', 'bk-paper': '#F6EFE3',
+            },
+            dark: {
+                'bg': '#0D1424', 'cloth': '#0B1120', 'folio': '#182034', 'ink': '#E9DCC8', 'muted': '#A8998A',
+                'line': 'rgba(233, 220, 200, 0.3)', 'ctl': 'rgba(233, 220, 200, 0.5)',
+                'rubric': '#D9784F', 'verdigris': '#ABA476', 'ochre': '#CBAB8A',
+                'btn-gilt': '#8A6A44', 'btn-hot': '#F3DDB8', 'btn-orn': '#8A6A44', 'btn-orn-hi': '#765A38',
+                'btn-ink-hi': '#F4EADB', 'btn-press': '#CBAB8A', 'btn-rub-press': '#813419', 'btn-rub-press-fg': '#F4EADB',
+                'shadow': 'rgba(0, 0, 0, 0.7)', 'scrim': 'rgba(5, 8, 16, 0.74)',
+                'logo-glow': '#D9784F', 'logo-ember': '#E8834F', 'logo-edge': 'transparent',
+                'cx-bar': '#080D18', 'cx-bar-text': '#E9DCC8', 'cx-bar-accent': '#D9784F',
+                'cx-bar-line': 'rgba(233, 220, 200, 0.2)', 'cx-bar-fill': '#182034',
+                'bk-dye-1': '#1F3050', 'bk-dye-2': '#68603B', 'bk-dye-3': '#813419', 'bk-dye-4': '#555354',
+                'bk-dye-5': '#B48A62', 'bk-dye-6': '#3C371A', 'bk-dye-7': '#2A3A5C', 'bk-dye-8': '#5E2513',
+                'bk-dye-ground': '#0D1424', 'bk-tool': '#E9DCC8', 'bk-paper': '#141B2B',
+            },
+        },
     ];
 
     // CSS for an override: every declaration is !important so it wins whatever the stylesheet order, and the
