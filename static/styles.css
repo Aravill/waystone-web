@@ -1,4 +1,5 @@
-/* Hallmark · checked: 2026-12-17 · genre: editorial (inferred) · scope: app · built: the project · redesign: polish · waived (style guide): 37 five families, 3 side rules, 54 eyebrows, 67 codices caps labels, F24 modal sheet, 39a primary hover opacity · v2.0.0 */
+/* Hallmark · checked: 2026-12-18 · genre: editorial (inferred) · scope: app · built: the project · redesign: restyle · posture: full palette (paper, the game/person/codex dyes as low washes, state colours, rubric as the signal) · waived (style guide): 37 five families, 3 side rules, 54 eyebrows, 67 codices caps labels, F24 modal sheet, 39a primary hover opacity, 10a header band and page column widths · v2.0.0 */
+/* Hallmark · waive 38iii · the muted count beside a codex box head is the site's own section-count · every section head on Home, Games and Codices counts the same way */
 /* Waystone "Scriptorium" theme. Spec: STYLE_GUIDE.md. Tokens only, never raw colours in components. */
 
 /* Fonts: vendored woff2 (SIL Open Font License), latin + latin-ext subsets. Inter for text, Barlow Condensed
@@ -213,6 +214,9 @@
        cloth and its game page's head. Text on the mix keeps 4.5:1. */
     --dye-1: #3358A8; --dye-2: #2A8A72; --dye-3: #C8901E; --dye-4: #6E8A22;
     --dye-5: #8A4A90; --dye-6: #1E7E98; --dye-7: #A8582A; --dye-8: #5A6AB8; --dye-mix: 22%; --dye-muted: 45%;
+    /* How much a state colour tints its tag (--state-mix), a person's dye their avatar (--who-mix) and a codex's dye
+       its page list (--codex-mix). */
+    --state-mix: 12%; --who-mix: 26%; --codex-mix: 14%;
     --cx-backdrop: rgba(10, 8, 6, 0.78);
     color-scheme: light;
     --font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -239,7 +243,7 @@
         --scrim: rgba(0, 0, 0, 0.74);
         --desk: #0B0907; --surface: #1F1913; --cloth: #221414;
         --head: #2A1D14; --head-ink: #E8DCC4; --head-muted: #B5A486; --head-accent: #E08A6A; --head-rule: #8C6516;
-        --dye-3: #9A7020; --dye-4: #5E7A1E; --dye-mix: 20%; --dye-muted: 35%;
+        --dye-3: #9A7020; --dye-4: #5E7A1E; --dye-mix: 20%; --dye-muted: 35%; --state-mix: 16%; --who-mix: 30%; --codex-mix: 16%;
         color-scheme: dark;
     }
 }
@@ -256,7 +260,7 @@
     --scrim: rgba(0, 0, 0, 0.74);
     --desk: #0B0907; --surface: #1F1913; --cloth: #221414;
     --head: #2A1D14; --head-ink: #E8DCC4; --head-muted: #B5A486; --head-accent: #E08A6A; --head-rule: #8C6516;
-    --dye-3: #9A7020; --dye-4: #5E7A1E; --dye-mix: 20%; --dye-muted: 35%;
+    --dye-3: #9A7020; --dye-4: #5E7A1E; --dye-mix: 20%; --dye-muted: 35%; --state-mix: 16%; --who-mix: 30%; --codex-mix: 16%;
     color-scheme: dark;
 }
 
@@ -353,8 +357,10 @@ body::before {
 /* A game's dye (--dye, set by gameDye) tints its banner's cloth and its game page's head. On the tint, muted text
    takes the dye's hue and the state colours move a fifth toward the ink, so every text pair keeps 4.5:1. */
 .campaign-item,
+.dyed,
 .game-head,
-.game-head + .game-tabs {
+.game-head + .game-tabs,
+.calendar-head {
     --muted: color-mix(in srgb, var(--dye, var(--pg-muted)) var(--dye-muted), var(--pg-ink));
     --rubric: color-mix(in srgb, var(--pg-rubric) 80%, var(--pg-ink));
     --verdigris: color-mix(in srgb, var(--pg-verdigris) 80%, var(--pg-ink));
@@ -366,15 +372,23 @@ body::before {
     --bg: var(--cloth);
 }
 
+/* A card about one game (Home's next session, open games, characters) wears the game's dye like its banner. */
+.dyed {
+    --bg: color-mix(in srgb, var(--dye, var(--surface)) var(--dye-mix), var(--surface));
+    background: var(--bg);
+}
+
 .game-head,
-.game-head + .game-tabs {
+.game-head + .game-tabs,
+.calendar-head {
     --bg: color-mix(in srgb, var(--dye, var(--surface)) var(--dye-mix), var(--surface));
     background: var(--bg);
     margin-inline: -1.5rem;
     padding-inline: 1.5rem;
 }
 
-.game-head {
+.game-head,
+.calendar-head {
     padding-top: 1.25rem;
     border-top: 3px solid var(--dye, var(--ink));
 }
@@ -386,7 +400,8 @@ body::before {
 
 @media (max-width: 768px) {
     .game-head,
-    .game-head + .game-tabs {
+    .game-head + .game-tabs,
+    .calendar-head {
         margin-inline: -1rem;
         padding-inline: 1rem;
     }
@@ -1920,12 +1935,13 @@ select option {
     fill: var(--bg);
 }
 
-/* Status badge: outlined, glyph first */
+/* Status badge: outlined, glyph first, on a wash of its own colour */
 .campaign-status-badge,
 .profile-status {
     display: inline-block;
     padding: 0.0625rem 0.5rem;
     border: 1px solid currentColor;
+    background: color-mix(in srgb, currentColor var(--state-mix), transparent);
     font-size: 0.84375rem;
 }
 
@@ -2172,11 +2188,14 @@ select option {
     object-fit: cover;
 }
 
+/* A letter avatar wears its person's dye (--who, set by userAvatarHtml), the same on every page. */
 .user-avatar--letter {
     font-family: var(--font-display);
     font-size: 1.0625rem;
     line-height: 1;
     color: var(--ink);
+    background: color-mix(in srgb, var(--who, var(--folio)) var(--who-mix), var(--surface));
+    border-color: color-mix(in srgb, var(--who, var(--ink)) 45%, var(--line));
 }
 
 .user-avatar {
@@ -2187,7 +2206,7 @@ select option {
 .user-avatar-link:hover .user-avatar,
 .user-avatar-link:focus-visible .user-avatar {
     border-color: var(--ink);
-    background: color-mix(in srgb, var(--ink) 12%, var(--folio));
+    background: color-mix(in srgb, var(--who, var(--ink)) calc(var(--who-mix) + 14%), var(--surface));
 }
 
 .signups-item-avatar {
@@ -2725,7 +2744,7 @@ select option {
     justify-content: space-between;
     align-items: flex-end;
     gap: 0.5rem 2rem;
-    padding: 0.5rem 0 1.25rem;
+    padding-bottom: 1.25rem;
     border-bottom: 1px solid var(--ink);
 }
 
@@ -3431,16 +3450,19 @@ select option {
 .chip-Confirmed {
     color: var(--verdigris);
     border: 1px solid var(--verdigris);
-    background: color-mix(in srgb, var(--verdigris) 10%, transparent);
+    background: color-mix(in srgb, var(--verdigris) var(--state-mix), transparent);
 }
 
+/* Suggested is tentative: ochre's wash, the ink keeps the text */
 .chip-Suggested {
     border: 1px dashed var(--ink);
+    background: color-mix(in srgb, var(--ochre) var(--state-mix), transparent);
 }
 
 .chip-Cancelled {
     color: var(--muted);
     border: 1px solid var(--muted);
+    background: color-mix(in srgb, var(--muted) var(--state-mix), transparent);
     text-decoration: line-through;
 }
 

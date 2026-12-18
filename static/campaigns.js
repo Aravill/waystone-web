@@ -347,12 +347,19 @@ function campaignStatusClass(status) {
 }
 
 // Small square avatar: uploaded picture, or the default letter. Linked to the profile unless link is false.
+// A person's dye (--dye-1 ... --dye-8), for their letter avatar; hashed differently from gameDye.
+function userDye(id) {
+    let h = 2166136261;
+    for (const ch of String(id || '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    return `var(--dye-${h % 8 + 1})`;
+}
+
 function userAvatarHtml(user, link = true) {
     if (!user) return '';
     const name = user.display_name || user.name || 'Unknown';
     const inner = user.avatar_url
         ? `<img class="user-avatar" src="${escapeHtml(user.avatar_url)}" alt="">`
-        : `<span class="user-avatar user-avatar--letter" aria-hidden="true">${escapeHtml(user.avatar_letter || '?')}</span>`;
+        : `<span class="user-avatar user-avatar--letter" aria-hidden="true"${user.id ? ` style="--who:${userDye(user.id)}"` : ''}>${escapeHtml(user.avatar_letter || '?')}</span>`;
     if (!link || !(user.profile_url || user.id)) return inner;
     const href = user.profile_url || `/profile?user_id=${encodeURIComponent(user.id)}`;
     const label = `${name}’s profile`;

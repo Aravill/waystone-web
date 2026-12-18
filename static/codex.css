@@ -551,10 +551,11 @@ button.wikilink {
     display: none;
 }
 
+/* The page list wears a touch of the codex's dye (--dye on .cx-shell, the dye of its book on the shelf) */
 .cx-nav {
     grid-area: nav;
     min-width: 0;
-    background: var(--folio);
+    background: color-mix(in srgb, var(--dye, var(--folio)) var(--codex-mix), var(--folio));
     border-right: 1px solid var(--line);
 }
 
@@ -2559,6 +2560,11 @@ h4:hover > .cx-sec-copy,
 .cx-box small {
     display: block;
     font-size: 0.8125rem;
+}
+
+.cx-box > h2 .section-count {
+    display: inline;
+    color: color-mix(in srgb, var(--cx-bar-text) 70%, var(--cx-bar));
 }
 
 .cx-box ul.recent {

@@ -163,6 +163,9 @@
             <svg viewBox="0 0 ${32 + dx} ${22 + dy}" aria-hidden="true"><path class="f-board" d="M8 1H31L${31 + dx} ${dy + 1}V${dy + 19}L31 19H8L1 10Z"/><path class="s-soft" d="M31 1V19M12 4H27M12 16H27"/><circle class="s-tool" cx="14" cy="10" r="3"/></svg></div>`).join('');
     }
 
+    // A codex's dye, the one its book wears (also tints the codex's page list).
+    window.codexDye = (id) => `var(--bk-dye-${(seed(id) >>> 16) % DYES + 1})`;
+
     // The inside of one .codex-book. `opts`: url, pageUrl(page), date(iso), pages (the "12 pages" label).
     window.codexBookHtml = (c, opts) => {
         const h = seed(c.id), names = Object.keys(EMBLEMS);

@@ -147,10 +147,11 @@
     transition: background-color 0.15s;
 }
 
+/* Unread sits in candlelight: a gilt wash, with the rubric edge (it is yours) */
 .notif-item.is-unread {
     color: var(--ink);
     border-left-color: var(--rubric);
-    background: var(--folio);
+    background: color-mix(in srgb, var(--btn-gilt) 14%, var(--bg));
 }
 
 .notif-item:hover {
