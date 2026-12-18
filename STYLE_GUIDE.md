@@ -489,6 +489,15 @@ Square (no radius), `1px solid var(--line)` frame, `object-fit: cover`. Everyone
 - `— ❦ —` in `--rubric` may separate the brand block from a form (login).
 - Ornament glyphs are `aria-hidden="true"` when purely decorative.
 
+### Scrollbars
+
+Every scroll container, the page's included, has the same scrollbar, drawn in `styles.css` from tokens. The mock-up with the rejected variants (Ink rule, Brass rod) is `docs/design/mockups/scrollbars.html`.
+- **Shape:** a bookmark ribbon on a hairline (`--line`), 14px wide. The ribbon is `--sb-ribbon` with a `--head-rule` gilt stitch down the middle and a forked tail.
+- **States:** it widens by a pixel each side on hover and turns `--rubric` while dragged. A horizontal bar has the same ribbon without the tail.
+- **Colour:** `--sb-ribbon` is the band colour `--head` in light mode. In dark mode it is mixed with 28% of `--ink`, because the band colour sinks into a dark page. Every palette has the token.
+- **Firefox:** it can only colour a scrollbar and make it thin, so there it is a thin `--sb-ribbon` bar on a clear track (`@supports not selector(::-webkit-scrollbar)`).
+- **Hidden bars:** an element that hides its scrollbar (the codex tabs) keeps doing so with its own `scrollbar-width: none` and `::-webkit-scrollbar { display: none }`.
+
 ---
 
 ## Interactions
