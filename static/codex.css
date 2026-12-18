@@ -1503,35 +1503,30 @@ button.wikilink {
     --cx-thin: 90rem;
 }
 
-.cx-width--medium .cx-inner {
+/* The page width setting (Thin / Medium / Wide in the top bar) is for the screens that have that bar: the Codices home
+   (the shelf), which has none, keeps its own width. */
+.cx-shell:not(.cx-shell--home).cx-width--medium .cx-inner {
     max-width: max(var(--cx-thin), 75%);
 }
 
-.cx-width--wide .cx-inner {
+.cx-shell:not(.cx-shell--home).cx-width--wide .cx-inner {
     max-width: 100%; /* not none, so the change can be animated */
 }
 
-.cx-shell:is(.cx-width--medium, .cx-width--wide) .codex-text :is(p, ul, ol, blockquote),
-.cx-shell:is(.cx-width--medium, .cx-width--wide) .cx-help-intro {
+.cx-shell:not(.cx-shell--home):is(.cx-width--medium, .cx-width--wide) .codex-text :is(p, ul, ol, blockquote),
+.cx-shell:not(.cx-shell--home):is(.cx-width--medium, .cx-width--wide) .cx-help-intro {
     max-width: 100%;
 }
 
 /* Switching the width (only then: setPageWidth adds the class for the length of the change)
    stretches or squeezes the page instead of jumping. */
-.cx-width-anim :is(.cx-inner, .codex-text p, .codex-text ul, .codex-text ol, .codex-text blockquote, .cx-help-intro, .codex-shelf) {
+.cx-width-anim :is(.cx-inner, .codex-text p, .codex-text ul, .codex-text ol, .codex-text blockquote, .cx-help-intro) {
     transition: max-width 0.35s cubic-bezier(0.4, 0, 0.2, 1), padding-left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .cx-width-anim :is(.cx-inner, .codex-text p, .codex-text ul, .codex-text ol, .codex-text blockquote, .cx-help-intro, .codex-shelf) {
+    .cx-width-anim :is(.cx-inner, .codex-text p, .codex-text ul, .codex-text ol, .codex-text blockquote, .cx-help-intro) {
         transition: none;
-    }
-}
-
-/* Wide: the first book of a row still needs room for its cover */
-@media (min-width: 601px) {
-    .cx-width--wide .codex-shelf {
-        padding-left: 4.75rem;
     }
 }
 
