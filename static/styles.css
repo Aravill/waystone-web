@@ -2355,6 +2355,41 @@ select option {
     justify-content: center;
 }
 
+/* Every dialog: the page behind is dimmed by --scrim and softly blurred, and the sheet rises in.
+   admin.css (.modal-overlay) and codex.css (.cx-lightbox) use the same keyframes and values. */
+.modal,
+.modal-overlay {
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+}
+
+.modal-open,
+.modal-overlay {
+    animation: dialog-backdrop 0.18s ease-out;
+}
+
+.modal-open > .modal-content,
+.modal-overlay > .card {
+    animation: dialog-rise 0.18s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes dialog-backdrop {
+    from { opacity: 0; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
+}
+
+@keyframes dialog-rise {
+    from { opacity: 0; transform: translateY(0.75rem) scale(0.985); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal-open,
+    .modal-overlay,
+    .modal-open > .modal-content,
+    .modal-overlay > .card {
+        animation: none;
+    }
+}
+
 .modal-content {
     background: var(--bg);
     border: 1px solid var(--ink);

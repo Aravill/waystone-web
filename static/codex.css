@@ -1912,6 +1912,18 @@ a.cx-chip--tag[aria-current] {
 
 .cx-lightbox::backdrop {
     background: var(--cx-backdrop);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+}
+
+.cx-lightbox[open],
+.cx-lightbox[open]::backdrop {
+    animation: dialog-backdrop 0.18s ease-out; /* keyframes in styles.css */
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cx-lightbox[open],
+    .cx-lightbox[open]::backdrop { animation: none; }
 }
 
 html:has(dialog.cx-lightbox[open]) {
