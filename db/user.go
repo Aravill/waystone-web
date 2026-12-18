@@ -83,9 +83,9 @@ func AnonymizeUserAndCleanupCampaigns(userID string) (removedAsPlayer int, err e
 	return removedAsPlayer, nil
 }
 
-// SetUserProfile updates the provided name and/or nickname (nil fields are left unchanged)
-func SetUserProfile(id string, name, nickname *string) error {
-	return GetStore().SetUserProfile(id, name, nickname)
+// SetUserProfile updates the display name (nil is left unchanged)
+func SetUserProfile(id string, name *string) error {
+	return GetStore().SetUserProfile(id, name)
 }
 
 // CompleteProfileSetup clears the first-login profile setup flag

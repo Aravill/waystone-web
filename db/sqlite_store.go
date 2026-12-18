@@ -836,8 +836,35 @@ func (s *SQLiteStore) initSchema() error {
 		return err
 	}
 
+	if err := s.mergeNicknamesIntoNames(); err != nil {
+		return err
+	}
+
 	// Journal entries of games that already have a codex move into it (idempotent).
 	return s.migrateJournalToCodex()
+}
+
+// mergeNicknamesIntoNames: the profile keeps two identifiers, the login username and one display name.
+// Everyone saw the nickname, so it becomes the name and is cleared (idempotent: cleared rows don't match).
+// The users.nickname column stays, always '', so an older build still runs. The replaced names are kept in
+// users_name_before_nickname_merge, so nothing is lost.
+func (s *SQLiteStore) mergeNicknamesIntoNames() error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`CREATE TABLE IF NOT EXISTS users_name_before_nickname_merge (user_id TEXT PRIMARY KEY, name TEXT NOT NULL, nickname TEXT NOT NULL)`); err != nil {
+		return fmt.Errorf("failed to create the nickname archive: %w", err)
+	}
+	if _, err := tx.Exec(`INSERT OR IGNORE INTO users_name_before_nickname_merge (user_id, name, nickname)
+		SELECT id, name, nickname FROM users WHERE TRIM(COALESCE(nickname, '')) != ''`); err != nil {
+		return fmt.Errorf("failed to archive names: %w", err)
+	}
+	if _, err := tx.Exec(`UPDATE users SET name = TRIM(nickname), nickname = '' WHERE TRIM(COALESCE(nickname, '')) != ''`); err != nil {
+		return fmt.Errorf("failed to merge nicknames into names: %w", err)
+	}
+	return tx.Commit()
 }
 
 // Backup writes a consistent snapshot of the database to path (which must not exist).
@@ -1043,14 +1070,13 @@ func (s *SQLiteStore) SaveUser(user models.User) error {
 
 	query := `
 	INSERT INTO users (id, username, password_hash, must_change_password, needs_profile_setup, name, nickname, roles, blocked, deleted, session_version, home_steps_hidden, created_at, updated_at)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	VALUES (?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?)
 	ON CONFLICT(id) DO UPDATE SET
 		username = excluded.username,
 		password_hash = excluded.password_hash,
 		must_change_password = excluded.must_change_password,
 		needs_profile_setup = excluded.needs_profile_setup,
 		name = excluded.name,
-		nickname = excluded.nickname,
 		roles = excluded.roles,
 		blocked = excluded.blocked,
 		deleted = excluded.deleted,
@@ -1067,7 +1093,6 @@ func (s *SQLiteStore) SaveUser(user models.User) error {
 		mustChangeInt,
 		needsSetupInt,
 		user.Name,
-		user.Nickname,
 		string(rolesJSON),
 		blockedInt,
 		deletedInt,
@@ -1084,7 +1109,7 @@ func (s *SQLiteStore) GetAllUsers() ([]models.User, error) {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
 
-	rows, err := s.db.Query("SELECT id, username, password_hash, must_change_password, needs_profile_setup, name, nickname, roles, blocked, deleted, avatar_type, avatar_version, session_version, home_steps_hidden, created_at, updated_at FROM users ORDER BY id")
+	rows, err := s.db.Query("SELECT id, username, password_hash, must_change_password, needs_profile_setup, name, roles, blocked, deleted, avatar_type, avatar_version, session_version, home_steps_hidden, created_at, updated_at FROM users ORDER BY id")
 	if err != nil {
 		return nil, err
 	}
@@ -1104,7 +1129,6 @@ func (s *SQLiteStore) GetAllUsers() ([]models.User, error) {
 			&mustChangeInt,
 			&needsSetupInt,
 			&user.Name,
-			&user.Nickname,
 			&rolesJSON,
 			&blockedInt,
 			&deletedInt,
@@ -1164,7 +1188,7 @@ func (s *SQLiteStore) GetUserByUsername(username string) (*models.User, error) {
 	var blockedInt, mustChangeInt, needsSetupInt, deletedInt, homeStepsInt int
 	var createdAtStr, updatedAtStr string
 
-	query := `SELECT id, username, password_hash, must_change_password, needs_profile_setup, name, nickname, roles, blocked, deleted, avatar_type, avatar_version, session_version, home_steps_hidden, created_at, updated_at FROM users WHERE username = ?`
+	query := `SELECT id, username, password_hash, must_change_password, needs_profile_setup, name, roles, blocked, deleted, avatar_type, avatar_version, session_version, home_steps_hidden, created_at, updated_at FROM users WHERE username = ?`
 	err := s.db.QueryRow(query, username).Scan(
 		&user.ID,
 		&user.Username,
@@ -1172,7 +1196,6 @@ func (s *SQLiteStore) GetUserByUsername(username string) (*models.User, error) {
 		&mustChangeInt,
 		&needsSetupInt,
 		&user.Name,
-		&user.Nickname,
 		&rolesJSON,
 		&blockedInt,
 		&deletedInt,
@@ -1229,7 +1252,7 @@ func (s *SQLiteStore) GetUserByID(id string) (*models.User, error) {
 	var blockedInt, mustChangeInt, needsSetupInt, deletedInt, homeStepsInt int
 	var createdAtStr, updatedAtStr string
 
-	query := `SELECT id, username, password_hash, must_change_password, needs_profile_setup, name, nickname, roles, blocked, deleted, avatar_type, avatar_version, session_version, home_steps_hidden, created_at, updated_at FROM users WHERE id = ?`
+	query := `SELECT id, username, password_hash, must_change_password, needs_profile_setup, name, roles, blocked, deleted, avatar_type, avatar_version, session_version, home_steps_hidden, created_at, updated_at FROM users WHERE id = ?`
 	err := s.db.QueryRow(query, id).Scan(
 		&user.ID,
 		&user.Username,
@@ -1237,7 +1260,6 @@ func (s *SQLiteStore) GetUserByID(id string) (*models.User, error) {
 		&mustChangeInt,
 		&needsSetupInt,
 		&user.Name,
-		&user.Nickname,
 		&rolesJSON,
 		&blockedInt,
 		&deletedInt,
@@ -1281,8 +1303,8 @@ func (s *SQLiteStore) GetUserByID(id string) (*models.User, error) {
 	return &user, nil
 }
 
-// SetUserProfile updates the provided name and/or nickname; nil fields are left unchanged.
-func (s *SQLiteStore) SetUserProfile(id string, name, nickname *string) error {
+// SetUserProfile updates the display name; a nil name is left unchanged.
+func (s *SQLiteStore) SetUserProfile(id string, name *string) error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 
@@ -1291,10 +1313,6 @@ func (s *SQLiteStore) SetUserProfile(id string, name, nickname *string) error {
 	if name != nil {
 		sets = append(sets, "name = ?")
 		args = append(args, *name)
-	}
-	if nickname != nil {
-		sets = append(sets, "nickname = ?")
-		args = append(args, *nickname)
 	}
 	sets = append(sets, "updated_at = ?")
 	args = append(args, time.Now().UTC().Format(time.RFC3339), id)

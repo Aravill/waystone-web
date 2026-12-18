@@ -23,7 +23,7 @@ type Store interface {
 	GetUserByUsername(username string) (*models.User, error)
 	GetUserByID(id string) (*models.User, error)
 	GetAllUsers() ([]models.User, error)
-	SetUserProfile(id string, name, nickname *string) error
+	SetUserProfile(id string, name *string) error
 	CompleteProfileSetup(id string) error
 	HideHomeSteps(id string) error
 	SetUserAvatar(id string, data []byte, contentType string) error

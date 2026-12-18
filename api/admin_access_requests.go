@@ -110,7 +110,7 @@ func HandleAdminAccessRequestActions(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPost && action == "approve":
 		var body struct {
 			Username string `json:"username"`
-			Nickname string `json:"nickname"`
+			Name     string `json:"name"`
 		}
 		if !codexDecode(w, r, 4<<10, &body) {
 			return
@@ -120,9 +120,9 @@ func HandleAdminAccessRequestActions(w http.ResponseWriter, r *http.Request) {
 			adminError(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		nick := strings.TrimSpace(body.Nickname)
-		if len([]rune(nick)) > 32 {
-			adminError(w, http.StatusBadRequest, "nickname must be 32 characters or fewer")
+		name := strings.TrimSpace(body.Name)
+		if len([]rune(name)) > 64 {
+			adminError(w, http.StatusBadRequest, "name must be 64 characters or fewer")
 			return
 		}
 		existing, err := db.GetUserByUsername(username)
@@ -135,7 +135,7 @@ func HandleAdminAccessRequestActions(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		now := time.Now().UTC()
-		u := models.User{ID: db.GenerateUUID(), Username: username, Nickname: nick, Roles: []string{models.RoleUser}, CreatedAt: now, UpdatedAt: now}
+		u := models.User{ID: db.GenerateUUID(), Username: username, Name: name, Roles: []string{models.RoleUser}, CreatedAt: now, UpdatedAt: now}
 		req, err := db.ApproveAccessRequest(id, u)
 		switch {
 		case errors.Is(err, db.ErrAccessRequestNotFound):

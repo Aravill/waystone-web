@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=21"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=106">
+    <link rel="stylesheet" href="/static/styles.css?v=107">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
     <link rel="stylesheet" href="/static/admin.css?v=6" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
@@ -19,7 +19,7 @@
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=23"></script>
     <script defer src="/static/admin-tabs.js?v=2"></script>
-    <script defer src="/static/admin-users.js?v=11"></script>
+    <script defer src="/static/admin-users.js?v=12"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="adminUsersPage()">
@@ -138,7 +138,7 @@
                     <template x-for="user in filteredUsers" :key="user.id">
                         <tr>
                             <td x-text="user.username"></td>
-                            <td x-text="user.nickname || user.name || '—'"></td>
+                            <td x-text="user.name || '—'"></td>
                             <td>
                                 <span x-show="user.blocked" class="admin-tag admin-tag--danger">✗ Blocked</span>
                                 <span x-show="!user.blocked && !user.must_change_password" class="admin-tag admin-tag--ok">● Active</span>
@@ -184,7 +184,7 @@
                     <select x-model="newPlayerId" required style="flex: 1;">
                         <option value="">add a player…</option>
                         <template x-for="u in addablePlayers" :key="u.id">
-                            <option :value="u.id" x-text="u.nickname || u.name || u.username"></option>
+                            <option :value="u.id" x-text="u.name || u.username"></option>
                         </template>
                     </select>
                     <button type="submit" :disabled="loading || !newPlayerId" class="btn btn--action">Add</button>
@@ -231,8 +231,8 @@
                         <input type="text" id="approveUsername" x-model="approveDialog.username" required pattern="[A-Za-z0-9_\-]{2,32}" autocapitalize="none" autocomplete="off">
                     </div>
                     <div class="form-group">
-                        <label for="approveNickname">Nickname</label>
-                        <input type="text" id="approveNickname" x-model="approveDialog.nickname" maxlength="32" autocomplete="off">
+                        <label for="approveName">Name</label>
+                        <input type="text" id="approveName" x-model="approveDialog.name" maxlength="64" autocomplete="off">
                     </div>
                     <p class="game-form-error" role="alert" x-show="approveDialog.error" x-text="approveDialog.error"></p>
                     <div class="modal-actions">
