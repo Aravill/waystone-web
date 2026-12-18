@@ -9,6 +9,36 @@
         if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
     } catch (e) { /* storage unavailable: follow the system theme */ }
 
+    // Palette lab (STYLE_GUIDE.md, "Trying palettes"): a saved override goes in <head> before first paint (Turbo
+    // keeps untracked head elements); palette-lab.js loads only when asked for or while an override is on.
+    let palette = null;
+    try {
+        palette = JSON.parse(localStorage.getItem('waystone-palette') || 'null');
+        if (palette && typeof palette.css === 'string') {
+            const st = document.createElement('style');
+            st.id = 'ws-palette';
+            st.textContent = palette.css;
+            document.head.appendChild(st);
+        } else palette = null;
+    } catch (e) { palette = null; }
+    let labLoading = false;
+    const loadLab = () => {
+        if (labLoading || window.waystonePaletteLab) return;
+        labLoading = true;
+        const sc = document.createElement('script');
+        sc.src = '/static/palette-lab.js?v=1';
+        document.head.appendChild(sc);
+    };
+    let labWanted = !!palette;
+    try {
+        labWanted = labWanted || new URLSearchParams(location.search).has('palette')
+            || localStorage.getItem('waystone-palette-lab') === '1';
+    } catch (e) { /* storage unavailable */ }
+    if (labWanted) loadLab();
+    window.addEventListener('keydown', (e) => {
+        if (e.altKey && e.shiftKey && e.code === 'KeyP') { window.waystoneLabAsked = true; loadLab(); }
+    });
+
     // The nav's Codices and Admin tabs and the header name depend on /auth/current-user. The last
     // answer is kept in localStorage and applied here, before first paint, so the tabs don't jump in
     // on every page; refreshHeaderAvatar corrects it. Cleared on the login page (another user may log in).
