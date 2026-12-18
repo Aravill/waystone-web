@@ -504,6 +504,9 @@ Every scroll container, the page's included, has the same scrollbar, drawn in `s
 
 - Transitions: `0.15s` on colour, background and border only. No transforms, no shadows, no glow (banners excepted, see `BANNER_DESIGN_GUIDE.md`). The one continuous animation outside banners is the strong candidate's marching dashes (1.6s, stopped under `prefers-reduced-motion`).
 - Hover changes fill, colour or the button ornament (see Buttons). Links underline.
+- **Drop-down menus** unroll when they open: `menu-unroll` in `styles.css` reveals them from the top down over 0.26s while they settle 6px. They close at once. Every menu that opens under its button is in that one selector list (header user menu and inbox, the game page's row menu, the profile avatar menu, the Codices' codex picker, More menu and folder menu), and a new drop-down joins it.
+- **Inbox envelope:** it rocks on hover. While the inbox is open, its flap swings up into a roof over the envelope, and it shuts again when the inbox closes (`notifications.css`).
+- Both, like every motion here, are off under `prefers-reduced-motion`; the envelope then just shows open or shut.
 - Focus: every focusable element shows `outline: 2px solid var(--rubric); outline-offset: 2px` on `:focus-visible`. Inputs use the rubric underline instead.
 - Touch targets ≥ 40px, ≥ 44px for primary and reply buttons.
 
