@@ -1039,6 +1039,8 @@ window.codexPage = function () {
         tabAnim: { k: '', kind: '' }, // the tab that just opened ('in') or was opened in the background ('bg')
         tabsClosing: [], // tabs shrinking away (they stay in the list until the animation ends)
         inkOn: false, // the sliding bar under the active tab (off with reduced motion)
+        tabsOvf: { l: false, r: false }, // the strip has tabs scrolled out of view on the left / right
+        tabsListOpen: false, // the all-tabs list
         navPending: false, // an in-app navigation is waiting for its data
         shownUrl: '', // path and query of the screen on show
         entryKey: '', // the history entry on show
@@ -1098,6 +1100,11 @@ window.codexPage = function () {
                 if (event.target && event.target.href && codexInApp(event.target.href)) event.preventDefault();
             });
             this.listen(window, 'resize', () => this.placeInk());
+            if (window.ResizeObserver && this.$refs.tabsScroll) {
+                const ro = new ResizeObserver(() => { this._inkEl = null; this.placeInk(); });
+                ro.observe(this.$refs.tabsScroll);
+                (this._unlisten ||= []).push(() => ro.disconnect());
+            }
             const turboGo = window.waystoneGo;
             this._turboGo = turboGo;
             this._go = (url) => (codexInApp(url) ? this.navigate(url) : turboGo(url));
@@ -1454,6 +1461,7 @@ window.codexPage = function () {
         },
         // What is open and transient goes at once when a navigation starts.
         closeTransient() {
+            this.tabsListOpen = false;
             this.pickOpen = false;
             this.moreOpen = false;
             this.searchOpen = false;
@@ -2947,9 +2955,13 @@ window.codexPage = function () {
         // The sliding bar under the active tab (it moves with CSS transitions; trackInk follows tabs that resize).
         placeInk(snap = false) {
             const nav = this.$refs.tabsNav, ink = this.$refs.tabInk;
-            if (!nav || !ink || !this.inkOn) return;
-            const el = Array.from(nav.querySelectorAll('.cx-tab.on:not(.closing)')).find((e) => e.offsetParent !== null);
-            if (!el || nav.offsetParent === null) {
+            if (!nav || !ink) return;
+            this.measureTabs();
+            const el = nav.offsetParent === null ? null : Array.from(nav.querySelectorAll('.cx-tab.on:not(.closing)')).find((e) => e.offsetParent !== null);
+            if (el && this._inkEl !== el) this.revealTab(el);
+            this._inkEl = el || null;
+            if (!this.inkOn) return;
+            if (!el) {
                 ink.style.opacity = '0';
                 this._inkShown = false;
                 return;
@@ -2957,14 +2969,36 @@ window.codexPage = function () {
             const jump = snap || !this._inkShown;
             if (jump) ink.classList.add('cx-ink--jump');
             ink.style.opacity = '1';
-            ink.style.left = el.offsetLeft + 1 + 'px';
-            ink.style.width = el.offsetWidth - 2 + 'px';
-            ink.style.top = el.offsetTop + 1 + 'px';
+            // The bar lives inside the scroller, so it scrolls with the tabs.
+            ink.style.left = el.offsetLeft + 'px';
+            ink.style.width = el.offsetWidth + 'px';
+            ink.style.top = el.offsetTop + 'px';
             this._inkShown = true;
             if (jump) {
                 void ink.offsetWidth;
                 requestAnimationFrame(() => ink.classList.remove('cx-ink--jump'));
             }
+        },
+        // Overflowing tabs: which edges have more behind them (arrows, edge fade, the all-tabs list).
+        measureTabs() {
+            const sc = this.$refs.tabsScroll;
+            if (!sc || sc.offsetParent === null) return;
+            const l = sc.scrollLeft > 1, r = sc.scrollLeft + sc.clientWidth < sc.scrollWidth - 1;
+            if (l !== this.tabsOvf.l || r !== this.tabsOvf.r) this.tabsOvf = { l, r };
+        },
+        scrollTabs(dir) {
+            const sc = this.$refs.tabsScroll;
+            if (sc) sc.scrollBy({ left: dir * sc.clientWidth * 0.7, behavior: codexMotion() ? 'smooth' : 'auto' });
+        },
+        // Scrolls the strip just enough to show the active tab whole.
+        revealTab(el) {
+            const sc = this.$refs.tabsScroll;
+            if (!sc || sc.scrollWidth <= sc.clientWidth) return;
+            const pad = 32, left = el.offsetLeft, right = left + el.offsetWidth;
+            let to = sc.scrollLeft;
+            if (left < to + pad) to = Math.max(0, left - pad);
+            else if (right > to + sc.clientWidth - pad) to = right - sc.clientWidth + pad;
+            if (to !== sc.scrollLeft) sc.scrollTo({ left: to, behavior: codexMotion() && this._inkShown ? 'smooth' : 'auto' });
         },
         trackInk(ms) {
             const ink = this.$refs.tabInk;

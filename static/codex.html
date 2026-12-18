@@ -12,14 +12,14 @@
     <link rel="stylesheet" href="/static/styles.css?v=107">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
     <link rel="stylesheet" href="/static/codex-books.css?v=1" data-turbo-track="dynamic">
-    <link rel="stylesheet" href="/static/codex.css?v=68" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/codex.css?v=69" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=23"></script>
-    <script defer src="/static/campaigns.js?v=78"></script>
+    <script defer src="/static/campaigns.js?v=80"></script>
     <script defer src="/static/codex-editor.js?v=10"></script>
     <script defer src="/static/codex-graph.js?v=6"></script>
     <script defer src="/static/codex-help.js?v=13"></script>
@@ -27,7 +27,7 @@
     <script defer src="/static/codex-pins.js?v=1"></script>
     <script defer src="/static/codex-map.js?v=2"></script>
     <script defer src="/static/codex-map-page.js?v=5"></script>
-    <script defer src="/static/codex.js?v=62"></script>
+    <script defer src="/static/codex.js?v=64"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -136,17 +136,31 @@
 
         <main class="cx-main" :inert="navOpen ? '' : null" :aria-busy="navPending ? 'true' : null">
             <!-- Recently opened pages of this codex -->
-            <nav class="cx-tabs" :class="{ 'ink-on': inkOn }" x-ref="tabsNav" x-show="screen !== 'home' && screen !== 'help' && (tabs.length || tabsClosing.length || screen === 'graph' || screen === 'inbox' || screen === 'attachments')" x-cloak aria-label="Recently opened pages">
-                <i class="cx-ink" x-ref="tabInk" aria-hidden="true"></i>
-                <template x-for="t in tabRows" :key="t.k">
-                    <span class="cx-tab" :data-k="t.k" :class="{ on: tabOn(t), closing: t.closing, 'cx-tab--in': tabAnim.k === t.k && tabAnim.kind === 'in', 'cx-tab--bg': tabAnim.k === t.k && tabAnim.kind === 'bg' }" :aria-hidden="t.closing ? 'true' : null">
-                        <a :href="pageUrl(t)" :aria-current="t.id === currentPageId ? 'page' : null" :tabindex="t.closing ? -1 : null"><span class="lbl" x-text="t.title"></span></a>
-                        <button type="button" class="cx-tab-x" :aria-label="'Close the tab ' + t.title" :tabindex="t.closing ? -1 : null" @click="closeTab(t)">&times;</button>
+            <nav class="cx-tabs" :class="{ 'ink-on': inkOn, 'is-ovf': tabsOvf.l || tabsOvf.r }" x-ref="tabsNav" x-show="screen !== 'home' && screen !== 'help'" x-cloak aria-label="Recently opened pages" @click.outside="tabsListOpen = false" @keydown.escape="tabsListOpen = false">
+                <button type="button" class="cx-tabs-btn" x-show="tabsOvf.l || tabsOvf.r" :disabled="!tabsOvf.l" @click="scrollTabs(-1)" aria-label="Scroll the tabs left">&lsaquo;</button>
+                <div class="cx-tabs-scroll" x-ref="tabsScroll" @scroll.passive="measureTabs()">
+                    <i class="cx-ink" x-ref="tabInk" aria-hidden="true"></i>
+                    <span class="cx-tab cx-tab--home" :class="{ on: screen === 'codex' }">
+                        <a :href="'/codices/c/' + encodeURIComponent(currentCodexId)" title="Codex home" :aria-current="screen === 'codex' ? 'page' : null"><span class="g" aria-hidden="true">&#8962;</span><span class="lbl" x-text="tabRows.length > 2 ? '' : 'Codex'"></span><span class="visually-hidden" x-show="tabRows.length > 2">Codex home</span></a>
                     </span>
-                </template>
-                <span class="cx-tab on" x-show="screen === 'graph'"><a :href="graphUrl()" aria-current="page"><span class="lbl">Graph</span></a></span>
-                <span class="cx-tab on" x-show="screen === 'inbox'"><a :href="inboxUrl()" aria-current="page"><span class="lbl">Inbox</span></a></span>
-                <span class="cx-tab on" x-show="screen === 'attachments'"><a :href="attachmentsUrl()" aria-current="page"><span class="lbl">Attachments</span></a></span>
+                    <template x-for="t in tabRows" :key="t.k">
+                        <span class="cx-tab" :data-k="t.k" :class="{ on: tabOn(t), closing: t.closing, 'cx-tab--in': tabAnim.k === t.k && tabAnim.kind === 'in', 'cx-tab--bg': tabAnim.k === t.k && tabAnim.kind === 'bg' }" :aria-hidden="t.closing ? 'true' : null">
+                            <a :href="pageUrl(t)" :aria-current="t.id === currentPageId ? 'page' : null" :tabindex="t.closing ? -1 : null"><span class="lbl" x-text="t.title"></span></a>
+                            <button type="button" class="cx-tab-x" :aria-label="'Close the tab ' + t.title" :tabindex="t.closing ? -1 : null" @click="closeTab(t)">&times;</button>
+                        </span>
+                    </template>
+                    <span class="cx-tab cx-tab--ghost" x-show="!tabRows.length && screen === 'codex'"><span>Pages you open appear here as tabs</span></span>
+                    <span class="cx-tab on" x-show="screen === 'graph'"><a :href="graphUrl()" aria-current="page"><span class="lbl">Graph</span></a></span>
+                    <span class="cx-tab on" x-show="screen === 'inbox'"><a :href="inboxUrl()" aria-current="page"><span class="lbl">Inbox</span></a></span>
+                    <span class="cx-tab on" x-show="screen === 'attachments'"><a :href="attachmentsUrl()" aria-current="page"><span class="lbl">Attachments</span></a></span>
+                </div>
+                <button type="button" class="cx-tabs-btn" x-show="tabsOvf.l || tabsOvf.r" :disabled="!tabsOvf.r" @click="scrollTabs(1)" aria-label="Scroll the tabs right">&rsaquo;</button>
+                <button type="button" class="cx-tabs-btn cx-tabs-btn--list" x-show="tabsOvf.l || tabsOvf.r" @click="tabsListOpen = !tabsListOpen" :aria-expanded="tabsListOpen ? 'true' : 'false'" aria-haspopup="true" aria-label="All tabs"><span aria-hidden="true">&#9662;</span><span x-text="tabs.length + 1"></span></button>
+                <button type="button" class="cx-tabs-btn" x-show="canEdit" @click="openCreatePage()" aria-label="New page" title="New page">+</button>
+                <ul class="cx-tabs-list" x-show="tabsListOpen" x-cloak aria-label="All tabs">
+                    <li><button type="button" :aria-current="screen === 'codex' ? 'page' : null" @click="tabsListOpen = false; navigate('/codices/c/' + encodeURIComponent(currentCodexId), { tab: 'switch' })">&#8962; Codex</button></li>
+                    <template x-for="t in tabs" :key="'l' + t.k"><li><button type="button" :aria-current="t.id === currentPageId ? 'page' : null" @click="tabsListOpen = false; navigate(pageUrl(t), { tab: 'switch' })" x-text="t.title"></button></li></template>
+                </ul>
             </nav>
 
             <div class="cx-inner">
