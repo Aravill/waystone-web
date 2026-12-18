@@ -201,7 +201,7 @@
     --ctl: rgba(43, 36, 28, 0.64);
     --rubric: #8E2A1E; --verdigris: #355E52; --ochre: #7A5A12;
     --backdrop: var(--folio);
-    --btn-gilt: #A97D1E; --btn-orn: #E0BC62; --btn-orn-hi: #F0CE78; --btn-ink-hi: #473B2D; --btn-press: #120E0A; --btn-rub-press: #6C1D14; --btn-rub-press-fg: #F2EAD8;
+    --btn-gilt: #A97D1E; --btn-hot: #FFF6D6; --btn-orn: #E0BC62; --btn-orn-hi: #F0CE78; --btn-ink-hi: #473B2D; --btn-press: #120E0A; --btn-rub-press: #6C1D14; --btn-rub-press-fg: #F2EAD8;
     --shadow: rgba(43, 36, 28, 0.24);
     --scrim: rgba(43, 36, 28, 0.55);
     --flash-lift: #fff;
@@ -226,7 +226,7 @@
         --rubric: #D9735C; --verdigris: #7FB09E; --ochre: #D4A94A;
         --logo-glow: #E0912F; --logo-ember: #FF8A3D; --logo-edge: transparent;
         --backdrop: rgba(0, 0, 0, 0.6);
-        --btn-gilt: #8C6516; --btn-orn: #8C6516; --btn-orn-hi: #7A5410; --btn-ink-hi: #F7EEDA; --btn-press: #CBBD9F; --btn-rub-press: #8F3524; --btn-rub-press-fg: #F7EEDA;
+        --btn-gilt: #8C6516; --btn-hot: #FFE08A; --btn-orn: #8C6516; --btn-orn-hi: #7A5410; --btn-ink-hi: #F7EEDA; --btn-press: #CBBD9F; --btn-rub-press: #8F3524; --btn-rub-press-fg: #F7EEDA;
         --shadow: rgba(0, 0, 0, 0.7);
         --scrim: rgba(0, 0, 0, 0.74);
         color-scheme: dark;
@@ -240,7 +240,7 @@
     --rubric: #D9735C; --verdigris: #7FB09E; --ochre: #D4A94A;
     --logo-glow: #E0912F; --logo-ember: #FF8A3D; --logo-edge: transparent;
     --backdrop: rgba(0, 0, 0, 0.6);
-    --btn-gilt: #8C6516; --btn-orn: #8C6516; --btn-orn-hi: #7A5410; --btn-ink-hi: #F7EEDA; --btn-press: #CBBD9F; --btn-rub-press: #8F3524; --btn-rub-press-fg: #F7EEDA;
+    --btn-gilt: #8C6516; --btn-hot: #FFE08A; --btn-orn: #8C6516; --btn-orn-hi: #7A5410; --btn-ink-hi: #F7EEDA; --btn-press: #CBBD9F; --btn-rub-press: #8F3524; --btn-rub-press-fg: #F7EEDA;
     --shadow: rgba(0, 0, 0, 0.7);
     --scrim: rgba(0, 0, 0, 0.74);
     color-scheme: dark;
@@ -994,13 +994,18 @@ h2 {
 
 /* ---------- Buttons: "Illuminated" (STYLE_GUIDE.md, Buttons) ----------
    Three types: .btn--action (the main action, rightmost in its row), .btn--plain, .btn--danger (always opens a
-   confirmation). .btn--sm for dense rows, .btn--block for full width (phones, single-column forms). No icons inside. */
-@property --c { syntax: '<length-percentage>'; inherits: false; initial-value: 9px; }
+   confirmation). .btn--sm for dense rows, .btn--block for full width (phones, single-column forms). No icons inside.
+   Hover: the two lozenges melt into the side edges, molten metal (--mo) runs along the top and bottom border to the
+   middle (--m), the button flares, then the edge stays liquid (a conic gradient turned by --a) while hovered.
+   Firefox doesn't re-read var() in a @keyframes image, so the liquid border is a discrete transition, not a keyframe. */
+@property --m { syntax: '<length-percentage>'; inherits: false; initial-value: -7px; }
+@property --a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --h { syntax: '<color>'; inherits: true; initial-value: #FFF3C9; }
 
 .btn {
-    --bd: var(--ctl); --fill: transparent; --fg: var(--ink); --orn: var(--btn-gilt); --c: 9px;
+    --bd: var(--ctl); --fill: transparent; --fg: var(--ink); --orn: var(--btn-gilt); --mo: var(--orn);
+    --m: -7px; --h: var(--btn-hot);
     position: relative;
-    isolation: isolate;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1008,6 +1013,7 @@ h2 {
     min-height: 42px;
     padding: 2px 26px 0;
     border: 1px solid var(--bd);
+    border-image: linear-gradient(to right, var(--mo) 0 max(calc(var(--m) - 14px), 0px), var(--h) var(--m), var(--bd) min(calc(var(--m) + 5px), 50%) max(calc(100% - var(--m) - 5px), 50%), var(--h) calc(100% - var(--m)), var(--mo) min(calc(100% - var(--m) + 14px), 100%) 100%) 1;
     border-radius: 0;
     background: var(--fill);
     color: var(--fg);
@@ -1019,74 +1025,87 @@ h2 {
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transition: --c 0.16s ease-out, background-color 0.12s, color 0.12s, border-color 0.12s, box-shadow 0.08s;
+    transition: --m 0.18s ease-in, --h 0s, background-color 0.12s, color 0.12s, box-shadow 0.15s;
 }
 
-.btn--sm { min-height: 32px; padding: 1px 15px 0; font-size: 15px; gap: 6px; --c: 5px; }
+.btn--sm { min-height: 32px; padding: 1px 15px 0; font-size: 15px; gap: 6px; }
 .btn--block { display: flex; width: 100%; min-height: 46px; }
 .btn:is(:focus-visible) { outline: 2px solid var(--ochre); outline-offset: 4px; }
 
-/* gilt corner brackets, 3px inside the border */
-.btn::before {
-    content: '';
-    position: absolute;
-    inset: 3px;
-    z-index: -1;
-    pointer-events: none;
-    background:
-        linear-gradient(var(--orn), var(--orn)) 0 0 / var(--c) 1px, linear-gradient(var(--orn), var(--orn)) 0 0 / 1px var(--c),
-        linear-gradient(var(--orn), var(--orn)) 100% 0 / var(--c) 1px, linear-gradient(var(--orn), var(--orn)) 100% 0 / 1px var(--c),
-        linear-gradient(var(--orn), var(--orn)) 0 100% / var(--c) 1px, linear-gradient(var(--orn), var(--orn)) 0 100% / 1px var(--c),
-        linear-gradient(var(--orn), var(--orn)) 100% 100% / var(--c) 1px, linear-gradient(var(--orn), var(--orn)) 100% 100% / 1px var(--c);
-    background-repeat: no-repeat;
-}
-
-/* little lozenges at the middle of the left and right edges */
+/* the lozenges at the middle of the left and right edges; they re-form (with a little bounce) after a hover */
+.btn::before,
 .btn::after {
-    --lozenge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 0L8 4L4 8L0 4Z'/%3E%3C/svg%3E");
     content: '';
     position: absolute;
-    inset: 0 -4px;
-    z-index: -1;
-    pointer-events: none;
+    top: calc(50% - 3px);
+    width: 6px;
+    height: 6px;
     background: var(--orn);
-    -webkit-mask: var(--lozenge) left center / 8px 8px no-repeat, var(--lozenge) right center / 8px 8px no-repeat;
-    mask: var(--lozenge) left center / 8px 8px no-repeat, var(--lozenge) right center / 8px 8px no-repeat;
-    transition: transform 0.16s;
+    transform: rotate(45deg);
+    pointer-events: none;
+    animation: btn-reform 0.28s 0.12s both cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-.btn:hover:not(:disabled)::after { transform: scaleX(1.04); }
+.btn::before { left: -4px; }
+.btn::after { right: -4px; }
 
 .btn--action { --bd: var(--ink); --fill: var(--ink); --fg: var(--bg); --orn: var(--btn-orn); }
 .btn--plain { --bd: var(--ctl); }
 .btn--danger { --bd: var(--rubric); --fg: var(--rubric); --orn: var(--rubric); }
 
-/* hover: the brackets grow and join into a full inner double rule */
-.btn:hover:not(:disabled) { --c: 50.5%; }
+/* hover: melt, run, flare, then liquid (only where a pointer can hover, so a tap on a phone leaves nothing glowing) */
+@media (hover: hover) {
+.btn:hover:not(:disabled) {
+    --m: 50%;
+    --h: var(--mo);
+    border-image: conic-gradient(from var(--a), var(--mo), var(--btn-hot) 7%, var(--mo) 15%, color-mix(in srgb, var(--mo) 62%, #000) 32%, var(--mo) 46%, var(--btn-hot) 55%, var(--mo) 62%, color-mix(in srgb, var(--mo) 62%, #000) 82%, var(--mo)) 1 / 2px;
+    animation: btn-flare 0.7s 0.5s both, btn-spin 2.6s 0.5s infinite linear, btn-breathe 2.6s 1.2s infinite ease-in-out;
+    transition: --m 0.34s cubic-bezier(0.55, 0, 0.25, 1) 0.16s, --h 0.3s 0.5s, border-image-source 0.01s 0.5s allow-discrete, border-image-width 0s 0.5s, background-color 0.12s, color 0.12s;
+}
+.btn:hover:not(:disabled)::before,
+.btn:hover:not(:disabled)::after { animation: btn-melt 0.3s both; }
+}
 .btn--action:hover:not(:disabled) { --fill: var(--btn-ink-hi); --orn: var(--btn-orn-hi); }
 .btn--plain:hover:not(:disabled) { --fill: var(--folio); --bd: var(--ink); --orn: var(--ochre); }
-.btn--danger:hover:not(:disabled) { --fill: var(--rubric); --fg: var(--bg); --orn: var(--bg); }
+.btn--danger:hover:not(:disabled) { --fill: var(--rubric); --fg: var(--bg); --mo: var(--btn-orn); }
+
+@keyframes btn-melt {
+    0% { transform: rotate(45deg); }
+    40% { transform: scale(1.7) rotate(45deg); background: var(--btn-hot); box-shadow: 0 0 8px 2px var(--btn-hot); }
+    100% { transform: scale(0.2, 1.8) rotate(45deg); background: var(--btn-hot); opacity: 0; }
+}
+@keyframes btn-reform { from { transform: scale(0) rotate(45deg); } to { transform: rotate(45deg); } }
+@keyframes btn-flare {
+    0% { box-shadow: 0 0 0 0 transparent; }
+    30% { box-shadow: 0 0 22px 3px var(--mo); }
+    100% { box-shadow: 0 0 12px -1px var(--mo); }
+}
+@keyframes btn-spin { from { --a: 0deg; } to { --a: 360deg; } }
+@keyframes btn-breathe {
+    0%, 100% { box-shadow: 0 0 12px -1px var(--mo); }
+    50% { box-shadow: 0 0 18px 1px var(--mo); }
+}
 
 /* press: one pixel down, the fill settles */
-.btn:active:not(:disabled) { transform: translateY(1px); --c: 50.5%; transition-duration: 0s, 0s, 0s, 0s, 0s; }
+.btn:active:not(:disabled) { transform: translateY(1px); animation: none; }
 .btn--action:active:not(:disabled) { --fill: var(--btn-press); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5); }
-.btn--plain:active:not(:disabled) { --fill: var(--line); --bd: var(--ink); --orn: var(--ink); box-shadow: inset 0 2px 4px var(--shadow); }
+.btn--plain:active:not(:disabled) { --fill: var(--line); --bd: var(--ink); box-shadow: inset 0 2px 4px var(--shadow); }
 .btn--danger:active:not(:disabled) { --fill: var(--btn-rub-press); --bd: var(--btn-rub-press); --fg: var(--btn-rub-press-fg); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45); }
 
 /* disabled: muted text, dashed faint outline, no fill, no ornament */
 .btn:disabled, .btn[aria-disabled="true"] {
-    --fill: transparent; --fg: var(--muted); --orn: transparent; --c: 0px;
+    --fill: transparent; --fg: var(--muted);
     border: 1px dashed var(--line);
+    border-image: none;
     background: transparent;
     color: var(--muted);
     cursor: not-allowed;
 }
-.btn:disabled::after { display: none; }
+.btn:disabled::before, .btn:disabled::after { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-    .btn, .btn::after { transition: background-color 0.12s, color 0.12s, border-color 0.12s !important; }
-    .btn:hover:not(:disabled), .btn:active:not(:disabled) { --c: 9px; transform: none; }
-    .btn--sm:hover:not(:disabled), .btn--sm:active:not(:disabled) { --c: 5px; }
-    .btn:hover:not(:disabled)::after { transform: none; }
+    .btn, .btn:hover, .btn::before, .btn::after, .btn:hover::before, .btn:hover::after { transition: none !important; animation: none !important; }
+    .btn:hover:not(:disabled)::before, .btn:hover:not(:disabled)::after { opacity: 0; }
+    .btn:active:not(:disabled) { transform: none; }
 }
 
 /* ---------- Other buttons ---------- */
