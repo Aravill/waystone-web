@@ -9,12 +9,16 @@
         if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
     } catch (e) { /* storage unavailable: follow the system theme */ }
 
-    // Palette lab (STYLE_GUIDE.md, "Trying palettes"): a saved override goes in <head> before first paint (Turbo
-    // keeps untracked head elements); palette-lab.js loads only when asked for or while an override is on.
+    // Palettes (STYLE_GUIDE.md, Colour and "Trying palettes"): the palettes in palettes.css are picked by
+    // <html data-palette> (none = the default); a lab palette is an override in <head>. Both go in before first
+    // paint (Turbo keeps <html>'s attributes and untracked head elements); palette-lab.js loads only when asked for
+    // or while a palette other than the default is on.
     let palette = null;
     try {
         palette = JSON.parse(localStorage.getItem('waystone-palette') || 'null');
-        if (palette && typeof palette.css === 'string') {
+        if (palette && palette.css === undefined && /^[a-z0-9-]+$/.test(palette.id || '')) {
+            root.dataset.palette = palette.id;
+        } else if (palette && typeof palette.css === 'string') {
             const st = document.createElement('style');
             st.id = 'ws-palette';
             st.textContent = palette.css;
@@ -26,7 +30,7 @@
         if (labLoading || window.waystonePaletteLab) return;
         labLoading = true;
         const sc = document.createElement('script');
-        sc.src = '/static/palette-lab.js?v=4';
+        sc.src = '/static/palette-lab.js?v=5';
         document.head.appendChild(sc);
     };
     let labWanted = !!palette;

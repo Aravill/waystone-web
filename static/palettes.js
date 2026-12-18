@@ -1,54 +1,12 @@
 /* Palette lab data (see STYLE_GUIDE.md, "Trying palettes"). Loaded lazily by palette-lab.js, never by pages.
  *
- * A palette is { id, name, note?, light: {token: value}, dark: {token: value} }. Token keys have no leading
- * "--"; values are any CSS colour (hex, rgba, color-mix, var(...)). A palette may be partial: a missing token
- * keeps the site default. The first entry, `site`, holds every default copied from styles.css, codex.css and
- * codex-books.css; the lab uses it as the base for "differs from default". A new palette goes at the END of
- * the list (keep ids unique, lower-case, no spaces).
+ * The site's own palettes, Tailor's cloth (the default) and Scriptorium, are in palettes.css; the lab reads them
+ * from there. This file holds the experiments: { id, name, note?, light: {token: value}, dark: {...} }, token keys
+ * without "--", any CSS colour as value. A palette may be partial: a missing token keeps Scriptorium's value, the
+ * base they were made on. A new palette goes at the END of the list (ids unique, lower-case, no spaces); one that
+ * should stay for good moves into palettes.css as a [data-palette] block instead.
  */
 (function () {
-    const L = (o) => o;
-    const SITE_LIGHT = L({
-        'dye-pitch': 'var(--rubric)', 'dye-ongoing': '#3D7A4C', 'dye-hiatus': 'var(--ochre)', 'dye-finished': 'var(--muted)', 'dye-cancelled': 'var(--muted)',
-        'bg': '#F2EAD8', 'cloth': '#FBF6EC', 'folio': '#E6DBC2', 'ink': '#2B241C', 'muted': '#6B5E4B',
-        'desk': '#DCCDB0', 'surface': '#FBF6EC',
-        'head': '#2F2219', 'head-ink': '#F2EAD8', 'head-muted': '#C8B693', 'head-accent': '#E8936C', 'head-rule': '#A97D1E',
-        'dye-1': '#3358A8', 'dye-2': '#2A8A72', 'dye-3': '#C8901E', 'dye-4': '#6E8A22', 'dye-5': '#8A4A90', 'dye-6': '#1E7E98', 'dye-7': '#A8582A', 'dye-8': '#5A6AB8', 'dye-mix': '22%', 'dye-muted': '45%',
-        'line': 'rgba(43, 36, 28, 0.4)', 'ctl': 'rgba(43, 36, 28, 0.64)',
-        'rubric': '#8E2A1E', 'verdigris': '#355E52', 'ochre': '#7A5A12',
-        'backdrop': 'var(--folio)',
-        'btn-gilt': '#A97D1E', 'btn-hot': '#FFF6D6', 'btn-orn': '#E0BC62', 'btn-orn-hi': '#F0CE78',
-        'btn-ink-hi': '#473B2D', 'btn-press': '#120E0A', 'btn-rub-press': '#6C1D14', 'btn-rub-press-fg': '#F2EAD8',
-        'shadow': 'rgba(43, 36, 28, 0.24)', 'scrim': 'rgba(43, 36, 28, 0.55)', 'flash-lift': '#fff',
-        'cx-backdrop': 'rgba(10, 8, 6, 0.78)',
-        'logo-glow': '#B8470E', 'logo-ember': '#C2410C', 'logo-edge': '#B8860B',
-        'cx-bar': 'var(--folio)', 'cx-bar-text': 'var(--ink)', 'cx-bar-accent': 'var(--rubric)',
-        'cx-bar-line': 'var(--line)', 'cx-bar-fill': 'var(--bg)',
-        'bk-dye-1': '#46545C', 'bk-dye-2': '#5B4634', 'bk-dye-3': '#5A4450', 'bk-dye-4': '#4F5B42',
-        'bk-dye-5': '#8A6642', 'bk-dye-6': '#6E5B3A', 'bk-dye-7': '#3C4761', 'bk-dye-8': '#5F5A55',
-        'bk-dye-mix': '100%', 'bk-dye-ground': '#16120E', 'bk-tool': '#F2EAD8', 'bk-paper': '#F8F2E4',
-    });
-    const SITE_DARK = L({
-        'dye-pitch': 'var(--rubric)', 'dye-ongoing': '#4E9A72', 'dye-hiatus': 'var(--ochre)', 'dye-finished': 'var(--muted)', 'dye-cancelled': 'var(--muted)',
-        'bg': '#16120E', 'cloth': '#221414', 'folio': '#2A231B', 'ink': '#E8DCC4', 'muted': '#A8997F',
-        'desk': '#0B0907', 'surface': '#1F1913',
-        'head': '#2A1D14', 'head-ink': '#E8DCC4', 'head-muted': '#B5A486', 'head-accent': '#E08A6A', 'head-rule': '#8C6516',
-        'dye-1': '#3358A8', 'dye-2': '#2A8A72', 'dye-3': '#9A7020', 'dye-4': '#5E7A1E', 'dye-5': '#8A4A90', 'dye-6': '#1E7E98', 'dye-7': '#A8582A', 'dye-8': '#5A6AB8', 'dye-mix': '20%', 'dye-muted': '35%',
-        'line': 'rgba(232, 220, 196, 0.3)', 'ctl': 'rgba(232, 220, 196, 0.5)',
-        'rubric': '#D9735C', 'verdigris': '#7FB09E', 'ochre': '#D4A94A',
-        'backdrop': 'rgba(0, 0, 0, 0.6)',
-        'btn-gilt': '#8C6516', 'btn-hot': '#FFE08A', 'btn-orn': '#8C6516', 'btn-orn-hi': '#7A5410',
-        'btn-ink-hi': '#F7EEDA', 'btn-press': '#CBBD9F', 'btn-rub-press': '#8F3524', 'btn-rub-press-fg': '#F7EEDA',
-        'shadow': 'rgba(0, 0, 0, 0.7)', 'scrim': 'rgba(0, 0, 0, 0.74)', 'flash-lift': '#fff',
-        'cx-backdrop': 'rgba(10, 8, 6, 0.78)',
-        'logo-glow': '#E0912F', 'logo-ember': '#FF8A3D', 'logo-edge': 'transparent',
-        'cx-bar': '#0C0A07', 'cx-bar-text': '#E8DCC4', 'cx-bar-accent': '#D9735C',
-        'cx-bar-line': 'rgba(232, 220, 196, 0.2)', 'cx-bar-fill': '#2A231B',
-        'bk-dye-1': '#46545C', 'bk-dye-2': '#5B4634', 'bk-dye-3': '#5A4450', 'bk-dye-4': '#4F5B42',
-        'bk-dye-5': '#8A6642', 'bk-dye-6': '#6E5B3A', 'bk-dye-7': '#3C4761', 'bk-dye-8': '#5F5A55',
-        'bk-dye-mix': '58%', 'bk-dye-ground': '#16120E', 'bk-tool': '#E8DCC4', 'bk-paper': '#1D1812',
-    });
-
     window.WAYSTONE_PALETTE_GROUPS = [
         { name: 'Surfaces', tokens: ['bg', 'desk', 'surface', 'cloth', 'folio', 'backdrop'] },
         { name: 'Header band', tokens: ['head', 'head-ink', 'head-muted', 'head-accent', 'head-rule'] },
@@ -63,7 +21,6 @@
     ];
 
     window.WAYSTONE_PALETTES = [
-        { id: 'site', name: 'Site default (Scriptorium)', light: SITE_LIGHT, dark: SITE_DARK },
         {
             id: 'night-ledger', name: 'Night ledger',
             note: 'Cool slate and blue-grey with a brass accent.',
@@ -114,43 +71,6 @@
                 'cx-bar': '#090D08', 'cx-bar-text': '#DDE6CC', 'cx-bar-accent': '#D98A5C',
                 'cx-bar-line': 'rgba(221, 230, 204, 0.2)', 'cx-bar-fill': '#1E281B',
                 'bk-dye-ground': '#11160F', 'bk-tool': '#DDE6CC', 'bk-paper': '#171E14',
-            },
-        },
-        {
-            // From Michal's screenshot of cloth rolls: navy, olive, beige, terracotta, charcoal.
-            id: 'tailors-cloth', name: "Tailor's cloth",
-            note: 'Navy, olive, beige, terracotta, charcoal: beige paper by day, navy night, terracotta accent.',
-            light: {
-                'bg': '#EFE6D8', 'cloth': '#F8F3EA', 'folio': '#E2D3BE', 'ink': '#141B2B', 'muted': '#5A554F',
-                'desk': '#C9B79E', 'surface': '#F8F3EA',
-                'head': '#1F3050', 'head-ink': '#EFE6D8', 'head-muted': '#B9C0CE', 'head-accent': '#E39A74', 'head-rule': '#B48A62',
-                'dye-1': '#1F3050', 'dye-2': '#68603B', 'dye-3': '#B48A62', 'dye-4': '#A54424', 'dye-5': '#555354', 'dye-6': '#2A3A5C', 'dye-7': '#813419', 'dye-8': '#3C371A', 'dye-mix': '20%', 'dye-muted': '45%',
-                'line': 'rgba(20, 27, 43, 0.4)', 'ctl': 'rgba(20, 27, 43, 0.64)',
-                'rubric': '#9A3B1E', 'verdigris': '#2A6630', 'ochre': '#7A5A36',
-                'btn-gilt': '#A8805A', 'btn-hot': '#F7E9D2', 'btn-orn': '#CBAB8A', 'btn-orn-hi': '#DCC09E',
-                'btn-ink-hi': '#1F3050', 'btn-press': '#0D1424', 'btn-rub-press': '#813419', 'btn-rub-press-fg': '#EFE6D8',
-                'shadow': 'rgba(13, 20, 36, 0.24)', 'scrim': 'rgba(13, 20, 36, 0.55)',
-                'logo-glow': '#A54424', 'logo-ember': '#C0562E', 'logo-edge': '#B48A62',
-                'bk-dye-1': '#1F3050', 'bk-dye-2': '#68603B', 'bk-dye-3': '#813419', 'bk-dye-4': '#555354',
-                'bk-dye-5': '#B48A62', 'bk-dye-6': '#3C371A', 'bk-dye-7': '#182034', 'bk-dye-8': '#5E2513',
-                'bk-dye-ground': '#0D1424', 'bk-tool': '#EFE6D8', 'bk-paper': '#F6EFE3',
-            },
-            dark: {
-                'bg': '#0D1424', 'cloth': '#1F1E14', 'folio': '#182034', 'ink': '#E9DCC8', 'muted': '#A8998A',
-                'desk': '#070B15', 'surface': '#152038',
-                'head': '#1F3050', 'head-ink': '#E9DCC8', 'head-muted': '#A9B3C7', 'head-accent': '#E39A74', 'head-rule': '#8A6A44',
-                'dye-1': '#2A4270', 'dye-2': '#68603B', 'dye-3': '#9A7650', 'dye-4': '#A54424', 'dye-5': '#555354', 'dye-6': '#3A4E78', 'dye-7': '#813419', 'dye-8': '#5A5228', 'dye-mix': '22%', 'dye-muted': '35%',
-                'line': 'rgba(233, 220, 200, 0.3)', 'ctl': 'rgba(233, 220, 200, 0.5)',
-                'rubric': '#D9784F', 'verdigris': '#94C072', 'ochre': '#CBAB8A',
-                'btn-gilt': '#8A6A44', 'btn-hot': '#F3DDB8', 'btn-orn': '#8A6A44', 'btn-orn-hi': '#765A38',
-                'btn-ink-hi': '#F4EADB', 'btn-press': '#CBAB8A', 'btn-rub-press': '#813419', 'btn-rub-press-fg': '#F4EADB',
-                'shadow': 'rgba(0, 0, 0, 0.7)', 'scrim': 'rgba(5, 8, 16, 0.74)',
-                'logo-glow': '#D9784F', 'logo-ember': '#E8834F', 'logo-edge': 'transparent',
-                'cx-bar': '#080D18', 'cx-bar-text': '#E9DCC8', 'cx-bar-accent': '#D9784F',
-                'cx-bar-line': 'rgba(233, 220, 200, 0.2)', 'cx-bar-fill': '#182034',
-                'bk-dye-1': '#1F3050', 'bk-dye-2': '#68603B', 'bk-dye-3': '#813419', 'bk-dye-4': '#555354',
-                'bk-dye-5': '#B48A62', 'bk-dye-6': '#3C371A', 'bk-dye-7': '#2A3A5C', 'bk-dye-8': '#5E2513',
-                'bk-dye-ground': '#0D1424', 'bk-tool': '#E9DCC8', 'bk-paper': '#141B2B',
             },
         },
         {

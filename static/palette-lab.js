@@ -27,13 +27,44 @@
         run();
     }
 
+    // The site's palettes, read from palettes.css: 'site' (the default, plain :root) and one per [data-palette="id"].
+    // Light maps are complete; a dark map is the light one with the dark block on top.
+    const CSS_NAMES = { site: "Tailor's cloth (site default)", scriptorium: 'Scriptorium (previous default)' };
+    function cssPalettes() {
+        const sheet = [...document.styleSheets].find((sh) => sh.href && sh.href.includes('/static/palettes.css'));
+        if (!sheet) return [];
+        const found = {};
+        const walk = (rules) => [...rules].forEach((r) => {
+            if (r.cssRules && !r.selectorText) { if (!(r.media && r.media.mediaText)) walk(r.cssRules); return; }
+            if (!r.selectorText || !r.style) return;
+            const m = r.selectorText.match(/\[data-palette="([a-z0-9-]+)"\]/);
+            const id = m ? m[1] : 'site';
+            const mode = r.selectorText.includes('data-theme="dark"') ? 'dark' : 'light';
+            const p = found[id] || (found[id] = { light: {}, dark: {} });
+            for (let i = 0; i < r.style.length; i++) {
+                const name = r.style[i];
+                if (name.startsWith('--')) p[mode][name.slice(2)] = r.style.getPropertyValue(name).trim();
+            }
+        });
+        try { walk(sheet.cssRules); } catch (e) { return []; }
+        return Object.keys(found).sort((a, b) => (a === 'site' ? -1 : b === 'site' ? 1 : 0)).map((id) => ({
+            id, name: CSS_NAMES[id] || id, css: true,
+            light: found[id].light, dark: Object.assign({}, found[id].light, found[id].dark),
+        }));
+    }
+
     function run() {
         const root = document.documentElement;
-        const PALETTES = window.WAYSTONE_PALETTES;
+        const FROM_CSS = cssPalettes();
+        if (!FROM_CSS.length || FROM_CSS[0].id !== 'site') return;
+        const PALETTES = FROM_CSS.concat(window.WAYSTONE_PALETTES.filter((p) => !FROM_CSS.some((c) => c.id === p.id)));
         const GROUPS = window.WAYSTONE_PALETTE_GROUPS;
         const SITE = PALETTES[0];
+        // The experiments in palettes.js were made on Scriptorium: their missing tokens keep its values.
+        const BASE = FROM_CSS.find((p) => p.id === 'scriptorium') || SITE;
         const clone = (o) => JSON.parse(JSON.stringify(o));
-        const merged = (p) => ({ light: Object.assign({}, SITE.light, p.light), dark: Object.assign({}, SITE.dark, p.dark) });
+        const merged = (p, base) => { const b = base || (p.css ? SITE : BASE); return { light: Object.assign({}, b.light, p.light), dark: Object.assign({}, b.dark, p.dark) }; };
+        const isCss = (id) => FROM_CSS.some((p) => p.id === id);
 
         // ---- state
         let cur = null; // {id, name, base?, light, dark} with full maps
@@ -42,15 +73,19 @@
         if (saved && saved.id === 'custom' && custom) cur = custom;
         else if (saved && PALETTES.find((p) => p.id === saved.id)) { const p = PALETTES.find((x) => x.id === saved.id); cur = Object.assign({ id: p.id, name: p.name }, merged(p)); }
         else cur = Object.assign({ id: SITE.id, name: SITE.name }, clone(merged(SITE)));
-        // A named palette's saved CSS is a snapshot: rebuild it from the current palettes.js, so edits there show up.
-        if (saved && saved.id !== 'custom' && cur.id !== 'site') apply();
+        // A named lab palette's saved CSS is a snapshot: rebuild it from the current palettes.js, so edits there
+        // show up (a palette that is gone falls back to the default).
+        if (saved && saved.id !== 'custom') apply();
 
         function apply() {
             let st = document.getElementById('ws-palette');
-            if (cur.id === 'site') {
-                store.del(K_PAL);
+            if (cur.id === 'site' || isCss(cur.id)) {
+                // A palette of palettes.css is only the attribute; theme.js sets it again on the next page.
+                if (cur.id === 'site') { store.del(K_PAL); delete root.dataset.palette; }
+                else { store.set(K_PAL, JSON.stringify({ id: cur.id, name: cur.name })); root.dataset.palette = cur.id; }
                 if (st) st.remove();
             } else {
+                delete root.dataset.palette;
                 const css = window.waystonePaletteCss(cur.light, cur.dark);
                 store.set(K_PAL, JSON.stringify({ id: cur.id, name: cur.name, css }));
                 if (!st) { st = document.createElement('style'); st.id = 'ws-palette'; document.head.appendChild(st); }
@@ -201,7 +236,7 @@
                     try {
                         const o = JSON.parse(s);
                         if (!o || typeof o !== 'object' || (o.light && typeof o.light !== 'object') || (o.dark && typeof o.dark !== 'object')) throw new Error('bad');
-                        const mm = merged(o);
+                        const mm = merged(o, SITE);
                         cur = { id: 'custom', name: o.name ? String(o.name).slice(0, 60) : 'Custom (pasted)', light: mm.light, dark: mm.dark };
                         store.set(K_CUSTOM, JSON.stringify(cur)); apply(); render();
                     } catch (e) { flash('Invalid JSON'); }
