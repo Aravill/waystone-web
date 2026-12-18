@@ -2636,6 +2636,9 @@ select option {
     margin-bottom: 0.75rem;
 }
 
+.calendar-pending-toggle { margin: 0 0 0 0.75rem; font-size: 0.875rem; color: var(--muted); }
+.calendar-pending-toggle input { accent-color: var(--ink); }
+
 .calendar-legend {
     display: flex;
     flex-wrap: wrap;
@@ -2804,12 +2807,11 @@ select option {
     min-width: 0;
     padding: 0;
     container-type: inline-size;
-    overflow: hidden;
     background: var(--bg);
     border-right: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
     cursor: pointer;
-    transition: background-color 0.15s;
+    transition: background-color 0.15s, z-index 0s 0.2s;
 }
 
 /* Keep the focus ring inside the cell: neighbours and the scroll box would hide it */
@@ -2908,9 +2910,9 @@ select option {
 .reply-accepted { color: var(--verdigris); }
 .reply-tentative { color: var(--ochre); }
 .reply-declined, .reply-awaiting { color: var(--rubric); }
-.day-tally { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: auto; padding-top: 2cqw; border-top: 1px solid var(--line); text-align: center; }
+.day-tally { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: auto; padding-top: 2cqw; border-top: 1px solid var(--line); text-align: center; }
 .frame-Confirmed .day-tally { border-top-color: var(--verdigris); }
-.day-tally > * { display: flex; flex-direction: column; align-items: center; font-size: clamp(0.6875rem, 11cqw, 0.875rem); line-height: 1.15; }
+.day-tally > * { display: flex; flex-direction: column; align-items: center; min-width: 0; font-size: clamp(0.6875rem, 11cqw, 0.875rem); line-height: 1.15; }
 .day-tally > * + * { border-left: 1px solid var(--line); }
 /* The x-for <template> is a sibling too: keep it out of the grid and off the first border */
 .day-tally > template { display: none; }
@@ -2927,6 +2929,25 @@ select option {
 .day-tally .is-vote:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .day-tally .is-vote.is-mine { box-shadow: inset 0 0 0 2px var(--rubric); background: var(--folio); }
 .day-tally .is-vote.is-mine b { font-weight: 600; }
+/* Without the awaiting column the three answers get bigger numbers */
+.no-pending .day-tally b { font-size: clamp(1rem, 22cqw, 1.75rem); }
+/* Pop-out card: on a pointer hover (or keyboard focus) the session frame lifts out of the grid and grows, so the
+   counts are bigger targets. The lift sits on the frame, the z-index on the cell (the cell is a containment context,
+   so a z-index inside it never reaches the neighbours); edge cells grow inward. Not in narrow cells, on a
+   cancelled day or while picking dates. */
+.calendar-day:nth-of-type(7n+1) .day-frame { transform-origin: left center; }
+.calendar-day:nth-of-type(7n) .day-frame { transform-origin: right center; }
+.calendar-day:nth-last-of-type(-n+7) .day-frame { transform-origin: center bottom; }
+.calendar-day:nth-of-type(7n+1):nth-last-of-type(-n+7) .day-frame { transform-origin: left bottom; }
+.calendar-day:nth-of-type(7n):nth-last-of-type(-n+7) .day-frame { transform-origin: right bottom; }
+.day-frame { transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.3, 1.25), box-shadow 0.2s; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .calendar-day.has-session:not(.day-cancelled, .is-pick-target, .is-pick-blocked, .is-pick-selected):is(:hover, :focus-within) { z-index: 5; transition: background-color 0.15s, z-index 0s; }
+    @container (min-width: 86px) {
+        .calendar-day.has-session:not(.day-cancelled, .is-pick-target, .is-pick-blocked, .is-pick-selected):is(:hover, :focus-within) .day-frame { transform: scale(1.6) translateY(-4px); box-shadow: 0 16px 32px -8px var(--shadow), 0 3px 8px var(--shadow); background: var(--bg); }
+        .calendar-day.has-session:not(.day-cancelled, .is-pick-target, .is-pick-blocked, .is-pick-selected):is(:hover, :focus-within) .frame-Confirmed { background: color-mix(in srgb, var(--verdigris) 10%, var(--bg)); }
+    }
+}
 /* Strong candidate: a suggestion with over 70% of all players accepted */
 .is-candidate.day-frame { border-color: transparent; }
 .day-march { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); overflow: visible; pointer-events: none; }
@@ -2942,7 +2963,7 @@ select option {
     .day-overflow { font-size: 0.625rem; }
     .day-overflow-word, .day-cancelled-word, .day-poll-of { display: none; }
     .day-time { font-size: 0.6875rem; }
-    .day-tally { grid-template-columns: 1fr 1fr; padding-top: 1px; }
+    .day-tally { padding-top: 1px; }
     .day-tally > * { flex-direction: row; justify-content: center; gap: 1px; font-size: 0.625rem; }
     .day-tally .reply-tentative, .day-tally .reply-declined { display: none; }
     .day-tally b { font-size: 0.75rem; }

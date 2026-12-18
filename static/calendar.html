@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=21"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=108">
+    <link rel="stylesheet" href="/static/styles.css?v=109">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
@@ -18,7 +18,7 @@
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=23"></script>
     <script defer src="/static/campaigns.js?v=80"></script>
-    <script defer src="/static/calendar.js?v=9"></script>
+    <script defer src="/static/calendar.js?v=10"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="calendarPage()">
@@ -82,6 +82,7 @@
                                 <button type="button" class="nav-btn" @click="previousMonth()" aria-label="Previous month">&lsaquo;</button>
                                 <span class="current-month"><span class="month-name" x-text="formatMonthName()"></span> <span class="month-year" x-text="formatYear()"></span></span>
                                 <button type="button" class="nav-btn" @click="nextMonth()" aria-label="Next month">&rsaquo;</button>
+                                <label class="check-label calendar-pending-toggle"><input type="checkbox" x-model="showPending" @change="togglePending()"> Show who hasn't replied yet</label>
                                 <div class="calendar-legend">
                                     <span class="legend-item legend-confirmed">confirmed</span>
                                     <span class="legend-item legend-suggested">suggested</span>
@@ -92,7 +93,7 @@
                             </div>
 
                             <!-- Calendar Grid -->
-                            <div class="calendar-grid">
+                            <div class="calendar-grid" :class="{ 'no-pending': !showPending }">
                                 <!-- Day headers -->
                                 <div class="calendar-day-header">Mon</div>
                                 <div class="calendar-day-header">Tue</div>

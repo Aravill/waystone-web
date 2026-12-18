@@ -56,6 +56,7 @@ window.calendarPage = function () {
         ...confirmDialogMixin(),
         sessionsMonth: '',
         sessionsLoadSeq: 0,
+        showPending: localStorage.getItem('waystone-cal-pending') !== '0', // the "no reply yet" column of the day tallies
         cellVoting: {}, // session id -> true while a reply sent from a cell is in flight
 
         async init() {
@@ -410,7 +411,11 @@ window.calendarPage = function () {
         },
 
         getTally(session) {
-            return getTally(session);
+            return getTally(session).filter((c) => this.showPending || c.kind !== 'awaiting');
+        },
+
+        togglePending() {
+            localStorage.setItem('waystone-cal-pending', this.showPending ? '1' : '0');
         },
 
         // The cell's Yes / Maybe / No counts are buttons for a player who may still reply (the same rules as the
