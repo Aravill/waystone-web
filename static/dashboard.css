@@ -220,6 +220,17 @@
     color: var(--muted);
 }
 
+/* A poll you just answered stays until you close it */
+.rl-done {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0.875rem 0 0;
+    color: var(--muted);
+    font-size: 0.9375rem;
+}
+
 /* Coming up rows: the game, then "date, time, your reply" (the side column is narrow) */
 .agenda-row-home {
     grid-template-columns: minmax(0, 1fr);

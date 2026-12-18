@@ -18,6 +18,7 @@ window.dashboardPage = function () {
         doneGlyph: REPLY_GLYPHS.accepted,
         now: Date.now(),
         loadSeq: 0,
+        heldPolls: [], // polls you replied to here: { poll, index }; they stay in "Waiting for your reply" until closed
         messageVisible: false,
         messageText: '',
         messageType: '',
@@ -509,9 +510,27 @@ window.dashboardPage = function () {
             return g.role === 'dm' ? `♛ You are the DM. ${sessions}.` : `Player, ${sessions.charAt(0).toLowerCase()}${sessions.slice(1)}`;
         },
 
+        // "Waiting for your reply" with the polls you answered here put back where they were, so you can
+        // double-check the dates; each stays until you close it (or the page reloads).
+        get awaitingShown() {
+            const list = this.agenda.awaiting.slice();
+            for (const h of this.heldPolls) {
+                if (!list.some((p) => p.poll_id === h.poll.poll_id)) list.splice(Math.min(h.index, list.length), 0, h.poll);
+            }
+            return list;
+        },
+        pollAnswered(p) {
+            return !this.agenda.awaiting.some((a) => a.poll_id === p.poll_id);
+        },
+        closeHeldPoll(p) {
+            this.heldPolls = this.heldPolls.filter((h) => h.poll.poll_id !== p.poll_id);
+        },
+
         async reply(participation, s) {
             if (this.busy) return;
             this.busy = true;
+            const shown = this.awaitingShown;
+            const poll = shown.find((p) => p.sessions.some((x) => x.id === s.id));
             try {
                 const response = await fetch(`/api/campaigns/${encodeURIComponent(s.campaign.id)}/sessions/${encodeURIComponent(s.id)}/responses`, {
                     method: 'POST',
@@ -527,6 +546,11 @@ window.dashboardPage = function () {
                     this.showMessage(data.error || 'Failed to send your reply', 'error');
                 } else {
                     this.showMessage(`Your reply for ${s.campaign.title}: ${replyWord(participation)}`, 'success');
+                    if (poll) {
+                        s.current_user_participation = participation;
+                        const held = { poll, index: shown.indexOf(poll) };
+                        this.heldPolls = this.heldPolls.filter((h) => h.poll.poll_id !== poll.poll_id).concat(held);
+                    }
                 }
                 await this.loadAgenda(true);
             } catch (error) {

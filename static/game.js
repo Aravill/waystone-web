@@ -20,6 +20,7 @@ window.gamePage = function () {
         showAll: false,
         taleOpen: false, // phones fold a long tale to three lines
         taleCanFold: false,
+        replyHeld: null, // the phone reply block's row once you replied in it: it stays until you close it
         selectedId: null, // a session id from upcoming or played, or 'poll:{id}' for a poll's Ahead row; null shows the company
         panelOpened: false, // the first load picks the opening selection, later loads keep it
         recording: false,
@@ -301,8 +302,17 @@ window.gamePage = function () {
         },
         // The Ahead row the viewer owes a reply on (a session, or a poll with a date they haven't answered):
         // the phone layout shows it right under the lede, with a reply row per date.
+        // A row you replied in stays (to double-check the dates) until you close it, even once every date has a reply.
         get replyRow() {
-            return this.aheadRows.find((r) => r.dates.some((d) => this.awaitsMe(d))) || null;
+            const held = this.replyHeld && this.aheadRows.find((r) => r.id === this.replyHeld);
+            return held || this.aheadRows.find((r) => r.dates.some((d) => this.awaitsMe(d))) || null;
+        },
+        get replyDone() {
+            return !!this.replyRow && !this.replyRow.dates.some((d) => this.awaitsMe(d));
+        },
+        replyInBlock(participation, d) {
+            this.replyHeld = this.replyRow?.id || null;
+            this.reply(participation, d);
         },
         // The DM, then each player with how many played sessions they attended.
         get company() {
