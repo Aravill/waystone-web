@@ -225,34 +225,12 @@ button.wikilink {
     display: none !important;
 }
 
-/* The band (top bar, box headings, dialog headers): parchment in the light theme, dark in the dark one. */
+/* The band (top bar, box headings, dialog headers) is --cx-bar* in palettes.css: parchment in the light theme,
+   dark in the dark one. */
 .codex-page {
-    --cx-bar: var(--folio);
-    --cx-bar-text: var(--ink);
-    --cx-bar-accent: var(--rubric);
-    --cx-bar-line: var(--line);
-    --cx-bar-fill: var(--bg);
     --cx-soft: color-mix(in srgb, var(--ink) 16%, transparent);
     --cx-hover: color-mix(in srgb, var(--ink) 9%, transparent);
     --cx-top-h: 3.5rem;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .codex-page {
-        --cx-bar: #0C0A07;
-        --cx-bar-text: #E8DCC4;
-        --cx-bar-accent: #D9735C;
-        --cx-bar-line: rgba(232, 220, 196, 0.2);
-        --cx-bar-fill: #2A231B;
-    }
-}
-
-:root[data-theme="dark"] .codex-page {
-    --cx-bar: #0C0A07;
-    --cx-bar-text: #E8DCC4;
-    --cx-bar-accent: #D9735C;
-    --cx-bar-line: rgba(232, 220, 196, 0.2);
-    --cx-bar-fill: #2A231B;
 }
 
 /* Top bar */

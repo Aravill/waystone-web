@@ -1,28 +1,6 @@
 /* Codex books (static/codex-books.js): the shelf on the Codices home and the one book on a game page.
    Spec: CODEX_BOOK_DESIGN_GUIDE.md. Shared by codex.html and game.html (one URL, one ?v=). */
-.codex-page, .page-game {
-    /* leather dyes, how much of a dye survives the theme, the tooling, the leaves */
-    --bk-dye-1: #46545C; --bk-dye-2: #5B4634; --bk-dye-3: #5A4450; --bk-dye-4: #4F5B42;
-    --bk-dye-5: #8A6642; --bk-dye-6: #6E5B3A; --bk-dye-7: #3C4761; --bk-dye-8: #5F5A55;
-    --bk-dye-mix: 100%;
-    --bk-dye-ground: #16120E;
-    --bk-tool: #F2EAD8;
-    --bk-paper: #F8F2E4;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) :is(.codex-page, .page-game) {
-        --bk-dye-mix: 58%;
-        --bk-tool: #E8DCC4;
-        --bk-paper: #1D1812;
-    }
-}
-
-:root[data-theme="dark"] :is(.codex-page, .page-game) {
-    --bk-dye-mix: 58%;
-    --bk-tool: #E8DCC4;
-    --bk-paper: #1D1812;
-}
+/* The --bk-* tokens (leather dyes, how much a dye survives the theme, the tooling, the leaves) are in palettes.css. */
 
 /* Codex cards */
 /* The shelf: Codices home books (static/codex-books.js). Sizes are in --u, so the art scales as one and its

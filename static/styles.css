@@ -198,73 +198,25 @@
 }
 
 :root {
-    --bg: #F2EAD8; --cloth: #FBF6EC; --folio: #E6DBC2; --ink: #2B241C; --muted: #6B5E4B;
-    --line: rgba(43, 36, 28, 0.4);
-    --ctl: rgba(43, 36, 28, 0.64);
-    --rubric: #8E2A1E; --verdigris: #355E52; --ochre: #7A5A12;
-    --backdrop: var(--folio);
-    --btn-gilt: #A97D1E; --btn-hot: #FFF6D6; --btn-orn: #E0BC62; --btn-orn-hi: #F0CE78; --btn-ink-hi: #473B2D; --btn-press: #120E0A; --btn-rub-press: #6C1D14; --btn-rub-press-fg: #F2EAD8;
-    --shadow: rgba(43, 36, 28, 0.24);
-    --scrim: rgba(43, 36, 28, 0.55);
-    --flash-lift: #fff;
-    /* Surfaces of their own (STYLE_GUIDE.md, Colour): the desk around the page column, cards and boxes on it,
-       and the header band. Inside the band and on a surface the base tokens are remapped (see below). */
-    --desk: #DCCDB0; --surface: #FBF6EC;
-    --head: #2F2219; --head-ink: #F2EAD8; --head-muted: #C8B693; --head-accent: #E8936C; --head-rule: #A97D1E;
-    /* Game dyes: each game gets one, hashed from its id (gameDye in campaigns.js), mixed by --dye-mix into its banner's
-       cloth and its game page's head. Text on the mix keeps 4.5:1. */
-    --dye-1: #3358A8; --dye-2: #2A8A72; --dye-3: #C8901E; --dye-4: #6E8A22;
-    --dye-5: #8A4A90; --dye-6: #1E7E98; --dye-7: #A8582A; --dye-8: #5A6AB8; --dye-mix: 22%; --dye-muted: 45%;
-    /* How much a state colour tints its tag (--state-mix), a person's dye their avatar (--who-mix) and a codex's dye
-       its page list (--codex-mix). */
-    --state-mix: 12%; --who-mix: 26%; --codex-mix: 14%;
-    /* A game's dye is its status colour (gameDye in campaigns.js), the same as its status badge. */
-    --dye-pitch: var(--rubric); --dye-ongoing: #3D7A4C; --dye-hiatus: var(--ochre);
-    --dye-finished: var(--muted); --dye-cancelled: var(--muted);
-    --cx-backdrop: rgba(10, 8, 6, 0.78);
+    /* Every colour token (--bg, --ink, --rubric, the surfaces, header band, dyes, buttons, logo) is in palettes.css,
+       one block per palette. Only what no palette changes stays here. */
     color-scheme: light;
     --font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
     --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
     --font-title: 'IM Fell English SC', 'Waystone Fell', serif;
     --font-black: 'UnifrakturMaguntia', serif;
-    /* Logo smoulder: halo and flare colours, and the gilt edge the letters get while it breathes */
-    --logo-glow: #B8470E; --logo-ember: #C2410C; --logo-edge: #B8860B;
     /* Standing-stone brand mark, used as a CSS mask so it follows currentColor */
     --stone-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 56'%3E%3Cg fill='none' stroke='black' stroke-width='3'%3E%3Cpath d='M8 54L10 14Q22 0 34 14L36 54Z'/%3E%3Cpath d='M22 18V42M16 26L22 32L28 26'/%3E%3Cpath d='M2 54H42'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        --bg: #16120E; --cloth: #160D0D; --folio: #2A231B; --ink: #E8DCC4; --muted: #A8997F;
-        --line: rgba(232, 220, 196, 0.3);
-        --ctl: rgba(232, 220, 196, 0.5);
-        --rubric: #D9735C; --verdigris: #7FB09E; --ochre: #D4A94A;
-        --logo-glow: #E0912F; --logo-ember: #FF8A3D; --logo-edge: transparent;
-        --backdrop: rgba(0, 0, 0, 0.6);
-        --btn-gilt: #8C6516; --btn-hot: #FFE08A; --btn-orn: #8C6516; --btn-orn-hi: #7A5410; --btn-ink-hi: #F7EEDA; --btn-press: #CBBD9F; --btn-rub-press: #8F3524; --btn-rub-press-fg: #F7EEDA;
-        --shadow: rgba(0, 0, 0, 0.7);
-        --scrim: rgba(0, 0, 0, 0.74);
-        --desk: #0B0907; --surface: #1F1913; --cloth: #221414;
-        --head: #2A1D14; --head-ink: #E8DCC4; --head-muted: #B5A486; --head-accent: #E08A6A; --head-rule: #8C6516;
-        --dye-3: #9A7020; --dye-4: #5E7A1E; --dye-mix: 20%; --dye-muted: 35%; --dye-ongoing: #4E9A72; --state-mix: 16%; --who-mix: 30%; --codex-mix: 16%;
         color-scheme: dark;
     }
 }
 
 :root[data-theme="dark"] {
-    --bg: #16120E; --cloth: #160D0D; --folio: #2A231B; --ink: #E8DCC4; --muted: #A8997F;
-    --line: rgba(232, 220, 196, 0.3);
-    --ctl: rgba(232, 220, 196, 0.5);
-    --rubric: #D9735C; --verdigris: #7FB09E; --ochre: #D4A94A;
-    --logo-glow: #E0912F; --logo-ember: #FF8A3D; --logo-edge: transparent;
-    --backdrop: rgba(0, 0, 0, 0.6);
-    --btn-gilt: #8C6516; --btn-hot: #FFE08A; --btn-orn: #8C6516; --btn-orn-hi: #7A5410; --btn-ink-hi: #F7EEDA; --btn-press: #CBBD9F; --btn-rub-press: #8F3524; --btn-rub-press-fg: #F7EEDA;
-    --shadow: rgba(0, 0, 0, 0.7);
-    --scrim: rgba(0, 0, 0, 0.74);
-    --desk: #0B0907; --surface: #1F1913; --cloth: #221414;
-    --head: #2A1D14; --head-ink: #E8DCC4; --head-muted: #B5A486; --head-accent: #E08A6A; --head-rule: #8C6516;
-    --dye-3: #9A7020; --dye-4: #5E7A1E; --dye-mix: 20%; --dye-muted: 35%; --dye-ongoing: #4E9A72; --state-mix: 16%; --who-mix: 30%; --codex-mix: 16%;
     color-scheme: dark;
 }
 
