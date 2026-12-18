@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=26"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=123">
+    <link rel="stylesheet" href="/static/styles.css?v=124">
     <link rel="stylesheet" href="/static/notifications.css?v=17">
     <link rel="stylesheet" href="/static/codex-books.css?v=1" data-turbo-track="dynamic">
     <link rel="stylesheet" href="/static/codex.css?v=72" data-turbo-track="dynamic">
@@ -18,7 +18,7 @@
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=24"></script>
+    <script defer src="/static/notifications.js?v=25"></script>
     <script defer src="/static/campaigns.js?v=84"></script>
     <script defer src="/static/codex-editor.js?v=11"></script>
     <script defer src="/static/codex-graph.js?v=7"></script>
@@ -380,9 +380,9 @@
                                 </template>
                             </ul>
                             <p class="cx-pager" x-show="home.recent.length > CODEX_LIST_PAGE">
-                            <button type="button" class="text-link" :disabled="pagers.homeRecent === 0" @click="turnPage(home.recent, 'homeRecent', -1)" aria-label="Newer changes">‹ Newer</button>
+                            <button type="button" class="text-link" :disabled="pagers.homeRecent === 0" @click="turnPage(home.recent, 'homeRecent', -1)" aria-label="Newer changes">Newer</button>
                             <span x-text="pageRange(home.recent, 'homeRecent')"></span>
-                            <button type="button" class="text-link" :disabled="pagerAtEnd(home.recent, 'homeRecent')" @click="turnPage(home.recent, 'homeRecent', 1)" aria-label="Older changes">Older ›</button>
+                            <button type="button" class="text-link" :disabled="pagerAtEnd(home.recent, 'homeRecent')" @click="turnPage(home.recent, 'homeRecent', 1)" aria-label="Older changes">Older</button>
                         </p>
                         </section>
                     </div>
@@ -933,9 +933,9 @@
                             </template>
                         </ul>
                         <p class="cx-pager" x-show="codex.wanted.length > CODEX_LIST_PAGE">
-                            <button type="button" class="text-link" :disabled="pagers.wanted === 0" @click="turnPage(codex.wanted, 'wanted', -1)" aria-label="Previous wanted pages">‹ Previous</button>
+                            <button type="button" class="text-link" :disabled="pagers.wanted === 0" @click="turnPage(codex.wanted, 'wanted', -1)" aria-label="Previous wanted pages">Previous</button>
                             <span x-text="pageRange(codex.wanted, 'wanted')"></span>
-                            <button type="button" class="text-link" :disabled="pagerAtEnd(codex.wanted, 'wanted')" @click="turnPage(codex.wanted, 'wanted', 1)" aria-label="Next wanted pages">Next ›</button>
+                            <button type="button" class="text-link" :disabled="pagerAtEnd(codex.wanted, 'wanted')" @click="turnPage(codex.wanted, 'wanted', 1)" aria-label="Next wanted pages">Next</button>
                         </p>
                     </section>
                 </template>
@@ -949,9 +949,9 @@
                             </template>
                         </ul>
                         <p class="cx-pager" x-show="codex.recent.length > CODEX_LIST_PAGE">
-                            <button type="button" class="text-link" :disabled="pagers.recent === 0" @click="turnPage(codex.recent, 'recent', -1)" aria-label="Newer changes">‹ Newer</button>
+                            <button type="button" class="text-link" :disabled="pagers.recent === 0" @click="turnPage(codex.recent, 'recent', -1)" aria-label="Newer changes">Newer</button>
                             <span x-text="pageRange(codex.recent, 'recent')"></span>
-                            <button type="button" class="text-link" :disabled="pagerAtEnd(codex.recent, 'recent')" @click="turnPage(codex.recent, 'recent', 1)" aria-label="Older changes">Older ›</button>
+                            <button type="button" class="text-link" :disabled="pagerAtEnd(codex.recent, 'recent')" @click="turnPage(codex.recent, 'recent', 1)" aria-label="Older changes">Older</button>
                         </p>
                     </section>
                 </template>
@@ -1134,7 +1134,7 @@
                                 <div><label for="dEvYear">Year</label><input type="number" id="dEvYear" step="1" inputmode="numeric" x-model="dlg.year"></div>
                                 <div><label for="dEvMonth">Month <span class="muted">(optional)</span></label>
                                     <select id="dEvMonth" x-model="dlg.month">
-                                        <option value="">—</option>
+                                        <option value="">None</option>
                                         <template x-for="o in monthOptions" :key="o.n"><option :value="String(o.n)" x-text="o.label" :selected="String(o.n) === dlg.month"></option></template>
                                     </select>
                                 </div>
@@ -1266,7 +1266,7 @@
                         <div class="form-group">
                             <label for="dTplBody">Text</label>
                             <textarea id="dTplBody" class="cx-tpl-body" rows="12" spellcheck="false" x-model="dlg.body"></textarea>
-                            <p class="hint">Write {{title}} where the page's title should go and {{date}} for the day it's made. [[ ]] leaves an empty link to fill in.</p>
+                            <p class="hint">Write {{title}} where the page’s title should go and {{date}} for the day it’s made. [[ ]] leaves an empty link to fill in.</p>
                         </div>
                     </div>
                 </template>

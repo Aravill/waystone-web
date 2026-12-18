@@ -77,7 +77,7 @@ test('the admin page shows the invite link once a user is added', async ({ page,
 
   const url = page.locator('code', { hasText: '/invite/' });
   await expect(url).toBeVisible();
-  await expect(page.getByText("Shown once: it can't be retrieved later.")).toBeVisible();
+  await expect(page.getByText("Shown once: it can’t be retrieved later.")).toBeVisible();
   const link = (await url.textContent()) || '';
   const list = await (await invites.admin.get('/api/admin/users')).json();
   invites.track(list.find((u) => u.username === username).id);

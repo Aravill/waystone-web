@@ -38,7 +38,7 @@ test('a poll of three dates: confirm one, the others go, one notification each',
         const dialog = page.getByRole('dialog', { name: 'Suggest dates' });
         await dialog.getByLabel(`Start on ${shortDay(d1)}`).fill('19:00');
         await dialog.getByLabel(`Length on ${shortDay(d1)}`).selectOption('240');
-        await dialog.getByRole('button', { name: "Use the first row's time for all" }).click();
+        await dialog.getByRole('button', { name: "Use the first row’s time for all" }).click();
         const posted = page.waitForResponse((r) => /\/polls$/.test(r.url()) && r.request().method() === 'POST');
         await dialog.getByRole('button', { name: 'Suggest 3 dates' }).click();
         const poll = await (await posted).json();

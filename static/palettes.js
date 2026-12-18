@@ -9,7 +9,7 @@
 (function () {
     const L = (o) => o;
     const SITE_LIGHT = L({
-        'dye-pitch': 'var(--rubric)', 'dye-ongoing': 'var(--verdigris)', 'dye-hiatus': 'var(--ochre)', 'dye-finished': 'var(--muted)', 'dye-cancelled': 'var(--muted)',
+        'dye-pitch': 'var(--rubric)', 'dye-ongoing': '#3D7A4C', 'dye-hiatus': 'var(--ochre)', 'dye-finished': 'var(--muted)', 'dye-cancelled': 'var(--muted)',
         'bg': '#F2EAD8', 'cloth': '#FBF6EC', 'folio': '#E6DBC2', 'ink': '#2B241C', 'muted': '#6B5E4B',
         'desk': '#DCCDB0', 'surface': '#FBF6EC',
         'head': '#2F2219', 'head-ink': '#F2EAD8', 'head-muted': '#C8B693', 'head-accent': '#E8936C', 'head-rule': '#A97D1E',
