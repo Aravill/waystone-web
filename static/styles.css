@@ -196,7 +196,7 @@
 }
 
 :root {
-    --bg: #F2EAD8; --cloth: #F2EAD8; --folio: #E6DBC2; --ink: #2B241C; --muted: #6B5E4B;
+    --bg: #F2EAD8; --cloth: #FBF6EC; --folio: #E6DBC2; --ink: #2B241C; --muted: #6B5E4B;
     --line: rgba(43, 36, 28, 0.4);
     --ctl: rgba(43, 36, 28, 0.64);
     --rubric: #8E2A1E; --verdigris: #355E52; --ochre: #7A5A12;
@@ -205,6 +205,10 @@
     --shadow: rgba(43, 36, 28, 0.24);
     --scrim: rgba(43, 36, 28, 0.55);
     --flash-lift: #fff;
+    /* Surfaces of their own (STYLE_GUIDE.md, Colour): the desk around the page column, cards and boxes on it,
+       and the header band. Inside the band and on a surface the base tokens are remapped (see below). */
+    --desk: #DCCDB0; --surface: #FBF6EC;
+    --head: #2F2219; --head-ink: #F2EAD8; --head-muted: #C8B693; --head-accent: #E8936C; --head-rule: #A97D1E;
     --cx-backdrop: rgba(10, 8, 6, 0.78);
     color-scheme: light;
     --font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -229,6 +233,8 @@
         --btn-gilt: #8C6516; --btn-hot: #FFE08A; --btn-orn: #8C6516; --btn-orn-hi: #7A5410; --btn-ink-hi: #F7EEDA; --btn-press: #CBBD9F; --btn-rub-press: #8F3524; --btn-rub-press-fg: #F7EEDA;
         --shadow: rgba(0, 0, 0, 0.7);
         --scrim: rgba(0, 0, 0, 0.74);
+        --desk: #0B0907; --surface: #1F1913; --cloth: #221414;
+        --head: #2A1D14; --head-ink: #E8DCC4; --head-muted: #B5A486; --head-accent: #E08A6A; --head-rule: #8C6516;
         color-scheme: dark;
     }
 }
@@ -243,6 +249,8 @@
     --btn-gilt: #8C6516; --btn-hot: #FFE08A; --btn-orn: #8C6516; --btn-orn-hi: #7A5410; --btn-ink-hi: #F7EEDA; --btn-press: #CBBD9F; --btn-rub-press: #8F3524; --btn-rub-press-fg: #F7EEDA;
     --shadow: rgba(0, 0, 0, 0.7);
     --scrim: rgba(0, 0, 0, 0.74);
+    --desk: #0B0907; --surface: #1F1913; --cloth: #221414;
+    --head: #2A1D14; --head-ink: #E8DCC4; --head-muted: #B5A486; --head-accent: #E08A6A; --head-rule: #8C6516;
     color-scheme: dark;
 }
 
@@ -264,12 +272,79 @@ html { scrollbar-gutter: stable; }
 
 body {
     font: 1rem/1.55 var(--font-text);
-    background: var(--bg);
+    background: var(--desk);
     color: var(--ink);
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     overflow-x: clip;
+}
+
+/* The page column: a sheet of --bg on the darker desk, as wide as .container, fixed behind everything (z-index -1
+   in the root stacking context, so body must never become one). The Codices fill the window and have no column. */
+:root {
+    /* The page's own values, for things inside the header band or a surface that must look like the page again. */
+    --pg-bg: var(--bg); --pg-ink: var(--ink); --pg-muted: var(--muted); --pg-rubric: var(--rubric);
+    --pg-line: var(--line); --pg-ctl: var(--ctl); --pg-folio: var(--folio);
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: min(100%, 74rem);
+    transform: translateX(-50%);
+    background: var(--bg);
+    box-shadow: 0 0 2.5rem var(--shadow);
+    pointer-events: none;
+}
+
+body.codex-page {
+    background: var(--bg);
+}
+
+body.codex-page::before {
+    content: none;
+}
+
+/* Cards and boxes have a fill of their own; inside one, --bg means that fill, so knock-outs and inverse buttons follow. */
+.card, .modal-content, .profile-card, .home-start, .home-push, .consent-card, .char-card, .next-card, .open-card, .rl {
+    --bg: var(--surface);
+    background: var(--bg);
+}
+
+.campaign-item {
+    --bg: var(--cloth);
+}
+
+/* The header band: the base tokens are remapped to the --head-* ones, and its drop-down panels look like the page again. */
+.header {
+    --bg: var(--head); --ink: var(--head-ink); --muted: var(--head-muted); --rubric: var(--head-accent);
+    --line: color-mix(in srgb, var(--head-ink) 35%, transparent);
+    --ctl: color-mix(in srgb, var(--head-ink) 55%, transparent);
+    --folio: color-mix(in srgb, var(--head-ink) 12%, var(--head));
+    color: var(--ink);
+}
+
+.header::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    left: -100vmax;
+    right: -100vmax;
+    background: var(--head);
+    pointer-events: none;
+}
+
+.header :is(.user-menu-panel, .notif-panel) {
+    --bg: var(--pg-bg); --ink: var(--pg-ink); --muted: var(--pg-muted); --rubric: var(--pg-rubric);
+    --line: var(--pg-line); --ctl: var(--pg-ctl); --folio: var(--pg-folio);
+    color: var(--ink);
 }
 
 :focus-visible {
@@ -311,7 +386,7 @@ a {
     left: -100vmax;
     right: -100vmax;
     bottom: -3px;
-    border-bottom: 3px double var(--ink);
+    border-bottom: 3px double var(--head-rule);
     pointer-events: none;
 }
 
