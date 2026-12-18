@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#F2EEEB">
     <script src="/static/theme.js?v=28"></script>
     <link rel="stylesheet" href="/static/palettes.css?v=5">
-    <link rel="stylesheet" href="/static/styles.css?v=126">
+    <link rel="stylesheet" href="/static/styles.css?v=127">
     <link rel="stylesheet" href="/static/notifications.css?v=17">
     <style data-turbo-track="dynamic">
         .password-rules { list-style: none; margin: 10px 0 0; padding: 0; font-size: 0.85em; color: var(--muted); }
@@ -94,21 +94,20 @@
                                 <template x-if="isSelf && !profile.user.deleted">
                                     <h2 class="profile-display-name profile-display-name--own">
                                         <template x-if="editing !== 'name'">
-                                            <button type="button" class="profile-name-btn" @click="startEdit()" aria-label="Edit your name">
+                                            <button type="button" class="profile-name-btn" @click="startEdit()" aria-label="Edit your name" title="Your name, shown to everyone instead of your username. Click to change it.">
                                                 <span x-text="profile.display_name || 'Unknown User'"></span>
                                                 <span class="profile-name-pencil" aria-hidden="true"><svg viewBox="0 0 24 24" width="1rem" height="1rem" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></span>
                                             </button>
                                         </template>
                                         <template x-if="editing === 'name'">
-                                            <input type="text" class="profile-edit-input profile-edit-input--title" x-model="editValue" maxlength="64" :placeholder="profile.user.username" aria-label="Your name" x-init="$nextTick(() => $el.focus())" @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()" @blur="saveEdit()">
+                                            <input type="text" class="profile-edit-input profile-edit-input--title" x-model="editValue" maxlength="64" :placeholder="profile.user.username" aria-label="Your name" title="Enter saves, Esc cancels" x-init="$nextTick(() => $el.select())" @keydown.enter.prevent="saveEdit()" @keydown.escape.prevent="cancelEdit()" @blur="saveEdit()">
                                         </template>
                                     </h2>
                                 </template>
-                                <p class="profile-meta profile-hint" x-show="isSelf && editing === 'name'">Shown to everyone instead of your username. Enter saves, Esc cancels.</p>
                                 <p class="profile-consent-link" x-show="profile.can_read_consent"><a class="text-link" :href="'/profile/consent?user_id=' + encodeURIComponent(profile.user.id)">Consent form</a></p>
                                 <template x-if="!profile.user.deleted">
                                     <div>
-                            <p class="profile-meta" x-show="profile.user.username"><strong>Username:</strong> <span x-text="profile.user.username"></span></p>
+                            <p class="profile-meta" x-show="profile.user.username" :title="isSelf ? 'Your username: you sign in with it. Only an admin can change it.' : null"><strong>Username:</strong> <span x-text="profile.user.username"></span></p>
                                     </div>
                                 </template>
                             </div>

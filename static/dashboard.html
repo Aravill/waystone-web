@@ -10,8 +10,8 @@
     <meta name="theme-color" content="#F2EEEB">
     <script src="/static/theme.js?v=28"></script>
     <link rel="stylesheet" href="/static/palettes.css?v=5">
-    <link rel="stylesheet" href="/static/styles.css?v=126">
-    <link rel="stylesheet" href="/static/dashboard.css?v=20" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/styles.css?v=127">
+    <link rel="stylesheet" href="/static/dashboard.css?v=21" data-turbo-track="dynamic">
     <link rel="stylesheet" href="/static/notifications.css?v=17">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
@@ -20,7 +20,7 @@
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=25"></script>
     <script defer src="/static/campaigns.js?v=84"></script>
-    <script defer src="/static/dashboard.js?v=13"></script>
+    <script defer src="/static/dashboard.js?v=14"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="dashboardPage()">
@@ -251,10 +251,10 @@
                     </template>
                 </section>
 
-                <section x-show="agenda.awaiting.length > 0" aria-labelledby="awaitsHeading">
+                <section x-show="awaitingShown.length > 0" aria-labelledby="awaitsHeading">
                     <h2 id="awaitsHeading" class="section-header">Waiting for your reply</h2>
                     <div class="rl-list">
-                        <template x-for="p in agenda.awaiting" :key="p.poll_id">
+                        <template x-for="p in awaitingShown" :key="p.poll_id">
                             <article class="rl">
                                 <div class="rl-day">
                                     <span x-text="dayParts(p.sessions[0]).month"></span>
@@ -276,6 +276,7 @@
                                             </div>
                                         </template>
                                     </div>
+                                    <p class="rl-done" x-show="pollAnswered(p)"><span>All dates answered.</span> <button type="button" class="btn btn--plain btn--sm" @click="closeHeldPoll(p)">Close</button></p>
                                 </div>
                             </article>
                         </template>

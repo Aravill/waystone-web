@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#F2EEEB">
     <script src="/static/theme.js?v=28"></script>
     <link rel="stylesheet" href="/static/palettes.css?v=5">
-    <link rel="stylesheet" href="/static/styles.css?v=126">
+    <link rel="stylesheet" href="/static/styles.css?v=127">
     <link rel="stylesheet" href="/static/notifications.css?v=17">
     <link rel="stylesheet" href="/static/codex-books.css?v=2" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
@@ -22,7 +22,7 @@
     <script defer src="/static/campaigns.js?v=84"></script>
     <script defer src="/static/characters.js?v=7"></script>
     <script defer src="/static/codex-books.js?v=2"></script>
-    <script defer src="/static/game.js?v=27"></script>
+    <script defer src="/static/game.js?v=28"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="page-game" x-data="gamePage()">
@@ -86,20 +86,20 @@
 
                             <!-- Phones: the reply you owe sits right under the lede, before the tale -->
                             <template x-if="replyRow">
-                                <div class="game-reply-block panel-session awaits-reply">
+                                <div class="game-reply-block panel-session" :class="{ 'awaits-reply': !replyDone }">
                                     <div class="panel-session-head">
                                         <span class="panel-session-time" x-text="replyRow.kind === 'poll' ? pollRangeLabel(replyRow.dates) : formatShort(replyRow.s.date)"></span>
                                         <span class="panel-status-tag" :class="replyRow.kind === 'poll' ? 'chip-Suggested' : `chip-${replyRow.s.status}`" x-text="replyRow.kind === 'poll' ? 'Poll' : replyRow.s.status"></span>
                                     </div>
                                     <p class="panel-session-meta" x-text="replyBlockMeta(replyRow)"></p>
-                                    <p class="game-reply-who"><a href="#gamePanel" @click.prevent="pick(replyRow.id)">Who?</a></p>
+                                    <p class="game-reply-who"><a href="#gamePanel" @click.prevent="pick(replyRow.id)">Who?</a> <button type="button" class="btn btn--plain btn--sm" x-show="replyDone" @click="replyHeld = null">Close</button></p>
                                     <template x-for="d in replyRow.dates" :key="d.id">
                                         <div class="reply-date">
                                             <p class="reply-date-label" x-show="replyRow.kind === 'poll'"><span x-text="formatShort(d.date)"></span> <span x-text="upcomingTime(d)"></span></p>
                                             <div class="session-actions session-replies" role="group" :aria-label="replyRow.kind === 'poll' ? 'Your reply for ' + formatShort(d.date) : 'Your reply'">
-                                                <button type="button" class="btn-response btn-response--accepted" :class="{ 'selected': d.current_user_participation === 'Accepted' }" :aria-pressed="d.current_user_participation === 'Accepted'" :disabled="busy" @click="reply('Accepted', d)">Yes</button>
-                                                <button type="button" class="btn-response btn-response--tentative" :class="{ 'selected': d.current_user_participation === 'Tentative' }" :aria-pressed="d.current_user_participation === 'Tentative'" :disabled="busy" @click="reply('Tentative', d)">Maybe</button>
-                                                <button type="button" class="btn-response btn-response--declined" :class="{ 'selected': d.current_user_participation === 'Declined' }" :aria-pressed="d.current_user_participation === 'Declined'" :disabled="busy" @click="reply('Declined', d)">No</button>
+                                                <button type="button" class="btn-response btn-response--accepted" :class="{ 'selected': d.current_user_participation === 'Accepted' }" :aria-pressed="d.current_user_participation === 'Accepted'" :disabled="busy" @click="replyInBlock('Accepted', d)">Yes</button>
+                                                <button type="button" class="btn-response btn-response--tentative" :class="{ 'selected': d.current_user_participation === 'Tentative' }" :aria-pressed="d.current_user_participation === 'Tentative'" :disabled="busy" @click="replyInBlock('Tentative', d)">Maybe</button>
+                                                <button type="button" class="btn-response btn-response--declined" :class="{ 'selected': d.current_user_participation === 'Declined' }" :aria-pressed="d.current_user_participation === 'Declined'" :disabled="busy" @click="replyInBlock('Declined', d)">No</button>
                                             </div>
                                         </div>
                                     </template>
