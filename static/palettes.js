@@ -9,7 +9,9 @@
 (function () {
     const L = (o) => o;
     const SITE_LIGHT = L({
-        'bg': '#F2EAD8', 'cloth': '#F2EAD8', 'folio': '#E6DBC2', 'ink': '#2B241C', 'muted': '#6B5E4B',
+        'bg': '#F2EAD8', 'cloth': '#FBF6EC', 'folio': '#E6DBC2', 'ink': '#2B241C', 'muted': '#6B5E4B',
+        'desk': '#DCCDB0', 'surface': '#FBF6EC',
+        'head': '#2F2219', 'head-ink': '#F2EAD8', 'head-muted': '#C8B693', 'head-accent': '#E8936C', 'head-rule': '#A97D1E',
         'line': 'rgba(43, 36, 28, 0.4)', 'ctl': 'rgba(43, 36, 28, 0.64)',
         'rubric': '#8E2A1E', 'verdigris': '#355E52', 'ochre': '#7A5A12',
         'backdrop': 'var(--folio)',
@@ -25,7 +27,9 @@
         'bk-dye-mix': '100%', 'bk-dye-ground': '#16120E', 'bk-tool': '#F2EAD8', 'bk-paper': '#F8F2E4',
     });
     const SITE_DARK = L({
-        'bg': '#16120E', 'cloth': '#160D0D', 'folio': '#2A231B', 'ink': '#E8DCC4', 'muted': '#A8997F',
+        'bg': '#16120E', 'cloth': '#221414', 'folio': '#2A231B', 'ink': '#E8DCC4', 'muted': '#A8997F',
+        'desk': '#0B0907', 'surface': '#1F1913',
+        'head': '#2A1D14', 'head-ink': '#E8DCC4', 'head-muted': '#B5A486', 'head-accent': '#E08A6A', 'head-rule': '#8C6516',
         'line': 'rgba(232, 220, 196, 0.3)', 'ctl': 'rgba(232, 220, 196, 0.5)',
         'rubric': '#D9735C', 'verdigris': '#7FB09E', 'ochre': '#D4A94A',
         'backdrop': 'rgba(0, 0, 0, 0.6)',
@@ -42,7 +46,8 @@
     });
 
     window.WAYSTONE_PALETTE_GROUPS = [
-        { name: 'Surfaces', tokens: ['bg', 'cloth', 'folio', 'backdrop'] },
+        { name: 'Surfaces', tokens: ['bg', 'desk', 'surface', 'cloth', 'folio', 'backdrop'] },
+        { name: 'Header band', tokens: ['head', 'head-ink', 'head-muted', 'head-accent', 'head-rule'] },
         { name: 'Text & lines', tokens: ['ink', 'muted', 'line', 'ctl'] },
         { name: 'Accents', tokens: ['rubric', 'verdigris', 'ochre'] },
         { name: 'Buttons', tokens: ['btn-gilt', 'btn-hot', 'btn-orn', 'btn-orn-hi', 'btn-ink-hi', 'btn-press', 'btn-rub-press', 'btn-rub-press-fg'] },
@@ -58,7 +63,9 @@
             id: 'night-ledger', name: 'Night ledger',
             note: 'Cool slate and blue-grey with a brass accent.',
             light: {
-                'bg': '#EDEFF2', 'cloth': '#E3E7EC', 'folio': '#DAE0E8', 'ink': '#1A2230', 'muted': '#52607A',
+                'bg': '#EDEFF2', 'cloth': '#F8F9FB', 'folio': '#DAE0E8', 'ink': '#1A2230', 'muted': '#52607A',
+                'desk': '#D3D9E2', 'surface': '#F8F9FB',
+                'head': '#1B2432', 'head-ink': '#EDEFF2', 'head-muted': '#AEB8C7', 'head-accent': '#D6AE55', 'head-rule': '#9A7A2E',
                 'line': 'rgba(26, 34, 48, 0.4)', 'ctl': 'rgba(26, 34, 48, 0.64)',
                 'rubric': '#7F5B10', 'verdigris': '#2F5F6B', 'ochre': '#7A5A12',
                 'btn-gilt': '#9A7A2E', 'btn-hot': '#FFF3CC', 'btn-orn': '#D2B56A', 'btn-orn-hi': '#E3C985',
@@ -66,7 +73,9 @@
                 'shadow': 'rgba(26, 34, 48, 0.24)', 'scrim': 'rgba(26, 34, 48, 0.55)',
             },
             dark: {
-                'bg': '#10151D', 'cloth': '#0C1118', 'folio': '#1B2432', 'ink': '#DCE3EE', 'muted': '#93A0B5',
+                'bg': '#10151D', 'cloth': '#182030', 'folio': '#1B2432', 'ink': '#DCE3EE', 'muted': '#93A0B5',
+                'desk': '#080B10', 'surface': '#182030',
+                'head': '#1B2432', 'head-ink': '#DCE3EE', 'head-muted': '#9AA6B8', 'head-accent': '#D6AE55', 'head-rule': '#8A6C22',
                 'line': 'rgba(220, 227, 238, 0.3)', 'ctl': 'rgba(220, 227, 238, 0.5)',
                 'rubric': '#D6AE55', 'verdigris': '#7FB3C4', 'ochre': '#D4A94A',
                 'btn-gilt': '#8A6C22', 'btn-hot': '#FFE9A8', 'btn-orn': '#8A6C22', 'btn-orn-hi': '#75591A',
@@ -80,7 +89,9 @@
             id: 'moss-vellum', name: 'Moss & vellum',
             note: 'Greener: mossy surfaces, vellum paper, clay accent.',
             light: {
-                'bg': '#EEF0E2', 'cloth': '#EEF0E2', 'folio': '#DFE4CE', 'ink': '#1F2A1C', 'muted': '#566349',
+                'bg': '#EEF0E2', 'cloth': '#F7F8EF', 'folio': '#DFE4CE', 'ink': '#1F2A1C', 'muted': '#566349',
+                'desk': '#CDD3BA', 'surface': '#F7F8EF',
+                'head': '#26331F', 'head-ink': '#EEF0E2', 'head-muted': '#B7C2A3', 'head-accent': '#E0A070', 'head-rule': '#8E8A2A',
                 'line': 'rgba(31, 42, 28, 0.4)', 'ctl': 'rgba(31, 42, 28, 0.64)',
                 'rubric': '#7A3B22', 'verdigris': '#2F6B3C', 'ochre': '#7A5A12',
                 'btn-gilt': '#8E8A2A', 'btn-hot': '#F6F6D0', 'btn-orn': '#C9CC7A', 'btn-orn-hi': '#D9DC92',
@@ -88,7 +99,9 @@
                 'shadow': 'rgba(31, 42, 28, 0.24)', 'scrim': 'rgba(31, 42, 28, 0.55)',
             },
             dark: {
-                'bg': '#11160F', 'cloth': '#0D120B', 'folio': '#1E281B', 'ink': '#DDE6CC', 'muted': '#9AA888',
+                'bg': '#11160F', 'cloth': '#1A2117', 'folio': '#1E281B', 'ink': '#DDE6CC', 'muted': '#9AA888',
+                'desk': '#090C08', 'surface': '#1A2117',
+                'head': '#1E281B', 'head-ink': '#DDE6CC', 'head-muted': '#9AA888', 'head-accent': '#D98A5C', 'head-rule': '#6E7418',
                 'line': 'rgba(221, 230, 204, 0.3)', 'ctl': 'rgba(221, 230, 204, 0.5)',
                 'rubric': '#D98A5C', 'verdigris': '#8CC28F', 'ochre': '#CFB052',
                 'btn-gilt': '#6E7418', 'btn-hot': '#EEF0A0', 'btn-orn': '#6E7418', 'btn-orn-hi': '#5C6112',
@@ -103,7 +116,9 @@
             id: 'tailors-cloth', name: "Tailor's cloth",
             note: 'Navy, olive, beige, terracotta, charcoal: beige paper by day, navy night, terracotta accent.',
             light: {
-                'bg': '#EFE6D8', 'cloth': '#EFE6D8', 'folio': '#E2D3BE', 'ink': '#141B2B', 'muted': '#5A554F',
+                'bg': '#EFE6D8', 'cloth': '#F8F3EA', 'folio': '#E2D3BE', 'ink': '#141B2B', 'muted': '#5A554F',
+                'desk': '#C9B79E', 'surface': '#F8F3EA',
+                'head': '#1F3050', 'head-ink': '#EFE6D8', 'head-muted': '#B9C0CE', 'head-accent': '#E39A74', 'head-rule': '#B48A62',
                 'line': 'rgba(20, 27, 43, 0.4)', 'ctl': 'rgba(20, 27, 43, 0.64)',
                 'rubric': '#9A3B1E', 'verdigris': '#545030', 'ochre': '#7A5A36',
                 'btn-gilt': '#A8805A', 'btn-hot': '#F7E9D2', 'btn-orn': '#CBAB8A', 'btn-orn-hi': '#DCC09E',
@@ -115,7 +130,9 @@
                 'bk-dye-ground': '#0D1424', 'bk-tool': '#EFE6D8', 'bk-paper': '#F6EFE3',
             },
             dark: {
-                'bg': '#0D1424', 'cloth': '#0B1120', 'folio': '#182034', 'ink': '#E9DCC8', 'muted': '#A8998A',
+                'bg': '#0D1424', 'cloth': '#1F1E14', 'folio': '#182034', 'ink': '#E9DCC8', 'muted': '#A8998A',
+                'desk': '#070B15', 'surface': '#152038',
+                'head': '#1F3050', 'head-ink': '#E9DCC8', 'head-muted': '#A9B3C7', 'head-accent': '#E39A74', 'head-rule': '#8A6A44',
                 'line': 'rgba(233, 220, 200, 0.3)', 'ctl': 'rgba(233, 220, 200, 0.5)',
                 'rubric': '#D9784F', 'verdigris': '#ABA476', 'ochre': '#CBAB8A',
                 'btn-gilt': '#8A6A44', 'btn-hot': '#F3DDB8', 'btn-orn': '#8A6A44', 'btn-orn-hi': '#765A38',
@@ -134,7 +151,9 @@
             id: 'charcoal-terracotta', name: 'Charcoal & terracotta',
             note: 'Neutral grey paper, charcoal night, terracotta accent, silver instead of gilt.',
             light: {
-                'bg': '#ECEBE9', 'cloth': '#ECEBE9', 'folio': '#DEDCD9', 'ink': '#1C1C1C', 'muted': '#55534F',
+                'bg': '#ECEBE9', 'cloth': '#F7F6F4', 'folio': '#DEDCD9', 'ink': '#1C1C1C', 'muted': '#55534F',
+                'desk': '#CFCDCA', 'surface': '#F7F6F4',
+                'head': '#813419', 'head-ink': '#F7EEE8', 'head-muted': '#E3C2B2', 'head-accent': '#FFD2B8', 'head-rule': '#3B3A39',
                 'line': 'rgba(28, 28, 28, 0.4)', 'ctl': 'rgba(28, 28, 28, 0.64)',
                 'rubric': '#A0401F', 'verdigris': '#4F5A3A', 'ochre': '#6E5A3E',
                 'btn-gilt': '#7A7774', 'btn-hot': '#FFFFFF', 'btn-orn': '#B9B6B2', 'btn-orn-hi': '#CFCCC8',
@@ -146,7 +165,9 @@
                 'bk-dye-ground': '#1A1A1A', 'bk-tool': '#ECEBE9', 'bk-paper': '#F5F4F2',
             },
             dark: {
-                'bg': '#1A1A1A', 'cloth': '#151515', 'folio': '#2A2A2A', 'ink': '#E6E3DF', 'muted': '#A19D98',
+                'bg': '#1A1A1A', 'cloth': '#2A1C17', 'folio': '#2A2A2A', 'ink': '#E6E3DF', 'muted': '#A19D98',
+                'desk': '#0E0E0E', 'surface': '#242424',
+                'head': '#3A1A10', 'head-ink': '#F0E6DE', 'head-muted': '#D0B5A6', 'head-accent': '#F2A07A', 'head-rule': '#A54424',
                 'line': 'rgba(230, 227, 223, 0.3)', 'ctl': 'rgba(230, 227, 223, 0.5)',
                 'rubric': '#E07B55', 'verdigris': '#A9A57E', 'ochre': '#C9B49A',
                 'btn-gilt': '#6A6764', 'btn-hot': '#F2EEE8', 'btn-orn': '#6A6764', 'btn-orn-hi': '#5A5754',
@@ -165,7 +186,9 @@
             id: 'olive-drab', name: 'Olive drab',
             note: 'Olive everywhere: sage paper by day, deep olive at night, terracotta accent.',
             light: {
-                'bg': '#E2E1CF', 'cloth': '#E2E1CF', 'folio': '#D0CEB4', 'ink': '#1E1D10', 'muted': '#4F4C33',
+                'bg': '#E2E1CF', 'cloth': '#EFEEE1', 'folio': '#D0CEB4', 'ink': '#1E1D10', 'muted': '#4F4C33',
+                'desk': '#C9C7AE', 'surface': '#EFEEE1',
+                'head': '#3C371A', 'head-ink': '#EEEAD2', 'head-muted': '#C3BD95', 'head-accent': '#E8A47A', 'head-rule': '#8A7F4A',
                 'line': 'rgba(30, 29, 16, 0.4)', 'ctl': 'rgba(30, 29, 16, 0.64)',
                 'rubric': '#8E3A1C', 'verdigris': '#45542A', 'ochre': '#655328',
                 'btn-gilt': '#8A7F4A', 'btn-hot': '#F5F1D6', 'btn-orn': '#B8AE7A', 'btn-orn-hi': '#CABF8C',
@@ -177,7 +200,9 @@
                 'bk-dye-ground': '#1C1B10', 'bk-tool': '#E2E1CF', 'bk-paper': '#ECEBDC',
             },
             dark: {
-                'bg': '#1E1D11', 'cloth': '#17160B', 'folio': '#312F1F', 'ink': '#E8E3CC', 'muted': '#A8A386',
+                'bg': '#1E1D11', 'cloth': '#2A2818', 'folio': '#312F1F', 'ink': '#E8E3CC', 'muted': '#A8A386',
+                'desk': '#0F0E07', 'surface': '#2A2818',
+                'head': '#3C371A', 'head-ink': '#E8E3CC', 'head-muted': '#BDB68E', 'head-accent': '#EE9A70', 'head-rule': '#6B6236',
                 'line': 'rgba(232, 227, 204, 0.3)', 'ctl': 'rgba(232, 227, 204, 0.5)',
                 'rubric': '#E0845A', 'verdigris': '#B5AE78', 'ochre': '#D4BC86',
                 'btn-gilt': '#6B6236', 'btn-hot': '#EDE3B0', 'btn-orn': '#6B6236', 'btn-orn-hi': '#5A522C',
@@ -196,7 +221,9 @@
             id: 'navy-brass', name: 'Navy & brass',
             note: 'Near-white paper, navy ink and buttons, beige as brass; navy night.',
             light: {
-                'bg': '#F7F7F4', 'cloth': '#F7F7F4', 'folio': '#E9EBEF', 'ink': '#0D1424', 'muted': '#4A5468',
+                'bg': '#F7F7F4', 'cloth': '#FFFFFF', 'folio': '#E9EBEF', 'ink': '#0D1424', 'muted': '#4A5468',
+                'desk': '#DDE2EA', 'surface': '#FFFFFF',
+                'head': '#1F3050', 'head-ink': '#F7F7F4', 'head-muted': '#B9C3D6', 'head-accent': '#E8A07A', 'head-rule': '#B48A62',
                 'line': 'rgba(13, 20, 36, 0.35)', 'ctl': 'rgba(13, 20, 36, 0.6)',
                 'rubric': '#A54424', 'verdigris': '#1F3050', 'ochre': '#7A5A36',
                 'btn-gilt': '#B48A62', 'btn-hot': '#FBEFDF', 'btn-orn': '#CBAB8A', 'btn-orn-hi': '#DCC09E',
@@ -208,7 +235,9 @@
                 'bk-dye-ground': '#0D1424', 'bk-tool': '#F7F7F4', 'bk-paper': '#FFFFFF',
             },
             dark: {
-                'bg': '#0F1A30', 'cloth': '#0B1426', 'folio': '#1C2A46', 'ink': '#EEF0F4', 'muted': '#A3ADC2',
+                'bg': '#0F1A30', 'cloth': '#172440', 'folio': '#1C2A46', 'ink': '#EEF0F4', 'muted': '#A3ADC2',
+                'desk': '#08101F', 'surface': '#172440',
+                'head': '#1F3050', 'head-ink': '#EEF0F4', 'head-muted': '#A9B6CF', 'head-accent': '#E8A07A', 'head-rule': '#9A7650',
                 'line': 'rgba(238, 240, 244, 0.28)', 'ctl': 'rgba(238, 240, 244, 0.5)',
                 'rubric': '#E08A62', 'verdigris': '#9FB4D8', 'ochre': '#CBAB8A',
                 'btn-gilt': '#9A7650', 'btn-hot': '#FBE6C4', 'btn-orn': '#9A7650', 'btn-orn-hi': '#866642',
