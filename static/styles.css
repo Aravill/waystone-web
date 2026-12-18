@@ -1024,7 +1024,8 @@ h2 {
 
 .btn--sm { min-height: 32px; padding: 1px 15px 0; font-size: 15px; gap: 6px; --c: 5px; }
 .btn--block { display: flex; width: 100%; min-height: 46px; }
-.btn:is(:focus-visible) { outline: 2px solid var(--ochre); outline-offset: 4px; }
+/* keyboard focus looks like hover (the joined rule and the hover fill), no extra ring */
+.btn:focus-visible { outline: none; }
 
 /* gilt corner brackets, 3px inside the border */
 .btn::before {
@@ -1054,17 +1055,17 @@ h2 {
     mask: var(--lozenge) left center / 8px 8px no-repeat, var(--lozenge) right center / 8px 8px no-repeat;
     transition: transform 0.16s;
 }
-.btn:hover:not(:disabled)::after { transform: scaleX(1.04); }
+.btn:is(:hover, :focus-visible):not(:disabled)::after { transform: scaleX(1.04); }
 
 .btn--action { --bd: var(--ink); --fill: var(--ink); --fg: var(--bg); --orn: var(--btn-orn); }
 .btn--plain { --bd: var(--ctl); }
 .btn--danger { --bd: var(--rubric); --fg: var(--rubric); --orn: var(--rubric); }
 
 /* hover: the brackets grow and join into a full inner double rule */
-.btn:hover:not(:disabled) { --c: 50.5%; }
-.btn--action:hover:not(:disabled) { --fill: var(--btn-ink-hi); --orn: var(--btn-orn-hi); }
-.btn--plain:hover:not(:disabled) { --fill: var(--folio); --bd: var(--ink); --orn: var(--ochre); }
-.btn--danger:hover:not(:disabled) { --fill: var(--rubric); --fg: var(--bg); --orn: var(--bg); }
+.btn:is(:hover, :focus-visible):not(:disabled) { --c: 50.5%; }
+.btn--action:is(:hover, :focus-visible):not(:disabled) { --fill: var(--btn-ink-hi); --orn: var(--btn-orn-hi); }
+.btn--plain:is(:hover, :focus-visible):not(:disabled) { --fill: var(--folio); --bd: var(--ink); --orn: var(--ochre); }
+.btn--danger:is(:hover, :focus-visible):not(:disabled) { --fill: var(--rubric); --fg: var(--bg); --orn: var(--bg); }
 
 /* press: one pixel down, the fill settles */
 .btn:active:not(:disabled) { transform: translateY(1px); --c: 50.5%; transition-duration: 0s, 0s, 0s, 0s, 0s; }
@@ -1084,9 +1085,9 @@ h2 {
 
 @media (prefers-reduced-motion: reduce) {
     .btn, .btn::after { transition: background-color 0.12s, color 0.12s, border-color 0.12s !important; }
-    .btn:hover:not(:disabled), .btn:active:not(:disabled) { --c: 9px; transform: none; }
-    .btn--sm:hover:not(:disabled), .btn--sm:active:not(:disabled) { --c: 5px; }
-    .btn:hover:not(:disabled)::after { transform: none; }
+    .btn:is(:hover, :focus-visible):not(:disabled), .btn:active:not(:disabled) { --c: 9px; transform: none; }
+    .btn--sm:is(:hover, :focus-visible):not(:disabled), .btn--sm:active:not(:disabled) { --c: 5px; }
+    .btn:is(:hover, :focus-visible):not(:disabled)::after { transform: none; }
 }
 
 /* ---------- Other buttons ---------- */
