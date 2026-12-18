@@ -1055,10 +1055,10 @@ h2 {
     --h: var(--mo);
     border-image: conic-gradient(from var(--a), var(--mo), var(--btn-hot) 7%, var(--mo) 15%, color-mix(in srgb, var(--mo) 62%, #000) 32%, var(--mo) 46%, var(--btn-hot) 55%, var(--mo) 62%, color-mix(in srgb, var(--mo) 62%, #000) 82%, var(--mo)) 1 / 2px;
     animation: btn-flare 0.7s 0.5s both, btn-spin 2.6s 0.5s infinite linear, btn-breathe 2.6s 1.2s infinite ease-in-out;
-    transition: --m 0.34s cubic-bezier(0.55, 0, 0.25, 1) 0.16s, --h 0.3s 0.5s, border-image-source 0.01s 0.5s allow-discrete, border-image-width 0s 0.5s, background-color 0.12s, color 0.12s;
+    transition: --m 0.4s cubic-bezier(0.4, 0, 0.2, 1), --h 0.3s 0.5s, border-image-source 0.01s 0.5s allow-discrete, border-image-width 0s 0.5s, background-color 0.12s, color 0.12s;
 }
 .btn:hover:not(:disabled)::before,
-.btn:hover:not(:disabled)::after { animation: btn-melt 0.3s both; }
+.btn:hover:not(:disabled)::after { animation: btn-melt 0.36s both; }
 }
 .btn--action:hover:not(:disabled) { --fill: var(--btn-ink-hi); --orn: var(--btn-orn-hi); }
 .btn--plain:hover:not(:disabled) { --fill: var(--folio); --bd: var(--ink); --orn: var(--ochre); }
@@ -1067,6 +1067,7 @@ h2 {
 @keyframes btn-melt {
     0% { transform: rotate(45deg); }
     40% { transform: scale(1.7) rotate(45deg); background: var(--btn-hot); box-shadow: 0 0 8px 2px var(--btn-hot); }
+    65% { transform: scale(1.2, 1.5) rotate(45deg); background: var(--btn-hot); box-shadow: 0 0 6px 1px var(--btn-hot); opacity: 1; }
     100% { transform: scale(0.2, 1.8) rotate(45deg); background: var(--btn-hot); opacity: 0; }
 }
 @keyframes btn-reform { from { transform: scale(0) rotate(45deg); } to { transform: rotate(45deg); } }
