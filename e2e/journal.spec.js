@@ -215,8 +215,8 @@ test.describe('after the entry exists', () => {
 
     await loginAs(page, 'testy');
     await page.goto(`/games/${world.id}`);
-    await page.locator('.game-row .game-entry').first().click();
-    await page.locator('.game-panel').getByRole('button', { name: 'Delete' }).click();
+    await page.locator('.game-row .row-menu-btn').first().click();
+    await page.getByRole('menuitem', { name: 'Delete session' }).click();
     const dialog = page.getByRole('dialog', { name: 'Delete session' });
     await expect(dialog).toContainText('journal page stays in the codex as an ordinary page');
     await dialog.getByRole('button', { name: 'Yes' }).click();

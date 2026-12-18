@@ -36,6 +36,8 @@ window.gamePage = function () {
         confirmDialog: { open: false, title: '', message: '', confirmLabel: '', danger: true, resolve: null },
         picker: { open: false, loading: false, busy: false, characters: [], selected: '', creating: false, form: { name: '' }, error: '' },
         noteDlg: { open: false, text: '', error: '', busy: false }, // a quick note for the game's codex
+        menuFor: '', // the played session whose "..." menu is open
+        codexBook: null, // the game's codex as the Codices home sends it (name, excerpt, page_count, latest), for its book
         entryDlg: { open: false, session: null, name: '', error: '', busy: false }, // naming a session before its journal page is made
         schedule: null, // the game's repeating poll (DM only)
         ...repeatDialogMixin(),
@@ -132,8 +134,13 @@ window.gamePage = function () {
             if (ahead) {
                 this.pick(this.rowIdFor(ahead));
             } else if (index >= 0) {
+                // A played session has no panel: show its row and put focus on it.
                 if (index >= 5) this.showAll = true;
-                this.pick(sessionId);
+                this.$nextTick(() => {
+                    const row = document.querySelectorAll('.game-row')[this.played.slice(0, this.showAll ? undefined : 5).findIndex(is)];
+                    row?.scrollIntoView({ block: 'center' });
+                    row?.querySelector('.game-entry')?.focus({ preventScroll: true });
+                });
             } else {
                 this.showMessage(pollId && !this.isMember ? "Only the game's DM and players can see its polls."
                     : pollId ? 'This poll is no longer open.'
@@ -167,13 +174,14 @@ window.gamePage = function () {
                     this.panelOpened = true;
                     const owed = this.upcoming.find((s) => this.awaitsMe(s));
                     this.selectedId = owed ? this.rowIdFor(owed) : null;
-                } else if (this.selectedId && !this.selectedUpcoming && !this.selectedPlayed && !this.selectedPoll) {
+                } else if (this.selectedId && !this.selectedUpcoming && !this.selectedPoll) {
                     // A poll that is down to one date is an ordinary row now
                     const left = this.selectedId.startsWith('poll:') ? this.upcoming.find((s) => s.poll_id === this.selectedId.slice(5)) : null;
                     this.selectedId = left ? left.id : null;
                 }
                 this.notFound = false;
                 this.loadError = '';
+                this.loadBook(seq);
                 this.$nextTick(() => this.measureTale());
                 document.title = 'Waystone - ' + (this.campaign.title || 'Game');
             } catch (error) {
@@ -249,9 +257,6 @@ window.gamePage = function () {
         get selectedUpcoming() {
             return this.recording ? null : this.upcoming.find((s) => s.id === this.selectedId) || null;
         },
-        get selectedPlayed() {
-            return this.recording ? null : this.played.find((s) => s.id === this.selectedId) || null;
-        },
         // Ahead rows: each Confirmed session, and each poll of several upcoming dates as one row at its first date.
         // A poll with one date is an ordinary session row.
         get aheadRows() {
@@ -276,9 +281,6 @@ window.gamePage = function () {
             if (this.selectedPoll) return [{ key: this.selectedPoll.id, pollId: this.selectedPoll.pollId, multi: true, sessions: this.selectedPoll.dates }];
             const s = this.selectedUpcoming;
             return s ? [{ key: s.id, pollId: s.status === 'Suggested' ? s.poll_id : '', multi: false, sessions: [s] }] : [];
-        },
-        get selectedPlayedList() {
-            return this.selectedPlayed ? [this.selectedPlayed] : [];
         },
         // The Ahead row the viewer owes a reply on (a session, or a poll with a date they haven't answered):
         // the phone layout shows it right under the lede, with a reply row per date.
@@ -526,7 +528,81 @@ window.gamePage = function () {
             return this.campaign.title + ': ' + d.session.date + (name ? ' – ' + name : '');
         },
         entryLabel(s) {
-            return `Session ${s.number}, ${this.formatHeading(s.date, true)}, ${s.attendees.length} there`;
+            return `Session ${s.number}, ${this.formatHeading(s.date, true)}, ${s.attendees.length} there` + (this.rowKind(s) === 'write' ? ', no entry yet. Write the entry' : '');
+        },
+        // What a played row does: 'open' goes to its journal page, 'write' asks for a name and starts the page
+        // (anyone with Edit on the codex), 'none' is plain text.
+        rowKind(s) {
+            if (s.journal) return s.journal.can_open ? 'open' : 'none';
+            return this.canWriteJournal ? 'write' : 'none';
+        },
+        rowHref(s) {
+            return this.rowKind(s) === 'open' ? this.journalUrl(s.journal) : null;
+        },
+        rowClick(event, s) {
+            if (this.rowKind(s) !== 'write') return;
+            event.preventDefault();
+            this.writeEntry(s);
+        },
+        rowKey(event, s) {
+            if (this.rowKind(s) !== 'write') return;
+            event.preventDefault();
+            this.writeEntry(s);
+        },
+        // The "..." menu: the DM edits or deletes, anyone who can open the entry sees its history, an editor writes it.
+        rowHasMenu(s) {
+            return this.isDM || (s.journal ? s.journal.can_open : this.canWriteJournal);
+        },
+        toggleMenu(s) {
+            this.menuFor = this.menuFor === s.id ? '' : s.id;
+            if (this.menuFor) this.$nextTick(() => document.querySelector('#rowMenuBtn-' + CSS.escape(s.id))?.parentElement.querySelector('[role=menuitem]:not([hidden])')?.focus());
+        },
+        menuDo(action) {
+            this.menuFor = '';
+            action();
+        },
+        onMenuKey(event, s) {
+            if (this.menuFor !== s.id) return;
+            const btn = document.querySelector('#rowMenuBtn-' + CSS.escape(s.id));
+            if (event.key === 'Escape') {
+                event.stopPropagation();
+                this.menuFor = '';
+                btn?.focus();
+                return;
+            }
+            const items = Array.from(btn.parentElement.querySelectorAll('[role=menuitem]')).filter((el) => el.offsetParent !== null && !el.disabled);
+            const i = items.indexOf(document.activeElement);
+            if (event.key === 'ArrowDown') items[(i + 1) % items.length]?.focus();
+            else if (event.key === 'ArrowUp') items[(i - 1 + items.length) % items.length]?.focus();
+            else return;
+            event.preventDefault();
+        },
+        // The game's codex as a bound book in the panel, from the same payload as the Codices home.
+        async loadBook(seq) {
+            const codex = this.campaign?.codex;
+            if (!codex || !codex.can_open) {
+                this.codexBook = null;
+                return;
+            }
+            if (this.codexBook && this.codexBook.id === codex.id) return;
+            try {
+                const response = await fetch('/api/codices');
+                if (!response.ok) return;
+                const data = await response.json();
+                if (seq !== this.loadSeq) return;
+                this.codexBook = (data.codices || []).find((c) => c.id === codex.id) || null;
+            } catch (error) {
+                this.codexBook = null;
+            }
+        },
+        bookHtml() {
+            const c = this.codexBook;
+            return window.codexBookHtml ? codexBookHtml(c, {
+                url: '/codices/c/' + encodeURIComponent(c.id),
+                pageUrl: (p) => '/codices/p/' + encodeURIComponent(p.id),
+                date: (iso) => new Date(iso).toLocaleDateString('default', { day: 'numeric', month: 'short' }),
+                pages: `${c.page_count} page${c.page_count === 1 ? '' : 's'}`,
+            }) : '';
         },
         upcomingEyebrow(s) {
             if (this.campaign?.next_session?.id === s.id) return 'The next session';
@@ -778,7 +854,6 @@ window.gamePage = function () {
                 this.editingId = '';
                 this.form = emptyForm();
                 await this.load();
-                this.selectedId = data.session.id;
                 this.showAll = true;
                 this.focusPanel('.panel-heading');
                 this.showMessage(data.message ? data.message.charAt(0).toUpperCase() + data.message.slice(1) : 'Session saved', 'success');
@@ -1130,7 +1205,7 @@ window.gamePage = function () {
         },
         consentDay,
         chip(value, changedAt) { return consentChipHtml(value, changedAt); },
-        avatar(user) { return userAvatarHtml(user, false); },
+        avatar(user) { return userAvatarHtml(user); },
 
         async loadConsentData() {
             try {

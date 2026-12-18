@@ -9,8 +9,9 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=20"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=104">
+    <link rel="stylesheet" href="/static/styles.css?v=105">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
+    <link rel="stylesheet" href="/static/codex-books.css?v=1" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
@@ -19,7 +20,8 @@
     <script defer src="/static/notifications.js?v=23"></script>
     <script defer src="/static/campaigns.js?v=77"></script>
     <script defer src="/static/characters.js?v=6"></script>
-    <script defer src="/static/game.js?v=23"></script>
+    <script defer src="/static/codex-books.js?v=1"></script>
+    <script defer src="/static/game.js?v=24"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="page-game" x-data="gamePage()">
@@ -73,7 +75,7 @@
                                 <template x-if="campaign.system_logo_url">
                                     <img class="campaign-system-logo" :src="campaign.system_logo_url" :alt="campaign.system" :title="campaign.system">
                                 </template>
-                                <span class="game-kind" x-show="campaign.codex"><span>Codex: </span><a x-show="campaign.codex && campaign.codex.can_open" :href="campaign.codex ? '/codices/c/' + encodeURIComponent(campaign.codex.id) : '#'" x-text="campaign.codex ? campaign.codex.name : ''"></a><span x-show="!(campaign.codex && campaign.codex.can_open)" x-text="campaign.codex ? campaign.codex.name : ''"></span> <button type="button" class="text-link" x-show="canNote" aria-keyshortcuts="N" title="Quick note (N)" @click="openNote()">Quick note</button></span>
+                                <span class="game-kind" x-show="campaign.codex && (!campaign.codex.can_open || canNote)"><span x-show="!campaign.codex.can_open"><span>Codex: </span><span x-text="campaign.codex.name"></span></span> <button type="button" class="text-link" x-show="canNote" aria-keyshortcuts="N" title="Quick note (N)" @click="openNote()">Quick note</button></span>
                                 <span class="game-kind" x-show="campaign.discord_channel" x-text="campaign.discord_channel ? 'Discord: posts to #' + campaign.discord_channel.name + (campaign.discord_voice ? ' · events in 🔊' + campaign.discord_voice.name : '') : ''"></span>
                                 <span class="campaign-status-badge" x-text="campaign.status"></span>
                             </div>
@@ -159,35 +161,47 @@
                                 </p>
                                 <ol class="game-entries" reversed>
                                     <template x-for="s in visibleSessions" :key="s.id">
-                                        <li class="game-row" :class="{ 'is-selected': selectedId === s.id }">
-                                            <button type="button" class="game-entry" :aria-pressed="selectedId === s.id" :aria-label="entryLabel(s)" @click="pick(s.id)">
+                                        <li class="game-row" :class="{ 'is-link': rowKind(s) !== 'none', 'has-menu': rowHasMenu(s) }">
+                                            <a class="game-entry" :href="rowHref(s)" :role="rowKind(s) === 'write' ? 'button' : null" :tabindex="rowKind(s) === 'write' ? 0 : null" :aria-label="entryLabel(s)" @click="rowClick($event, s)" @keydown.enter="rowKey($event, s)" @keydown.space="rowKey($event, s)">
                                                 <span class="game-entry-no" aria-hidden="true" x-text="s.number"></span>
-                                                <span>
+                                                <span class="game-entry-main">
                                                     <span class="game-entry-date"><span x-text="formatDate(s.date)"></span><span class="panel-status-tag chip-hand" x-show="s.manual" title="Added by the DM, not from the calendar">By hand</span></span>
                                                     <span class="game-entry-meta" :title="s.timezone" x-text="sessionMeta(s)"></span>
                                                 </span>
-                                                <span class="game-attendees" aria-hidden="true">
-                                                    <template x-for="(u, i) in s.attendees" :key="u.id || 'guest-' + i">
-                                                        <span :class="{ 'game-attendee--dm': u.id === campaign.dm }" :title="attendeeName(u)" x-html="userAvatarHtml(u, false)"></span>
+                                                <span class="entry-line">
+                                                    <template x-if="s.journal && s.journal.can_open">
+                                                        <span class="entry-link" x-text="journalName(s.journal) || 'Unnamed entry'"></span>
+                                                    </template>
+                                                    <template x-if="s.journal && s.journal.can_open">
+                                                        <span class="session-by" x-text="journalByline(s.journal)"></span>
+                                                    </template>
+                                                    <template x-if="s.journal && !s.journal.can_open">
+                                                        <span class="entry-none" x-text="'Written · in ' + s.journal.codex_name"></span>
+                                                    </template>
+                                                    <template x-if="!s.journal">
+                                                        <span class="entry-none">No entry yet</span>
+                                                    </template>
+                                                    <template x-if="rowKind(s) === 'write'">
+                                                        <span class="entry-cue">Write the entry</span>
                                                     </template>
                                                 </span>
-                                            </button>
-                                            <div class="entry-line">
-                                                <template x-if="s.journal && s.journal.can_open">
-                                                    <a class="entry-link" :href="journalUrl(s.journal)" x-text="journalName(s.journal) || 'Unnamed entry'"></a>
+                                            </a>
+                                            <span class="game-attendees">
+                                                <template x-for="(u, i) in s.attendees" :key="u.id || 'guest-' + i">
+                                                    <span :class="{ 'game-attendee--dm': u.id === campaign.dm }" x-html="userAvatarHtml(u)"></span>
                                                 </template>
-                                                <template x-if="s.journal && s.journal.can_open">
-                                                    <span class="session-by" x-text="journalByline(s.journal)"></span>
-                                                </template>
-                                                <template x-if="s.journal && !s.journal.can_open">
-                                                    <span class="entry-none" x-text="'Written · in ' + s.journal.codex_name"></span>
-                                                </template>
-                                                <template x-if="!s.journal">
-                                                    <span class="entry-none">No entry yet</span>
-                                                </template>
-                                                <template x-if="!s.journal && canWriteJournal">
-                                                    <span class="session-by"><button type="button" class="btn btn--plain btn--sm" :disabled="busy" @click="writeEntry(s)">Write the entry</button></span>
-                                                </template>
+                                            </span>
+                                            <div class="row-menu" x-show="rowHasMenu(s)" @click.outside="menuFor === s.id && (menuFor = '')" @keydown="onMenuKey($event, s)">
+                                                <button type="button" class="row-menu-btn" :id="'rowMenuBtn-' + s.id" aria-haspopup="menu" :aria-expanded="menuFor === s.id ? 'true' : 'false'" :aria-label="'Actions for session ' + s.number" @click="toggleMenu(s)">
+                                                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="13" cy="8" r="1.4"/></svg>
+                                                </button>
+                                                <div class="row-menu-list" role="menu" x-show="menuFor === s.id" x-cloak>
+                                                    <button type="button" role="menuitem" x-show="isDM" :disabled="busy" @click="menuDo(() => startEdit(s))" x-text="s.manual ? 'Edit session' : 'Edit attendance'"></button>
+                                                    <button type="button" role="menuitem" x-show="!s.journal && canWriteJournal" :disabled="busy" @click="menuDo(() => writeEntry(s))">Write the entry</button>
+                                                    <a role="menuitem" x-show="s.journal && s.journal.can_open" :href="s.journal && s.journal.can_open ? journalUrl(s.journal, '/history') : '#'" x-text="s.journal ? 'Entry history · ' + s.journal.revisions : ''"></a>
+                                                    <hr x-show="isDM && s.manual">
+                                                    <button type="button" role="menuitem" class="row-menu-danger" x-show="isDM && s.manual" :disabled="busy" @click="menuDo(() => deletePlayed(s))">Delete session</button>
+                                                </div>
                                             </div>
                                         </li>
                                     </template>
@@ -210,6 +224,7 @@
                                 <div class="game-panel-states" aria-live="polite">
                                     <template x-for="g in upcomingGroups" :key="g.key">
                                         <div class="game-panel-state">
+                                            <button type="button" class="text-link game-back" @click="showCompany()"><span aria-hidden="true">←&nbsp;</span>Who’s playing</button>
                                             <div>
                                                 <p class="modal-eyebrow" x-text="g.multi ? 'Poll · ' + pluralCount(g.sessions.length, 'date') : upcomingEyebrow(g.sessions[0])"></p>
                                                 <h3 class="panel-heading" tabindex="-1" x-text="g.multi ? pollRangeLabel(g.sessions) : formatHeading(g.sessions[0].date)"></h3>
@@ -226,7 +241,7 @@
                                                 <div class="roster" x-show="isMember">
                                                     <template x-for="r in upcomingRoster(s)" :key="r.key">
                                                         <div class="roster-row" :class="`avatars-${r.cls}`">
-                                                            <span class="roster-avatar" x-html="userAvatarHtml(r.user, false)"></span>
+                                                            <span class="roster-avatar" x-html="userAvatarHtml(r.user)"></span>
                                                             <span class="roster-name" :class="{ 'is-dm': r.user.id === campaign.dm }">
                                                                 <span class="roster-crown" aria-hidden="true" x-show="r.user.id === campaign.dm">♛ </span>
                                                                 <template x-if="r.user.profile_url"><a :href="r.user.profile_url" x-text="r.user.display_name || r.user.name || 'Unknown'"></a></template>
@@ -260,85 +275,19 @@
                                                 </div>
                                             </div>
                                             </div>
-                                            <button type="button" class="text-link game-back" @click="showCompany()">Show the players</button>
                                         </div>
                                     </template>
 
-                                    <template x-for="s in selectedPlayedList" :key="s.id">
-                                        <div class="game-panel-state">
-                                            <div>
-                                                <p class="modal-eyebrow" x-text="'Session ' + s.number"></p>
-                                                <h3 class="panel-heading" tabindex="-1" x-text="formatHeading(s.date, true)"></h3>
-                                            </div>
-                                            <div class="panel-session panel-journal">
-                                                <p class="modal-eyebrow">The journal</p>
-                                                <template x-if="s.journal && s.journal.can_open">
-                                                    <div class="panel-journal-entry">
-                                                        <a class="journal-title" :href="journalUrl(s.journal)" x-html="journalTitleHtml(campaign.title, s.number, journalName(s.journal))"></a>
-                                                        <p class="journal-excerpt" x-text="journalExcerpt(s.journal.excerpt_source)"></p>
-                                                        <p class="session-by" x-text="journalByline(s.journal)"></p>
-                                                        <div class="journal-actions">
-                                                            <a class="btn btn--plain" :href="journalUrl(s.journal, '/history')" x-text="'History · ' + s.journal.revisions"></a>
-                                                            <a class="btn btn--action" :href="journalUrl(s.journal)">Read the entry</a>
-                                                        </div>
-                                                    </div>
-                                                </template>
-                                                <template x-if="s.journal && !s.journal.can_open">
-                                                    <div class="panel-journal-entry">
-                                                        <p class="panel-empty" x-text="'Written · in ' + s.journal.codex_name + '. You cannot open that codex.'"></p>
-                                                    </div>
-                                                </template>
-                                                <template x-if="!s.journal">
-                                                    <div class="panel-journal-entry">
-                                                        <p class="panel-empty">Nobody has written the entry for this session yet.</p>
-                                                        <div class="journal-actions" x-show="canWriteJournal">
-                                                            <button type="button" class="btn btn--action" :disabled="busy" @click="writeEntry(s)">Write the entry</button>
-                                                        </div>
-                                                        <p class="entry-none" x-show="journalHint">Link a codex in Edit game to keep a journal.</p>
-                                                    </div>
-                                                </template>
-                                            </div>
-                                            <div class="panel-session">
-                                                <div class="panel-session-head">
-                                                    <span class="panel-session-time" x-text="playedTime(s)"></span>
-                                                    <span class="panel-status-tag" :class="s.manual ? 'chip-hand' : 'chip-Played'" x-text="s.manual ? 'By hand' : 'Played'"></span>
-                                                </div>
-                                                <div class="panel-session-meta" x-text="playedMeta(s)"></div>
-                                                <div class="roster">
-                                                    <template x-for="r in playedRoster(s)" :key="r.key">
-                                                        <div class="roster-row" :class="`avatars-${r.cls}`">
-                                                            <span class="roster-avatar" x-html="userAvatarHtml(r.user, false)"></span>
-                                                            <span class="roster-name" :class="{ 'is-dm': r.user.id === campaign.dm }">
-                                                                <span class="roster-crown" aria-hidden="true" x-show="r.user.id === campaign.dm">♛ </span>
-                                                                <template x-if="r.user.profile_url"><a :href="r.user.profile_url" x-text="r.user.display_name || r.user.name || 'Unknown'"></a></template>
-                                                                <template x-if="!r.user.profile_url"><span x-text="r.user.display_name || r.user.name || 'Unknown'"></span></template>
-                                                                <span class="game-you" x-show="r.user.id === currentUserId"> (you)</span>
-                                                            </span>
-                                                            <span class="roster-said" :class="`reply-${r.kind}`"><span x-html="replyGlyph(r.kind)"></span> <span x-text="r.label"></span></span>
-                                                            <template x-if="r.character"><span class="roster-character character-as"><span class="character-as-word"><span aria-hidden="true">❦ </span>as</span> <a class="character-as-name" :title="r.character.name" :href="'/characters/' + encodeURIComponent(r.character.id)" x-text="r.character.name"></a></span></template>
-                                                        </div>
-                                                    </template>
-                                                </div>
-                                                <div class="panel-dm-actions" x-show="isDM">
-                                                    <div class="session-actions">
-                                                        <button type="button" class="btn btn--danger btn--sm" :disabled="busy" x-show="s.manual" @click="deletePlayed(s)">Delete</button>
-                                                        <button type="button" class="btn btn--action btn--sm" :disabled="busy" @click="startEdit(s)" x-text="s.manual ? 'Edit' : 'Edit attendance'"></button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <button type="button" class="text-link game-back" @click="showCompany()">Show the players</button>
-                                        </div>
-                                    </template>
-
-                                    <template x-if="!selectedUpcoming && !selectedPlayed && !recording">
+                                    <template x-if="!selectedUpcoming && !recording">
                                         <div class="game-panel-state">
                                             <div>
                                                 <h3 class="panel-heading" tabindex="-1">Who’s playing</h3>
+                                                <p class="game-attendance-note" x-show="played.length > 0" x-text="'Attendance: sessions each player was at, of ' + played.length + ' played'"></p>
                                             </div>
                                             <div class="roster">
                                                 <template x-for="r in company" :key="r.user.id">
                                                     <div class="roster-row">
-                                                        <span class="roster-avatar" x-html="userAvatarHtml(r.user, false)"></span>
+                                                        <span class="roster-avatar" x-html="userAvatarHtml(r.user)"></span>
                                                         <span class="roster-name" :class="{ 'is-dm': r.dm }">
                                                             <span class="roster-crown" aria-hidden="true" x-show="r.dm">♛ </span>
                                                             <template x-if="r.user.profile_url"><a :href="r.user.profile_url" x-text="r.user.display_name || r.user.name || 'Unknown'"></a></template>
@@ -358,6 +307,7 @@
                                             </div>
                                             <p class="game-seats" x-text="seatsLabel"></p>
                                             <p class="game-seats" x-show="isMember && !acceptsCharacters && campaign.status !== 'Finished' && campaign.status !== 'Cancelled'">Characters need a known system. Ask an admin to add it.</p>
+                                            <div class="codex-book game-book" x-show="codexBook" x-html="codexBook ? bookHtml() : ''"></div>
                                         </div>
                                     </template>
                                 </div>

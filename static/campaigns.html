@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=20"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=104">
+    <link rel="stylesheet" href="/static/styles.css?v=105">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
@@ -197,7 +197,7 @@
                     <ul class="signups-list" x-show="signupsByStatus('Pending').length > 0">
                         <template x-for="signup in signupsByStatus('Pending')" :key="signup.user_id">
                             <li class="signups-item">
-                                <span class="signups-item-avatar" x-html="avatarHtml(signup.signup_user, false)"></span>
+                                <span class="signups-item-avatar" x-html="avatarHtml(signup.signup_user)"></span>
                                 <div class="signups-item-info">
                                     <span class="signups-item-name" x-text="signup.signup_user ? signup.signup_user.display_name : signup.user_id"></span>
                                     <span class="signups-item-time" x-text="`signed up ${formatSignupTime(signup.created_at)}`"></span>
@@ -229,7 +229,7 @@
                     <ul class="signups-list" x-show="signupsByStatus('Accepted').length > 0">
                         <template x-for="signup in signupsByStatus('Accepted')" :key="signup.user_id">
                             <li class="signups-item">
-                                <span class="signups-item-avatar" x-html="avatarHtml(signup.signup_user, false)"></span>
+                                <span class="signups-item-avatar" x-html="avatarHtml(signup.signup_user)"></span>
                                 <div class="signups-item-info">
                                     <span class="signups-item-name" x-text="signup.signup_user ? signup.signup_user.display_name : signup.user_id"></span>
                                     <span class="signups-item-time" x-text="`signed up ${formatSignupTime(signup.created_at)}`"></span>
@@ -268,7 +268,7 @@
                             <ul class="signups-list" x-show="signupsByStatus('Declined').length > 0">
                                 <template x-for="signup in signupsByStatus('Declined')" :key="signup.user_id">
                                     <li class="signups-item">
-                                        <span class="signups-item-avatar" x-html="avatarHtml(signup.signup_user, false)"></span>
+                                        <span class="signups-item-avatar" x-html="avatarHtml(signup.signup_user)"></span>
                                         <div class="signups-item-info">
                                             <span class="signups-item-name" x-text="signup.signup_user ? signup.signup_user.display_name : signup.user_id"></span>
                                             <span class="signups-item-time" x-text="`signed up ${formatSignupTime(signup.created_at)}`"></span>
@@ -289,7 +289,7 @@
                             <ul class="signups-list" x-show="signupsByStatus('Kicked').length > 0">
                                 <template x-for="signup in signupsByStatus('Kicked')" :key="signup.user_id">
                                     <li class="signups-item">
-                                        <span class="signups-item-avatar" x-html="avatarHtml(signup.signup_user, false)"></span>
+                                        <span class="signups-item-avatar" x-html="avatarHtml(signup.signup_user)"></span>
                                         <div class="signups-item-info">
                                             <span class="signups-item-name" x-text="signup.signup_user ? signup.signup_user.display_name : signup.user_id"></span>
                                             <span class="signups-item-time" x-text="`signed up ${formatSignupTime(signup.created_at)}`"></span>

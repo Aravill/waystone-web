@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=20"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=104">
+    <link rel="stylesheet" href="/static/styles.css?v=105">
     <link rel="stylesheet" href="/static/dashboard.css?v=19" data-turbo-track="dynamic">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
     <meta name="view-transition" content="same-origin">
@@ -149,7 +149,7 @@
                     <div class="now-players" x-show="acceptedUsers(s).length > 0">
                         <span class="visually-hidden">At the table: </span>
                         <template x-for="u in acceptedUsers(s)" :key="u.id">
-                            <span :title="u.display_name" x-html="userAvatarHtml(u, false)"></span>
+                            <span :title="u.display_name" x-html="userAvatarHtml(u)"></span>
                         </template>
                     </div>
                     <p class="now-mine" x-show="s.role === 'player'" x-text="mineText(s)"></p>
@@ -221,7 +221,7 @@
                                     <div class="company">
                                         <template x-for="c in company(nextSession)" :key="c.user.id">
                                             <span class="company-p">
-                                                <span x-html="userAvatarHtml(c.user, false)"></span>
+                                                <span x-html="userAvatarHtml(c.user)"></span>
                                                 <i class="company-mark" :class="c.accepted ? 'is-yes' : 'is-maybe'" aria-hidden="true" x-text="c.accepted ? '✓' : '?'"></i>
                                                 <span class="visually-hidden" x-text="c.user.display_name + (c.accepted ? ', coming' : ', maybe')"></span>
                                             </span>
