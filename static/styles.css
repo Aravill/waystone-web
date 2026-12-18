@@ -6078,9 +6078,10 @@ select option {
 }
 .consent-ans .g { font-weight: 600; }
 .consent-a1 { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.consent-a2 { color: var(--ochre); border-style: dashed; border-color: var(--ochre); }
-.consent-a3 { color: var(--ink); border-color: var(--ctl); }
-.consent-a4 { color: var(--verdigris); border-color: var(--verdigris); }
+/* 2 to 4 sit on a wash of their own colour (--state-mix), like the status badges */
+.consent-a2 { color: var(--ochre); border-style: dashed; border-color: var(--ochre); background: color-mix(in srgb, var(--ochre) var(--state-mix), transparent); }
+.consent-a3 { color: var(--ink); border-color: var(--ctl); background: color-mix(in srgb, var(--ctl) var(--state-mix), transparent); }
+.consent-a4 { color: var(--verdigris); border-color: var(--verdigris); background: color-mix(in srgb, var(--verdigris) calc(var(--state-mix) + 4%), transparent); }
 .consent-a0 { color: var(--muted); border-style: dotted; border-color: var(--line); }
 .consent-ans .dot {
     position: absolute;
