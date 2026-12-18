@@ -26,7 +26,7 @@
         if (labLoading || window.waystonePaletteLab) return;
         labLoading = true;
         const sc = document.createElement('script');
-        sc.src = '/static/palette-lab.js?v=1';
+        sc.src = '/static/palette-lab.js?v=3';
         document.head.appendChild(sc);
     };
     let labWanted = !!palette;

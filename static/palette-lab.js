@@ -22,7 +22,7 @@
 
     async function start() {
         if (!window.WAYSTONE_PALETTES) {
-            try { await loadScript('/static/palettes.js?v=1'); } catch (e) { return; }
+            try { await loadScript('/static/palettes.js?t=' + Date.now()); } catch (e) { return; }
         }
         run();
     }
@@ -86,9 +86,10 @@
 
         let collapsed = store.get(K_COL) === '1';
         let hidden = false; // lab flag off: only the pill (if an override is on)
-        const openWanted = store.get(K_LAB) === '1' || new URLSearchParams(location.search).has('palette') || window.waystoneLabAsked;
-        if (openWanted) { store.set(K_LAB, '1'); collapsed = false; store.set(K_COL, '0'); }
-        else { hidden = true; collapsed = true; }
+        // ?palette or Alt+Shift+P opens the panel; a lab left on keeps its collapsed state across pages.
+        const asked = new URLSearchParams(location.search).has('palette') || window.waystoneLabAsked;
+        if (asked) { store.set(K_LAB, '1'); collapsed = false; store.set(K_COL, '0'); }
+        else if (store.get(K_LAB) !== '1') { hidden = true; collapsed = true; }
         let note = '';
         const mode = () => (root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
 
@@ -159,7 +160,8 @@
                 el.style.display = '';
                 el.textContent = note || ('Palette: ' + cur.name);
                 el.title = hidden ? 'Palette override is on. Click to open the lab (or add ?palette to the address).' : 'Open the palette lab (Alt+Shift+P)';
-                el.onclick = () => { hidden = false; collapsed = false; store.set(K_LAB, '1'); store.set(K_COL, '0'); render(); };
+                // The click that collapsed the panel bubbles here after the re-render: only a click on the pill itself opens it.
+                el.onclick = (e) => { if (e.target !== el) return; hidden = false; collapsed = false; store.set(K_LAB, '1'); store.set(K_COL, '0'); render(); };
                 return;
             }
             el.style.display = '';
