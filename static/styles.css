@@ -2921,6 +2921,12 @@ select option {
 /* Muted at full strength: any opacity drops it below 4.5:1. See STYLE_GUIDE.md */
 .day-tally .tally-zero { color: var(--muted); }
 .day-tally .tally-zero b { font-weight: 400; }
+/* A player's tally cells are reply buttons (Yes / Maybe / No); the viewer's own answer is boxed in rubric */
+.day-tally .is-vote { position: relative; cursor: pointer; border-radius: 0; }
+.day-tally .is-vote:hover { background: var(--folio); }
+.day-tally .is-vote:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.day-tally .is-vote.is-mine { box-shadow: inset 0 0 0 2px var(--rubric); background: var(--folio); }
+.day-tally .is-vote.is-mine b { font-weight: 600; }
 /* Strong candidate: a suggestion with over 70% of all players accepted */
 .is-candidate.day-frame { border-color: transparent; }
 .day-march { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); overflow: visible; pointer-events: none; }
@@ -2941,6 +2947,8 @@ select option {
     .day-tally .reply-tentative, .day-tally .reply-declined { display: none; }
     .day-tally b { font-size: 0.75rem; }
     .day-tally .reply-awaiting { border-left: 1px solid var(--line); }
+    /* Too small to hit: a tap selects the day, and the panel has the reply buttons */
+    .day-tally .is-vote { pointer-events: none; }
 }
 
 .calendar-panel {

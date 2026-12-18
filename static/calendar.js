@@ -6,6 +6,12 @@
 // Choices for a poll date's length, in minutes (a copied length outside the list is added to its row's select).
 const LENGTH_OPTIONS = [60, 90, 120, 150, 180, 210, 240, 270, 300, 360, 420, 480];
 const MAX_POLL_DATES = 31;
+// The cell tally's reply buttons: tally kind -> the participation it sets, its word and the session count it feeds.
+const CELL_VOTES = {
+    accepted: { participation: 'Accepted', word: 'Yes', field: 'accepted_count' },
+    tentative: { participation: 'Tentative', word: 'Maybe', field: 'tentative_count' },
+    declined: { participation: 'Declined', word: 'No', field: 'declined_count' }
+};
 
 window.calendarPage = function () {
     return {
@@ -50,6 +56,7 @@ window.calendarPage = function () {
         ...confirmDialogMixin(),
         sessionsMonth: '',
         sessionsLoadSeq: 0,
+        cellVoting: {}, // session id -> true while a reply sent from a cell is in flight
 
         async init() {
             try {
@@ -404,6 +411,64 @@ window.calendarPage = function () {
 
         getTally(session) {
             return getTally(session);
+        },
+
+        // The cell's Yes / Maybe / No counts are buttons for a player who may still reply (the same rules as the
+        // panel's reply buttons); everyone else sees them as plain text.
+        canVoteInCell(session) {
+            return !!session && !this.picking && !this.isCurrentUserDM && !this.forbidden && !session.manual
+                && session.status !== 'Cancelled' && !this.isPastSuggestion(session);
+        },
+
+        cellVoteKind(session, c) {
+            return c.kind !== 'awaiting' && this.canVoteInCell(session) ? c.kind : '';
+        },
+
+        isMyCellVote(session, kind) {
+            return session.current_user_participation === CELL_VOTES[kind]?.participation;
+        },
+
+        cellVoteLabel(session, kind, date) {
+            const day = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            return `Reply ${CELL_VOTES[kind].word} to ${day}` + (this.isMyCellVote(session, kind) ? ' (your current reply)' : '');
+        },
+
+        // Optimistic: the counts and the viewer's reply change at once and roll back if the server refuses.
+        async voteInCell(kind, session) {
+            const vote = CELL_VOTES[kind];
+            if (!vote || !this.canVoteInCell(session) || this.isMyCellVote(session, kind) || this.cellVoting[session.id]) return;
+            const copies = [this.sessions, this.campaign?.upcoming_sessions || []].flatMap((list) => list.filter((x) => x.id === session.id));
+            const keys = ['accepted_count', 'tentative_count', 'declined_count', 'pending_count', 'current_user_participation'];
+            const before = copies.map((x) => Object.fromEntries(keys.map((k) => [k, x[k]])));
+            const field = { Accepted: 'accepted_count', Tentative: 'tentative_count', Declined: 'declined_count' };
+            for (const x of copies) {
+                const old = x.current_user_participation;
+                if (old && field[old]) x[field[old]] = Math.max(0, (Number(x[field[old]]) || 0) - 1);
+                else x.pending_count = Math.max(0, (Number(x.pending_count) || 0) - 1);
+                x[vote.field] = (Number(x[vote.field]) || 0) + 1;
+                x.current_user_participation = vote.participation;
+            }
+            this.cellVoting = { ...this.cellVoting, [session.id]: true };
+            try {
+                const response = await fetch(`/api/campaigns/${this.currentCampaignId}/sessions/${session.id}/responses`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ participation: vote.participation })
+                });
+                if (!response.ok) {
+                    const data = await response.json().catch(() => ({}));
+                    throw new Error(data.error || 'Failed to submit response');
+                }
+                this.invalidateSessionCache(session.id);
+                await this.refresh();
+            } catch (error) {
+                copies.forEach((x, i) => Object.assign(x, before[i]));
+                this.showMessage('Could not save your reply: ' + error.message, 'error');
+            } finally {
+                const next = { ...this.cellVoting };
+                delete next[session.id];
+                this.cellVoting = next;
+            }
         },
 
         isStrongCandidate(session) {
@@ -810,21 +875,31 @@ window.calendarPage = function () {
             this.pendingPollWithdraw = '';
         },
 
-        // The selected day's cards. A date of an open poll opens the whole poll (every upcoming date, from the game's
-        // own data, across months); anything else (Confirmed, Cancelled, past suggestions) is a one-session card.
+        // The selected day's cards: one per session, or per poll when a poll has a date on this day. A poll's card
+        // shows only this day's date(s), with the poll as context (heading, "date 2 of 3"); the poll's other dates
+        // are a click away on the calendar and are outlined there.
         getPanelGroups() {
             const groups = [];
-            const seen = {};
+            const byPoll = {};
             for (const s of this.getSelectedDaySessions()) {
                 const info = this.pollOf(s);
+                const own = info?.dates.find((d) => d.id === s.id) || s;
                 if (!info) {
                     groups.push({ key: s.id, poll: null, sessions: [s], selectedId: s.id });
-                } else if (!seen[info.id]) {
-                    seen[info.id] = true;
-                    groups.push({ key: 'poll:' + info.id, poll: info, sessions: info.dates, selectedId: s.id });
+                } else if (byPoll[info.id]) {
+                    byPoll[info.id].sessions.push(own);
+                } else {
+                    byPoll[info.id] = { key: 'poll:' + info.id, poll: info, sessions: [own], selectedId: s.id };
+                    groups.push(byPoll[info.id]);
                 }
             }
             return groups;
+        },
+
+        // "Poll A · date 2 of 3 · Dec 4 – Dec 18"
+        pollGroupHeading(g) {
+            const n = g.poll.dates.findIndex((d) => d.id === g.selectedId) + 1;
+            return `Poll ${g.poll.letter}`.trim() + ` · date ${n} of ${g.poll.dates.length} · ${pollRangeLabel(g.poll.dates)}`;
         },
 
         // A Suggested date whose start has passed: it dropped out of its poll and takes no replies or confirmation.

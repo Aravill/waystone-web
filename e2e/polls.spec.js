@@ -58,7 +58,8 @@ test('a poll of three dates: confirm one, the others go, one notification each',
 
         // The DM confirms the middle date; the warning names the dates that go.
         await cal.getByRole('button', { name: /Suggested 19:00-23:00.*date 2 of 3/ }).click();
-        const block = cal.locator('.panel-session').filter({ hasText: shortDay(d2) });
+        const block = cal.locator('.panel-session'); // only the selected date is in the panel
+        await expect(block).toHaveCount(1);
         await block.getByRole('button', { name: 'Confirm' }).click();
         await expect(cal.getByText(`Confirm ${shortDay(d2)}? ${shortDay(d1)} and ${shortDay(d3)} will be removed.`)).toBeVisible();
         await block.getByRole('button', { name: 'Confirm' }).click();

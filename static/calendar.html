@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=21"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=107">
+    <link rel="stylesheet" href="/static/styles.css?v=108">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
@@ -18,7 +18,7 @@
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=23"></script>
     <script defer src="/static/campaigns.js?v=80"></script>
-    <script defer src="/static/calendar.js?v=8"></script>
+    <script defer src="/static/calendar.js?v=9"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="calendarPage()">
@@ -143,7 +143,14 @@
                                                 <div class="day-cancelled-word" x-show="s.status === 'Cancelled'">cancelled</div>
                                                 <div class="day-tally" x-show="s.status !== 'Cancelled'">
                                                     <template x-for="c in getTally(s)" :key="c.kind">
-                                                        <div :class="`reply-${c.kind}${c.n ? '' : ' tally-zero'}`">
+                                                        <div :class="`reply-${c.kind}${c.n ? '' : ' tally-zero'}${cellVoteKind(s, c) ? ' is-vote' : ''}${cellVoteKind(s, c) && isMyCellVote(s, c.kind) ? ' is-mine' : ''}`"
+                                                             :role="cellVoteKind(s, c) ? 'button' : null"
+                                                             :tabindex="cellVoteKind(s, c) ? 0 : null"
+                                                             :aria-label="cellVoteKind(s, c) ? cellVoteLabel(s, c.kind, day) : null"
+                                                             :aria-pressed="cellVoteKind(s, c) ? String(isMyCellVote(s, c.kind)) : null"
+                                                             @click="cellVoteKind(s, c) && ($event.stopPropagation(), voteInCell(c.kind, s))"
+                                                             @keydown.enter="cellVoteKind(s, c) && ($event.stopPropagation(), $event.preventDefault(), voteInCell(c.kind, s))"
+                                                             @keydown.space="cellVoteKind(s, c) && ($event.stopPropagation(), $event.preventDefault(), voteInCell(c.kind, s))">
                                                             <span x-html="replyGlyph(c.kind)"></span><b x-text="c.n"></b>
                                                         </div>
                                                     </template>
@@ -184,11 +191,11 @@
                                     <p class="panel-empty" x-show="getSelectedDaySessions().length === 0">No sessions on this day.</p>
                                     <template x-for="g in getPanelGroups()" :key="g.key">
                                         <div class="poll-card" :class="{ 'is-poll': g.poll?.multi, 'awaits-reply': pollGroupAwaitsMe(g) }">
-                                            <p class="poll-card-head" x-show="g.poll?.multi" x-text="g.poll ? pollHeading(g.poll) : ''"></p>
+                                            <p class="poll-card-head" x-show="g.poll?.multi" x-text="g.poll ? pollGroupHeading(g) : ''"></p>
                                             <template x-for="s in g.sessions" :key="s.id">
                                                 <div class="panel-session" :data-session="s.id" :class="{ 'awaits-reply': !g.poll?.multi && awaitsMe(s), 'is-current': !!g.poll?.multi && s.id === g.selectedId }">
                                                     <div class="panel-session-head">
-                                                        <span class="panel-session-time"><span x-show="g.poll?.multi" x-text="formatAgendaDate(s) + ' · '"></span><span x-text="getSessionTimeRangeZone(s)"></span></span>
+                                                        <span class="panel-session-time"><span x-text="getSessionTimeRangeZone(s)"></span></span>
                                                         <span class="panel-status-tag" :class="`chip-${s.status}`" x-text="s.status"></span>
                                                     </div>
                                                     <div class="panel-session-meta" x-text="getSessionMeta(s)"></div>

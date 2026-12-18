@@ -58,7 +58,8 @@ test('a poll opens on the calendar from the inbox, in a new tab too, and is mark
   const [tab] = await Promise.all([context.waitForEvent('page'), row.click({ modifiers: ['ControlOrMeta'] })]);
   await expect(tab.locator('.calendar-day.is-selected')).toBeVisible();
   await expect(tab.locator('.calendar-panel .panel-heading')).toHaveText(new RegExp(heading(dateFromToday(62))));
-  await expect(tab.locator('.poll-card.is-poll .panel-session')).toHaveCount(2);
+  await expect(tab.locator('.poll-card.is-poll .panel-session')).toHaveCount(1); // only the selected date
+  await expect(tab.locator('.poll-card-head')).toContainText('date 1 of 2');
   expect(new URL(tab.url()).searchParams.has('notif')).toBe(false);
   expect(page.url()).toContain('/characters');
   await expect.poll(async () => (await world.latest('roy', 'session_suggested')).read_at).not.toBe('');

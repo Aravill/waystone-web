@@ -72,6 +72,28 @@ test('changing a reply updates the tally', async ({ page, game }) => {
   await expect(cell.locator('.reply-awaiting b')).toHaveText('2');
 });
 
+test('voting from the cell updates the counts without opening the day', async ({ page, game }) => {
+  const date = dateFromToday(36);
+  const session = await game.create({ date, time: '19:45', duration: 120 });
+  await game.replyAs('roy', session, 'Accepted');
+
+  const modal = await openCalendar(page);
+  await goToMonth(page, date);
+  const cell = modal.getByRole('button', { name: /Suggested 19:45-/ });
+  await cell.getByRole('button', { name: /^Reply Maybe to / }).click();
+  await expect(cell.locator('.reply-tentative b')).toHaveText('1');
+  await expect(cell.locator('.reply-awaiting b')).toHaveText('2');
+  await expect(cell.getByRole('button', { name: /^Reply Maybe to .*your current reply/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(modal.locator('.calendar-day.is-selected').filter({ hasText: '19:45' })).toHaveCount(0); // a vote doesn't select the cell
+
+  await cell.getByRole('button', { name: /^Reply No to / }).click();
+  await expect(cell.locator('.reply-declined b')).toHaveText('1');
+  await expect(cell.locator('.reply-tentative b')).toHaveText('0');
+
+  await cell.click(); // elsewhere on the cell still opens the day
+  await expect(modal.locator('.calendar-panel .roster-row').filter({ hasText: 'Testy' })).toContainText('No');
+});
+
 // Strong candidate = strictly over 70% of ALL players accepted; awaiting players count in the total.
 const thresholdCases = [
   { name: '7 of 10 is exactly 70%: no mark', status: 'Suggested', accepted: 7, tentative: 1, declined: 1, awaiting: 1, strong: false },
