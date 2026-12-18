@@ -29,7 +29,7 @@
 
     // The site's palettes, read from palettes.css: 'site' (the default, plain :root) and one per [data-palette="id"].
     // Light maps are complete; a dark map is the light one with the dark block on top.
-    const CSS_NAMES = { site: "Tailor's cloth (site default)", scriptorium: 'Scriptorium (previous default)' };
+    const CSS_NAMES = { site: 'Bordeaux velvet (site default)', tailor: "Tailor's cloth (earlier default)", scriptorium: 'Scriptorium (first default)' };
     function cssPalettes() {
         const sheet = [...document.styleSheets].find((sh) => sh.href && sh.href.includes('/static/palettes.css'));
         if (!sheet) return [];

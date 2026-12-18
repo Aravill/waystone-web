@@ -236,6 +236,50 @@ html { overflow-x: clip; }
    between a short page and a long one (Profile, Consent, Home, Games, the codices). */
 html { scrollbar-gutter: stable; }
 
+/* Scrollbars (STYLE_GUIDE.md, Scrollbars; mock-up docs/design/mockups/scrollbars.html, variant Ribbon): a bookmark ribbon in the
+   band's colour (--sb-ribbon) with a gilt stitch and a forked tail, hanging on a hairline. Every scroll container
+   gets it, the page's included. Chromium and Safari draw the shape; Firefox only takes the colour and a thin width. */
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track {
+    background: linear-gradient(to right, transparent calc(50% - 0.5px), var(--line) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+::-webkit-scrollbar-track:horizontal {
+    background: linear-gradient(to bottom, transparent calc(50% - 0.5px), var(--line) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+::-webkit-scrollbar-thumb {
+    /* the tail's two points, the stitch, then the ribbon above the tail; everything else stays see-through */
+    background:
+        linear-gradient(to bottom right, var(--sb-ribbon) 50%, transparent 50%) left bottom / 50% 5px no-repeat,
+        linear-gradient(to bottom left, var(--sb-ribbon) 50%, transparent 50%) right bottom / 50% 5px no-repeat,
+        linear-gradient(to right, transparent calc(50% - 0.5px), var(--head-rule) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)) top / 100% calc(100% - 5px) no-repeat,
+        linear-gradient(var(--sb-ribbon), var(--sb-ribbon)) top / 100% calc(100% - 5px) no-repeat;
+    background-clip: padding-box;
+    border: solid transparent;
+    border-width: 1px 3px;
+}
+::-webkit-scrollbar-thumb:horizontal {
+    background:
+        linear-gradient(to bottom, transparent calc(50% - 0.5px), var(--head-rule) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        var(--sb-ribbon);
+    background-clip: padding-box;
+    border-width: 3px 1px;
+}
+::-webkit-scrollbar-thumb:vertical:hover { border-left-width: 2px; border-right-width: 2px; }
+::-webkit-scrollbar-thumb:horizontal:hover { border-top-width: 2px; border-bottom-width: 2px; }
+::-webkit-scrollbar-thumb:vertical:active {
+    background:
+        linear-gradient(to bottom right, var(--rubric) 50%, transparent 50%) left bottom / 50% 5px no-repeat,
+        linear-gradient(to bottom left, var(--rubric) 50%, transparent 50%) right bottom / 50% 5px no-repeat,
+        linear-gradient(var(--rubric), var(--rubric)) top / 100% calc(100% - 5px) no-repeat;
+    background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:horizontal:active { background: var(--rubric); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) {
+    html { scrollbar-color: var(--sb-ribbon) transparent; }
+    html, html * { scrollbar-width: thin; }
+}
+
 body {
     font: 1rem/1.55 var(--font-text);
     background: var(--desk);

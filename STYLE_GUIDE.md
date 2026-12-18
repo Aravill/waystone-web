@@ -40,7 +40,7 @@ The visual conventions for Waystone Web. Every page and feature follows them. Re
 
 All colours are CSS custom properties, and every value lives in `static/palettes.css`, one block of tokens per palette. Never hard-code a hex value in a component. Use the token.
 
-**Palettes.** Tailor's cloth (navy, olive, beige, terracotta, charcoal) is the default since Dec 2026, on trial, on the plain `:root` selectors. Scriptorium, the previous default, applies with `<html data-palette="scriptorium">`; its values are the ones in the tables below (the token roles are the same in both). A palette has a light block and a dark block over it, on `:root` (the Codices' `--cx-bar*` and `--bk-*` tokens included). Keep both palettes' token lists the same: a new token goes into both.
+**Palettes.** Bordeaux velvet (Michal's Medieval core set: soil maroon, bordeaux, dull amber, dusty taupe, forest moss) is the default since Dec 2026, on the plain `:root` selectors. Each game status dyes with its own set colour (pitch bordeaux, ongoing forest moss, hiatus dull amber, finished and cancelled dusty taupe), and the state colours stay clearly red (`--rubric`, no), green (`--verdigris`, yes) and amber (`--ochre`, maybe) at any cost to the set. Tailor's cloth (navy, olive, beige, terracotta, charcoal), the default before it, applies with `<html data-palette="tailor">`, and Scriptorium, the first one, with `<html data-palette="scriptorium">`; Scriptorium's values are the ones in the tables below (the token roles are the same in all). A palette has a light block and a dark block over it, on `:root` (the Codices' `--cx-bar*` and `--bk-*` tokens included). Keep every palette's token list the same: a new token goes into all of them.
 
 ### Parchment (light, default)
 
@@ -118,7 +118,7 @@ The same tokens redefined. Applied with `[data-theme="dark"]` on `<html>`, and b
 
 To try colours on the real site, open any page with `?palette` (or press Alt+Shift+P). A floating panel (fixed neutral colours, appended to `<html>` so Turbo Drive keeps it) lets you pick a palette, edit every token live for the current mode (light or dark, following the theme toggle), copy or paste a palette as JSON, and reset. Nothing is stored server-side: the choice is in localStorage (`waystone-palette`, `waystone-palette-custom`, `waystone-palette-lab`), and while an override is on a "Palette: name" pill stays in the corner.
 
-- The site's palettes (Tailor's cloth, Scriptorium) are in `static/palettes.css`; the lab reads their values from that stylesheet, and picking one only sets `data-palette` on `<html>` (`theme.js` sets it again before first paint on every page).
+- The site's palettes (Bordeaux velvet, Tailor's cloth, Scriptorium) are in `static/palettes.css`; the lab reads their values from that stylesheet, and picking one only sets `data-palette` on `<html>` (`theme.js` sets it again before first paint on every page).
 - `static/palettes.js` holds the experiments: `{ id, name, note?, light: {token: value}, dark: {...} }`, token keys without `--`, any CSS colour as value. Partial palettes are fine; a missing token keeps Scriptorium's value. `theme.js` puts the chosen one in `<style id="ws-palette">` before first paint (`!important` declarations, including the `.codex-page` and `.page-game` scopes). `static/palette-lab.js` is the lazy panel.
 - Workflow: send a screenshot of colours, a new entry is appended to `static/palettes.js` with light and dark values, pick it in the lab and browse. One that should stay becomes a `[data-palette="id"]` block in `palettes.css` (and a name in `CSS_NAMES` in `palette-lab.js`).
 
@@ -488,6 +488,15 @@ Square (no radius), `1px solid var(--line)` frame, `object-fit: cover`. Everyone
 - `❦ ❦ ❦` (muted, 12px letter-spacing) may close a long page or list. At most one per page.
 - `— ❦ —` in `--rubric` may separate the brand block from a form (login).
 - Ornament glyphs are `aria-hidden="true"` when purely decorative.
+
+### Scrollbars
+
+Every scroll container, the page's included, has the same scrollbar, drawn in `styles.css` from tokens. The mock-up with the rejected variants (Ink rule, Brass rod) is `docs/design/mockups/scrollbars.html`.
+- **Shape:** a bookmark ribbon on a hairline (`--line`), 14px wide. The ribbon is `--sb-ribbon` with a `--head-rule` gilt stitch down the middle and a forked tail.
+- **States:** it widens by a pixel each side on hover and turns `--rubric` while dragged. A horizontal bar has the same ribbon without the tail.
+- **Colour:** `--sb-ribbon` is the band colour `--head` in light mode. In dark mode it is mixed with 28% of `--ink`, because the band colour sinks into a dark page. Every palette has the token.
+- **Firefox:** it can only colour a scrollbar and make it thin, so there it is a thin `--sb-ribbon` bar on a clear track (`@supports not selector(::-webkit-scrollbar)`).
+- **Hidden bars:** an element that hides its scrollbar (the codex tabs) keeps doing so with its own `scrollbar-width: none` and `::-webkit-scrollbar { display: none }`.
 
 ---
 

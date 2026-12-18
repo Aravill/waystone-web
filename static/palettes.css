@@ -1,17 +1,176 @@
 /* Waystone palettes: every colour value of the site lives here, one block of tokens per palette (STYLE_GUIDE.md,
    Colour). Components only ever use the tokens (var(--bg), var(--rubric), ...), never a value.
 
-   Tailor's cloth (navy, olive, beige, terracotta, charcoal) is the default since Dec 2026, on trial: it has the plain
-   :root selectors. Scriptorium, the previous default, applies when <html data-palette="scriptorium"> (theme.js sets
-   it from localStorage before first paint; the palette lab switches it). Each palette has a light block and a dark one
-   that overrides part of it (the Codices' top-bar --cx-bar* and book --bk-* tokens included).
+   Bordeaux velvet (Medieval core: soil maroon, bordeaux, dull amber, dusty taupe, forest moss) is the default since
+   Dec 2026: it has the plain :root selectors. Tailor's cloth and Scriptorium, the earlier defaults, apply when
+   <html data-palette="tailor|scriptorium"> (theme.js sets it from localStorage before first paint; the palette lab
+   switches it). Each palette has a light block and a dark one that overrides part of it (the Codices' top-bar
+   --cx-bar* and book --bk-* tokens included).
    Specificity keeps them apart: a palette's blocks are written after the default's, so in dark mode a token its
-   dark block leaves out falls back to its own light value, never to the default's dark one. Keep both palettes'
-   token lists the same, and add a token to both. The palette lab (static/palette-lab.js) reads its values from here. */
+   dark block leaves out falls back to its own light value, never to the default's dark one. Keep every palette's
+   token list the same, and add a token to all of them. The palette lab (static/palette-lab.js) reads its values from here. */
 
-/* ---------- Tailor's cloth (default) ---------- */
+/* ---------- Bordeaux velvet (default) ---------- */
+/* Michal's Medieval core set (Dec 2026): Soil Maroon, Bordeaux Velvet, Dull Amber, Dusty Taupe, Forest Moss, used
+   as they are for grounds, band, dyes and books; text and the state colours (rubric red = no, verdigris green = yes,
+   ochre amber = maybe) are moved only as far as contrast and a clear red/green/amber need. */
 
 :root {
+    --bg: #F2EEEB;
+    --cloth: #F5F5F4;
+    --folio: #D6D5D1;
+    --ink: #2C0F10;
+    --muted: #674F38;
+    --line: rgba(44, 15, 16, 0.4);
+    --ctl: rgba(44, 15, 16, 0.64);
+    --rubric: #7F211F;
+    --verdigris: #2A4D1F;
+    --ochre: #5F3D16;
+    --backdrop: var(--folio);
+    --btn-gilt: #927355;
+    --btn-hot: #F2EEEB;
+    --btn-orn: #BEAB99;
+    --btn-orn-hi: #CEC0B3;
+    --btn-ink-hi: #461615;
+    --btn-press: #2C0F10;
+    --btn-rub-press: #461615;
+    --btn-rub-press-fg: #E7E0DA;
+    --shadow: rgba(44, 15, 16, 0.24);
+    --scrim: rgba(44, 15, 16, 0.55);
+    --flash-lift: #fff;
+    --desk: #AEA399;
+    --surface: #F1F0EF;
+    --head: #461615;
+    --head-ink: #E7E0DA;
+    --head-muted: #C9B9AA;
+    --head-accent: #A8896A;
+    --head-rule: #927355;
+    --dye-1: #461615;
+    --dye-2: #332D1A;
+    --dye-3: #927355;
+    --dye-4: #5D4733;
+    --dye-5: #2C0F10;
+    --dye-6: #6C4535;
+    --dye-7: #635038;
+    --dye-8: #301E15;
+    --dye-mix: 22%;
+    --dye-muted: 45%;
+    --state-mix: 14%;
+    --who-mix: 26%;
+    --codex-mix: 14%;
+    --dye-pitch: #461615;
+    --dye-ongoing: #332D1A;
+    --dye-hiatus: #927355;
+    --dye-finished: #5D4733;
+    --dye-cancelled: #5D4733;
+    --cx-backdrop: rgba(22, 8, 8, 0.78);
+    --logo-glow: #461615;
+    --logo-ember: #927355;
+    --logo-edge: #927355;
+    --bk-dye-1: #461615;
+    --bk-dye-2: #332D1A;
+    --bk-dye-3: #927355;
+    --bk-dye-4: #5D4733;
+    --bk-dye-5: #2C0F10;
+    --bk-dye-6: #6C4535;
+    --bk-dye-7: #635038;
+    --bk-dye-8: #301E15;
+    --bk-dye-mix: 100%;
+    --bk-dye-ground: #2C0F10;
+    --bk-tool: #E7E0DA;
+    --bk-paper: #F7F5F3;
+    --cx-bar: var(--folio);
+    --cx-bar-text: var(--ink);
+    --cx-bar-accent: var(--rubric);
+    --cx-bar-line: var(--line);
+    --cx-bar-fill: var(--bg);
+    /* scrollbar thumb, a bookmark ribbon (styles.css, Scrollbars) */
+    --sb-ribbon: var(--head);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #2C0F10;
+        --cloth: #1F0B0B;
+        --folio: #403522;
+        --ink: #EEE9E4;
+        --muted: #B99B7F;
+        --line: rgba(238, 233, 228, 0.3);
+        --ctl: rgba(238, 233, 228, 0.5);
+        --rubric: #EBAEAD;
+        --verdigris: #92CC80;
+        --ochre: #E2B785;
+        --backdrop: rgba(0, 0, 0, 0.6);
+        --btn-hot: #DED5CC;
+        --btn-orn: #5D4733;
+        --btn-orn-hi: #483A27;
+        --btn-ink-hi: #F6F4F1;
+        --btn-press: #927355;
+        --shadow: rgba(0, 0, 0, 0.7);
+        --scrim: rgba(22, 8, 8, 0.74);
+        --desk: #1F1B10;
+        --surface: #332D1A;
+        --dye-mix: 42%;
+        --dye-muted: 35%;
+        --state-mix: 12%;
+        --who-mix: 30%;
+        --codex-mix: 16%;
+        --logo-glow: #EBAEAD;
+        --logo-edge: transparent;
+        --bk-dye-mix: 58%;
+        --bk-paper: #391313;
+        --cx-bar: #1A090A;
+        --cx-bar-text: #EEE9E4;
+        --cx-bar-accent: #EBAEAD;
+        --cx-bar-line: rgba(238, 233, 228, 0.2);
+        --cx-bar-fill: #403522;
+        /* the band colour sinks into a dark page: the ribbon takes some of the ink */
+        --sb-ribbon: color-mix(in srgb, var(--head), var(--ink) 28%);
+    }
+}
+
+:root[data-theme="dark"] {
+    --bg: #2C0F10;
+    --cloth: #1F0B0B;
+    --folio: #403522;
+    --ink: #EEE9E4;
+    --muted: #B99B7F;
+    --line: rgba(238, 233, 228, 0.3);
+    --ctl: rgba(238, 233, 228, 0.5);
+    --rubric: #EBAEAD;
+    --verdigris: #92CC80;
+    --ochre: #E2B785;
+    --backdrop: rgba(0, 0, 0, 0.6);
+    --btn-hot: #DED5CC;
+    --btn-orn: #5D4733;
+    --btn-orn-hi: #483A27;
+    --btn-ink-hi: #F6F4F1;
+    --btn-press: #927355;
+    --shadow: rgba(0, 0, 0, 0.7);
+    --scrim: rgba(22, 8, 8, 0.74);
+    --desk: #1F1B10;
+    --surface: #332D1A;
+    --dye-mix: 42%;
+    --dye-muted: 35%;
+    --state-mix: 12%;
+    --who-mix: 30%;
+    --codex-mix: 16%;
+    --logo-glow: #EBAEAD;
+    --logo-edge: transparent;
+    --bk-dye-mix: 58%;
+    --bk-paper: #391313;
+    --cx-bar: #1A090A;
+    --cx-bar-text: #EEE9E4;
+    --cx-bar-accent: #EBAEAD;
+    --cx-bar-line: rgba(238, 233, 228, 0.2);
+    --cx-bar-fill: #403522;
+    /* the band colour sinks into a dark page: the ribbon takes some of the ink */
+    --sb-ribbon: color-mix(in srgb, var(--head), var(--ink) 28%);
+}
+
+/* ---------- Tailor's cloth ---------- */
+
+:root[data-palette="tailor"] {
     --bg: #EFE6D8;
     --cloth: #F8F3EA;
     --folio: #E2D3BE;
@@ -55,7 +214,7 @@
     --who-mix: 26%;
     --codex-mix: 14%;
     --dye-pitch: var(--rubric);
-    --dye-ongoing: #3D7A4C;
+    --dye-ongoing: var(--dye-2);
     --dye-hiatus: var(--ochre);
     --dye-finished: var(--muted);
     --dye-cancelled: var(--muted);
@@ -80,10 +239,12 @@
     --cx-bar-accent: var(--rubric);
     --cx-bar-line: var(--line);
     --cx-bar-fill: var(--bg);
+    /* scrollbar thumb, a bookmark ribbon (styles.css, Scrollbars) */
+    --sb-ribbon: var(--head);
 }
 
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
+    :root[data-palette="tailor"]:not([data-theme="light"]) {
         --bg: #0D1424;
         --cloth: #1F1E14;
         --folio: #182034;
@@ -119,7 +280,7 @@
         --dye-4: #A54424;
         --dye-mix: 22%;
         --dye-muted: 35%;
-        --dye-ongoing: #4E9A72;
+        --dye-ongoing: var(--dye-2);
         --state-mix: 16%;
         --who-mix: 30%;
         --codex-mix: 16%;
@@ -146,10 +307,12 @@
         --bk-dye-7: #2A3A5C;
         --bk-dye-8: #5E2513;
         --bk-dye-ground: #0D1424;
+        /* the band colour sinks into a dark page: the ribbon takes some of the ink */
+        --sb-ribbon: color-mix(in srgb, var(--head), var(--ink) 28%);
     }
 }
 
-:root[data-theme="dark"] {
+:root[data-palette="tailor"][data-theme="dark"] {
     --bg: #0D1424;
     --cloth: #1F1E14;
     --folio: #182034;
@@ -185,7 +348,7 @@
     --dye-4: #A54424;
     --dye-mix: 22%;
     --dye-muted: 35%;
-    --dye-ongoing: #4E9A72;
+    --dye-ongoing: var(--dye-2);
     --state-mix: 16%;
     --who-mix: 30%;
     --codex-mix: 16%;
@@ -212,6 +375,8 @@
     --bk-dye-7: #2A3A5C;
     --bk-dye-8: #5E2513;
     --bk-dye-ground: #0D1424;
+    /* the band colour sinks into a dark page: the ribbon takes some of the ink */
+    --sb-ribbon: color-mix(in srgb, var(--head), var(--ink) 28%);
 }
 
 /* ---------- Scriptorium ---------- */
@@ -285,6 +450,8 @@
     --cx-bar-accent: var(--rubric);
     --cx-bar-line: var(--line);
     --cx-bar-fill: var(--bg);
+    /* scrollbar thumb, a bookmark ribbon (styles.css, Scrollbars) */
+    --sb-ribbon: var(--head);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -336,6 +503,8 @@
         --bk-dye-mix: 58%;
         --bk-tool: #E8DCC4;
         --bk-paper: #1D1812;
+        /* the band colour sinks into a dark page: the ribbon takes some of the ink */
+        --sb-ribbon: color-mix(in srgb, var(--head), var(--ink) 28%);
     }
 }
 
@@ -387,4 +556,6 @@
     --bk-dye-mix: 58%;
     --bk-tool: #E8DCC4;
     --bk-paper: #1D1812;
+    /* the band colour sinks into a dark page: the ribbon takes some of the ink */
+    --sb-ribbon: color-mix(in srgb, var(--head), var(--ink) 28%);
 }
