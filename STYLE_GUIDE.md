@@ -60,6 +60,7 @@ All colours are CSS custom properties on `:root`. Never hard-code a hex value in
 | `--head` | Header band | `#2F2219` | The header's full-width band. Inside `.header` the base tokens are remapped to `--head-ink`, `--head-muted`, `--head-accent` (rubric), and its drop-down panels get the page's back (`--pg-*`) |
 | `--head-rule` | Header rule | `#A97D1E` | The double rule under the band |
 | `--dye-1` … `--dye-8`, `--dye-mix`, `--dye-muted` | Game dyes | indigo, verdigris, gold, moss, plum, teal, rust, periwinkle; 22% / 45% | Each game's colour (`gameDye(id)` in `campaigns.js`), mixed into its banner's cloth and its page's head (`.game-head`, the tabs under it, a 3px dye rule on top). On the tint `--muted` takes the dye's hue and rubric, verdigris and ochre move a fifth toward the ink. Dark: gold `#9A7020`, moss `#5E7A1E`, 20% / 35% |
+| `--state-mix`, `--who-mix`, `--codex-mix` | Where colour goes | 12% / 26% / 14%; dark 16% / 30% / 16% | The "tavern" rule: colour marks what a thing *is*, never decoration, and always as a low wash over the paper. A game's dye also tints the cards about it (Home's next session, open games and characters: `.dyed` with `--dye`) and the calendar's head; a person's dye (`userDye(id)`, hashed apart from games) tints their letter avatar everywhere (`--who`); a codex's book dye tints its page list (`codexDye(id)` in `codex-books.js`, `--dye` on `.cx-shell`); status badges and session chips sit on a wash of their own state colour (Suggested on ochre); unread notifications on a gilt wash. |
 
 ### Candlelight (dark)
 

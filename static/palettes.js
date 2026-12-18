@@ -50,7 +50,7 @@
     window.WAYSTONE_PALETTE_GROUPS = [
         { name: 'Surfaces', tokens: ['bg', 'desk', 'surface', 'cloth', 'folio', 'backdrop'] },
         { name: 'Header band', tokens: ['head', 'head-ink', 'head-muted', 'head-accent', 'head-rule'] },
-        { name: 'Game dyes', tokens: ['dye-1', 'dye-2', 'dye-3', 'dye-4', 'dye-5', 'dye-6', 'dye-7', 'dye-8', 'dye-mix', 'dye-muted'] },
+        { name: 'Game dyes', tokens: ['dye-1', 'dye-2', 'dye-3', 'dye-4', 'dye-5', 'dye-6', 'dye-7', 'dye-8', 'dye-mix', 'dye-muted', 'state-mix', 'who-mix', 'codex-mix'] },
         { name: 'Text & lines', tokens: ['ink', 'muted', 'line', 'ctl'] },
         { name: 'Accents', tokens: ['rubric', 'verdigris', 'ochre'] },
         { name: 'Buttons', tokens: ['btn-gilt', 'btn-hot', 'btn-orn', 'btn-orn-hi', 'btn-ink-hi', 'btn-press', 'btn-rub-press', 'btn-rub-press-fg'] },
