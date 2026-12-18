@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=20"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=104">
+    <link rel="stylesheet" href="/static/styles.css?v=105">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
@@ -63,7 +63,7 @@
                         <span x-html="statusHtml(character.status)"></span>
                     </div>
                     <h1 class="page-title" x-text="character.name"></h1>
-                    <p class="char-owner">Played by <span x-html="character.owner_user ? userAvatarHtml(character.owner_user, false) : ''"></span>
+                    <p class="char-owner">Played by <span x-html="character.owner_user ? userAvatarHtml(character.owner_user) : ''"></span>
                         <template x-if="character.owner_user"><a :href="character.owner_user.profile_url" x-text="ownerName"></a></template>
                     </p>
                     <div class="char-games" x-html="gameBadgesHtml(character.games)"></div>

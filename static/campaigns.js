@@ -339,7 +339,8 @@ function userAvatarHtml(user, link = true) {
         : `<span class="user-avatar user-avatar--letter" aria-hidden="true">${escapeHtml(user.avatar_letter || '?')}</span>`;
     if (!link || !(user.profile_url || user.id)) return inner;
     const href = user.profile_url || `/profile?user_id=${encodeURIComponent(user.id)}`;
-    return `<a href="${escapeHtml(href)}" class="user-avatar-link" title="${escapeHtml(name)}" aria-label="${escapeHtml(name)}">${inner}</a>`;
+    const label = `${name}’s profile`;
+    return `<a href="${escapeHtml(href)}" class="user-avatar-link" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${inner}</a>`;
 }
 
 // Consent form (docs/design/consent-form.md): the four answers, worded in one place for every screen.

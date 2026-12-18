@@ -3,7 +3,7 @@
 Decisions for the codex books (the Codices home, `/codices`). It extends `STYLE_GUIDE.md` and is the sibling of `BANNER_DESIGN_GUIDE.md`. When a new book decision is made, record it here.
 
 - **Mock-up:** `docs/design/mockups/codex-books.html`.
-- **Implemented in:** `static/codex-books.js` (geometry, `codexBookHtml()`, hover), the "shelf" block of `static/codex.css`, the Home screen in `codex.html` (`bookHtml()` in `codex.js`; the hidden SVG there holds `#book-shadow`).
+- **Implemented in:** `static/codex-books.js` (geometry, `codexBookHtml()`, hover), `static/codex-books.css` (also loaded by the game page, which shows its codex as one book at 0.7 scale), the Home screen in `codex.html` (`bookHtml()` in `codex.js`; the hidden SVG there holds `#book-shadow`).
 
 All coordinates are on a 236 × 320 book. CSS sizes are in `--u` (1px on desktop, 0.62px at ≤ 600px), so the art scales uniformly; strokes use `vector-effect: non-scaling-stroke` and stay 1px.
 
