@@ -92,9 +92,10 @@ function bannerSeed(id) {
     return sum;
 }
 
-// The game's dye (--dye-1 ... --dye-8 in styles.css): its banner's cloth and its game page's head.
-function gameDye(id) {
-    return `var(--dye-${Math.floor(bannerSeed(id) / 7) % 8 + 1})`;
+// The game's dye follows its status (--dye-pitch, --dye-ongoing ... in styles.css, the colours of its status badge):
+// its banner's cloth, its game page's head and calendar, and Home's cards about it.
+function gameDye(status) {
+    return `var(--dye-${status ? campaignStatusClass(status) : 'ongoing'})`;
 }
 
 function bannerVariant(id) {
@@ -347,7 +348,7 @@ function campaignStatusClass(status) {
 }
 
 // Small square avatar: uploaded picture, or the default letter. Linked to the profile unless link is false.
-// A person's dye (--dye-1 ... --dye-8), for their letter avatar; hashed differently from gameDye.
+// A person's dye (--dye-1 ... --dye-8), for their letter avatar; hashed from the user id.
 function userDye(id) {
     let h = 2166136261;
     for (const ch of String(id || '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
@@ -1275,7 +1276,7 @@ window.campaignsPage = function () {
             }
 
             return `
-                <article class="campaign-item status-${escapeHtml(statusClass)}${needsAction ? ' needs-action' : ''}" id="campaign-${escapeHtml(campaign?.id ?? 'unknown')}" data-period="${banner.period + (seed % 5) / 10}" data-phase="${banner.phase + seed % 7}" data-sway-period="${13 + (seed % 21) / 10}" data-sway-phase="${(seed % 63) / 10}" style="--dye:${gameDye(campaign?.id)};--swing-dur:${2.1 + (seed % 5) / 10}s;--swing-delay:-${(seed % 23) / 10}s">
+                <article class="campaign-item status-${escapeHtml(statusClass)}${needsAction ? ' needs-action' : ''}" id="campaign-${escapeHtml(campaign?.id ?? 'unknown')}" data-period="${banner.period + (seed % 5) / 10}" data-phase="${banner.phase + seed % 7}" data-sway-period="${13 + (seed % 21) / 10}" data-sway-phase="${(seed % 63) / 10}" style="--dye:${gameDye(status)};--swing-dur:${2.1 + (seed % 5) / 10}s;--swing-delay:-${(seed % 23) / 10}s">
                     ${bannerClothHtml(variant, typeInfo.value, !pendingNoticeHtml)}
                     ${typeHotspotHtml}
                     ${pendingNoticeHtml ? `<div class="campaign-notice">${pendingNoticeHtml}</div>` : ''}

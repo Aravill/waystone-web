@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=26"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=121">
+    <link rel="stylesheet" href="/static/styles.css?v=123">
     <link rel="stylesheet" href="/static/dashboard.css?v=20" data-turbo-track="dynamic">
     <link rel="stylesheet" href="/static/notifications.css?v=17">
     <meta name="view-transition" content="same-origin">
@@ -18,7 +18,7 @@
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=24"></script>
-    <script defer src="/static/campaigns.js?v=83"></script>
+    <script defer src="/static/campaigns.js?v=84"></script>
     <script defer src="/static/dashboard.js?v=13"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
@@ -77,7 +77,7 @@
                                         </template>
                                         <div class="home-open-grid" x-show="agenda.open_to_join.length > 0">
                                             <template x-for="g in agenda.open_to_join" :key="g.id">
-                                                <article class="open-card dyed" :style="'--dye:' + gameDye(g.id)">
+                                                <article class="open-card dyed" :style="'--dye:' + gameDye(g.status)">
                                                     <p class="char-sys" x-text="g.system"></p>
                                                     <h3><a :href="'/games/' + encodeURIComponent(g.id)" x-text="g.title"></a></h3>
                                                     <p class="meta" x-text="openMeta(g)"></p>
@@ -192,7 +192,7 @@
                 <section x-show="nextSession" aria-labelledby="nextHeading">
                     <h2 id="nextHeading" class="section-header">Your next session</h2>
                     <template x-if="nextSession">
-                        <article class="next-card dyed" :style="'--dye:' + gameDye(nextSession.campaign_id)">
+                        <article class="next-card dyed" :style="'--dye:' + gameDye(nextSession.campaign.status)">
                             <div class="next-head">
                                 <div class="next-day" aria-hidden="true">
                                     <span x-text="dayParts(nextSession, true).month"></span>
@@ -321,7 +321,7 @@
                     <h2 id="characterHeading" class="section-header">Your characters</h2>
                     <div class="char-cards">
                         <template x-for="c in agenda.characters" :key="c.id + '/' + c.campaign_id">
-                            <article class="char-card dyed" :style="'--dye:' + gameDye(c.campaign_id)">
+                            <article class="char-card dyed" :style="'--dye:' + gameDye(c.campaign_status)">
                                 <p class="char-sys" x-text="c.system"></p>
                                 <h3><a :href="'/characters/' + encodeURIComponent(c.id)" x-text="c.name"></a></h3>
                                 <p class="meta" x-text="'Playing in ' + c.campaign_title + ' (' + statusWord(c.status) + ')'"></p>
@@ -397,7 +397,7 @@
                     <h2 id="openHeading" class="section-header">Open to join</h2>
                     <div class="open-list">
                         <template x-for="g in openToJoinSide" :key="g.id">
-                            <article class="open-card dyed" :style="'--dye:' + gameDye(g.id)">
+                            <article class="open-card dyed" :style="'--dye:' + gameDye(g.status)">
                                 <p class="char-sys" x-text="g.system"></p>
                                 <h3><a :href="'/games/' + encodeURIComponent(g.id)" x-text="g.title"></a></h3>
                                 <p class="meta" x-text="openMeta(g)"></p>

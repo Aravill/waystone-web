@@ -9,6 +9,7 @@
 (function () {
     const L = (o) => o;
     const SITE_LIGHT = L({
+        'dye-pitch': 'var(--rubric)', 'dye-ongoing': 'var(--verdigris)', 'dye-hiatus': 'var(--ochre)', 'dye-finished': 'var(--muted)', 'dye-cancelled': 'var(--muted)',
         'bg': '#F2EAD8', 'cloth': '#FBF6EC', 'folio': '#E6DBC2', 'ink': '#2B241C', 'muted': '#6B5E4B',
         'desk': '#DCCDB0', 'surface': '#FBF6EC',
         'head': '#2F2219', 'head-ink': '#F2EAD8', 'head-muted': '#C8B693', 'head-accent': '#E8936C', 'head-rule': '#A97D1E',
@@ -28,6 +29,7 @@
         'bk-dye-mix': '100%', 'bk-dye-ground': '#16120E', 'bk-tool': '#F2EAD8', 'bk-paper': '#F8F2E4',
     });
     const SITE_DARK = L({
+        'dye-pitch': 'var(--rubric)', 'dye-ongoing': '#4E9A72', 'dye-hiatus': 'var(--ochre)', 'dye-finished': 'var(--muted)', 'dye-cancelled': 'var(--muted)',
         'bg': '#16120E', 'cloth': '#221414', 'folio': '#2A231B', 'ink': '#E8DCC4', 'muted': '#A8997F',
         'desk': '#0B0907', 'surface': '#1F1913',
         'head': '#2A1D14', 'head-ink': '#E8DCC4', 'head-muted': '#B5A486', 'head-accent': '#E08A6A', 'head-rule': '#8C6516',
@@ -50,7 +52,7 @@
     window.WAYSTONE_PALETTE_GROUPS = [
         { name: 'Surfaces', tokens: ['bg', 'desk', 'surface', 'cloth', 'folio', 'backdrop'] },
         { name: 'Header band', tokens: ['head', 'head-ink', 'head-muted', 'head-accent', 'head-rule'] },
-        { name: 'Game dyes', tokens: ['dye-1', 'dye-2', 'dye-3', 'dye-4', 'dye-5', 'dye-6', 'dye-7', 'dye-8', 'dye-mix', 'dye-muted', 'state-mix', 'who-mix', 'codex-mix'] },
+        { name: 'Game dyes', tokens: ['dye-pitch', 'dye-ongoing', 'dye-hiatus', 'dye-finished', 'dye-cancelled', 'dye-1', 'dye-2', 'dye-3', 'dye-4', 'dye-5', 'dye-6', 'dye-7', 'dye-8', 'dye-mix', 'dye-muted', 'state-mix', 'who-mix', 'codex-mix'] },
         { name: 'Text & lines', tokens: ['ink', 'muted', 'line', 'ctl'] },
         { name: 'Accents', tokens: ['rubric', 'verdigris', 'ochre'] },
         { name: 'Buttons', tokens: ['btn-gilt', 'btn-hot', 'btn-orn', 'btn-orn-hi', 'btn-ink-hi', 'btn-press', 'btn-rub-press', 'btn-rub-press-fg'] },

@@ -217,6 +217,9 @@
     /* How much a state colour tints its tag (--state-mix), a person's dye their avatar (--who-mix) and a codex's dye
        its page list (--codex-mix). */
     --state-mix: 12%; --who-mix: 26%; --codex-mix: 14%;
+    /* A game's dye is its status colour (gameDye in campaigns.js), the same as its status badge. */
+    --dye-pitch: var(--rubric); --dye-ongoing: var(--verdigris); --dye-hiatus: var(--ochre);
+    --dye-finished: var(--muted); --dye-cancelled: var(--muted);
     --cx-backdrop: rgba(10, 8, 6, 0.78);
     color-scheme: light;
     --font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -243,7 +246,7 @@
         --scrim: rgba(0, 0, 0, 0.74);
         --desk: #0B0907; --surface: #1F1913; --cloth: #221414;
         --head: #2A1D14; --head-ink: #E8DCC4; --head-muted: #B5A486; --head-accent: #E08A6A; --head-rule: #8C6516;
-        --dye-3: #9A7020; --dye-4: #5E7A1E; --dye-mix: 20%; --dye-muted: 35%; --state-mix: 16%; --who-mix: 30%; --codex-mix: 16%;
+        --dye-3: #9A7020; --dye-4: #5E7A1E; --dye-mix: 20%; --dye-muted: 35%; --dye-ongoing: #4E9A72; --state-mix: 16%; --who-mix: 30%; --codex-mix: 16%;
         color-scheme: dark;
     }
 }
@@ -260,7 +263,7 @@
     --scrim: rgba(0, 0, 0, 0.74);
     --desk: #0B0907; --surface: #1F1913; --cloth: #221414;
     --head: #2A1D14; --head-ink: #E8DCC4; --head-muted: #B5A486; --head-accent: #E08A6A; --head-rule: #8C6516;
-    --dye-3: #9A7020; --dye-4: #5E7A1E; --dye-mix: 20%; --dye-muted: 35%; --state-mix: 16%; --who-mix: 30%; --codex-mix: 16%;
+    --dye-3: #9A7020; --dye-4: #5E7A1E; --dye-mix: 20%; --dye-muted: 35%; --dye-ongoing: #4E9A72; --state-mix: 16%; --who-mix: 30%; --codex-mix: 16%;
     color-scheme: dark;
 }
 
