@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="/static/styles.css?v=106">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
     <link rel="stylesheet" href="/static/codex-books.css?v=1" data-turbo-track="dynamic">
-    <link rel="stylesheet" href="/static/codex.css?v=67" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/codex.css?v=68" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
@@ -27,7 +27,7 @@
     <script defer src="/static/codex-pins.js?v=1"></script>
     <script defer src="/static/codex-map.js?v=2"></script>
     <script defer src="/static/codex-map-page.js?v=5"></script>
-    <script defer src="/static/codex.js?v=61"></script>
+    <script defer src="/static/codex.js?v=62"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -426,7 +426,7 @@
                         </section>
                         <section class="codex-section" id="tags" aria-label="Tags">
                             <h2 class="section-header">Tags</h2>
-                            <p class="same" x-show="codex.tags.length === 0" x-text="codex.can_edit ? 'No tags yet. Add them to a page with Edit tags, or start one here.' : 'No tags yet.'"></p>
+                            <p class="same" x-show="codex.tags.length === 0" x-text="codex.can_edit ? 'No tags yet. Add them to a page in its Properties, or start one here.' : 'No tags yet.'"></p>
                             <ul class="cx-taglist" x-show="codex.tags.length">
                                 <template x-for="t in codex.tags" :key="t.id">
                                     <li>
@@ -439,7 +439,10 @@
                                     </li>
                                 </template>
                             </ul>
-                            <p x-show="codex.can_edit"><button type="button" class="btn btn--plain btn--sm" @click="openNewTag()">+ New tag</button></p>
+                            <form class="cx-newtag" x-show="codex.can_edit" @submit.prevent="addCodexTag()">
+                                <label for="cxNewTag" class="visually-hidden">New tag</label>
+                                <input type="text" id="cxNewTag" maxlength="40" autocomplete="off" placeholder="New tag, then Enter" x-model="newTagName">
+                            </form>
                         </section>
                     </div>
                 </template>
@@ -561,7 +564,26 @@
                             <dl>
                                 <div class="cx-prop"><dt>Codex</dt><dd><a :href="'/codices/c/' + encodeURIComponent(page.codex.id)" x-text="page.codex.name"></a></dd></div>
                                 <div class="cx-prop"><dt>Folder</dt><dd><span x-text="page.folder_path.length ? page.folder_path.map((f) => f.name).join(' › ') : 'Top level'"></span> <button type="button" class="text-link" x-show="canEdit" @click="openPageFolder()">Change</button></dd></div>
-                                <div class="cx-prop" x-show="pageData.tags.length || canEdit"><dt>Tags</dt><dd><template x-for="t in pageData.tags" :key="t.id"><a class="cx-chip cx-chip--tag" :href="tagUrl(t.name)" x-text="t.name"></a></template><span class="muted" x-show="!pageData.tags.length">None</span> <button type="button" class="text-link" x-show="canEdit" @click="openTags()">Edit tags</button></dd></div>
+                                <div class="cx-prop" x-show="pageData.tags.length || canEdit"><dt>Tags</dt><dd>
+                                    <template x-if="!canEdit"><span><template x-for="t in pageData.tags" :key="t.id"><a class="cx-chip cx-chip--tag" :href="tagUrl(t.name)" x-text="t.name"></a></template></span></template>
+                                    <template x-if="canEdit">
+                                        <div class="cx-tagfield" @click.outside="tagField.open = false">
+                                            <template x-for="t in pageData.tags" :key="t.id"><span class="cx-chip cx-chip--tag cx-chip--tagedit"><a :href="tagUrl(t.name)" x-text="t.name"></a><button type="button" class="cx-chip-x" :aria-label="'Remove the tag ' + t.name" :disabled="tagField.busy" @click="removeTag(t.name)">&times;</button></span></template>
+                                            <span class="cx-tagfield-box">
+                                                <input type="text" x-ref="tagInput" class="cx-tagfield-input" maxlength="120" autocomplete="off" role="combobox" aria-label="Add a tag" aria-autocomplete="list" aria-controls="cxTagOptions" :aria-expanded="tagField.open && tagOptions.length ? 'true' : 'false'" :aria-activedescendant="tagField.open && tagField.idx >= 0 ? 'cxTagOpt' + tagField.idx : null"
+                                                       :placeholder="pageData.tags.length ? '' : 'Add a tag'" x-model="tagField.input" @focus="tagField.open = true" @input="tagField.open = true; tagField.idx = -1" @keydown="tagFieldKey($event)">
+                                                <ul class="cx-tagopts" id="cxTagOptions" role="listbox" aria-label="Tags in this codex" x-show="tagField.open && tagOptions.length" x-cloak>
+                                                    <template x-for="(o, i) in tagOptions" :key="o.name">
+                                                        <li role="option" :id="'cxTagOpt' + i" :aria-selected="tagField.idx === i ? 'true' : 'false'" :class="{ 'is-new': o.isNew }" @mousedown.prevent @click="addTag(o.name)">
+                                                            <span x-text="o.isNew ? 'New tag “' + o.name + '”' : o.name"></span>
+                                                            <small x-show="!o.isNew" x-text="countLabel(o.count, 'page')"></small>
+                                                        </li>
+                                                    </template>
+                                                </ul>
+                                            </span>
+                                        </div>
+                                    </template>
+                                </dd></div>
                                 <div class="cx-prop" x-show="page.aliases.length"><dt>Also known as</dt><dd><template x-for="a in page.aliases" :key="a"><span class="cx-chip" x-text="a"></span></template></dd></div>
                                 <div class="cx-prop"><dt>Started</dt><dd x-text="page.author_user.display_name + ', ' + shortDate(page.created_at)"></dd></div>
                                 <div class="cx-prop" x-show="!isMap"><dt>Scribes</dt><dd x-text="scribes"></dd></div>
@@ -1353,26 +1375,12 @@
                         </div>
                     </div>
                 </template>
-                <template x-if="dlg.type === 'tags'">
-                    <div>
-                        <div class="form-group">
-                            <label for="dTagInput">Add a tag</label>
-                            <input type="text" id="dTagInput" maxlength="120" list="dTagList" autocomplete="off" x-model="dlg.input" x-ref="dlgFocus" @keydown.enter.prevent="addTagInput(dlg)" @keydown.comma.prevent="addTagInput(dlg)">
-                            <datalist id="dTagList"><template x-for="t in tagSuggestions" :key="t.id"><option :value="t.name"></option></template></datalist>
-                            <p class="hint">Press Enter to add it. Pick one this codex already has, or type a new one. Tags are only labels; click one on a page to list the pages that have it.</p>
-                        </div>
-                        <ul class="cx-tagpick" aria-label="Tags on this page">
-                            <template x-for="n in dlg.names" :key="n"><li><span class="cx-chip cx-chip--tag"><span x-text="n"></span><button type="button" class="cx-chip-x" :aria-label="'Remove the tag ' + n" @click="removeTagName(dlg, n)">&times;</button></span></li></template>
-                        </ul>
-                        <p class="hint" x-show="dlg.names.length === 0">No tags on this page.</p>
-                    </div>
-                </template>
                 <template x-if="dlg.type === 'tag'">
                     <div>
                         <div class="form-group">
                             <label for="dTagName">Tag name</label>
                             <input type="text" id="dTagName" maxlength="40" x-model="dlg.name" x-ref="dlgFocus">
-                            <p class="hint" x-text="dlg.tag ? 'Renaming changes it on every page that has it.' : 'Up to 40 characters. Each name is unique within the codex.'"></p>
+                            <p class="hint">Renaming changes it on every page that has it. Up to 40 characters; each name is unique within the codex.</p>
                         </div>
                     </div>
                 </template>
