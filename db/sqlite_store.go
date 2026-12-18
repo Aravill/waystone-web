@@ -846,25 +846,12 @@ func (s *SQLiteStore) initSchema() error {
 
 // mergeNicknamesIntoNames: the profile keeps two identifiers, the login username and one display name.
 // Everyone saw the nickname, so it becomes the name and is cleared (idempotent: cleared rows don't match).
-// The users.nickname column stays, always '', so an older build still runs. The replaced names are kept in
-// users_name_before_nickname_merge, so nothing is lost.
+// The users.nickname column stays, always '', so an older build still runs.
 func (s *SQLiteStore) mergeNicknamesIntoNames() error {
-	tx, err := s.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if _, err := tx.Exec(`CREATE TABLE IF NOT EXISTS users_name_before_nickname_merge (user_id TEXT PRIMARY KEY, name TEXT NOT NULL, nickname TEXT NOT NULL)`); err != nil {
-		return fmt.Errorf("failed to create the nickname archive: %w", err)
-	}
-	if _, err := tx.Exec(`INSERT OR IGNORE INTO users_name_before_nickname_merge (user_id, name, nickname)
-		SELECT id, name, nickname FROM users WHERE TRIM(COALESCE(nickname, '')) != ''`); err != nil {
-		return fmt.Errorf("failed to archive names: %w", err)
-	}
-	if _, err := tx.Exec(`UPDATE users SET name = TRIM(nickname), nickname = '' WHERE TRIM(COALESCE(nickname, '')) != ''`); err != nil {
+	if _, err := s.db.Exec(`UPDATE users SET name = TRIM(nickname), nickname = '' WHERE TRIM(COALESCE(nickname, '')) != ''`); err != nil {
 		return fmt.Errorf("failed to merge nicknames into names: %w", err)
 	}
-	return tx.Commit()
+	return nil
 }
 
 // Backup writes a consistent snapshot of the database to path (which must not exist).
