@@ -1,6 +1,6 @@
 /* Palette lab data (see STYLE_GUIDE.md, "Trying palettes"). Loaded lazily by palette-lab.js, never by pages.
  *
- * The site's own palettes, Tailor's cloth (the default) and Scriptorium, are in palettes.css; the lab reads them
+ * The site's own palettes, Bordeaux velvet (the default), Tailor's cloth and Scriptorium, are in palettes.css; the lab reads them
  * from there. This file holds the experiments: { id, name, note?, light: {token: value}, dark: {...} }, token keys
  * without "--", any CSS colour as value. A palette may be partial: a missing token keeps Scriptorium's value, the
  * base they were made on. A new palette goes at the END of the list (ids unique, lower-case, no spaces); one that
@@ -178,57 +178,14 @@
                 'bk-dye-ground': '#0F1A30', 'bk-tool': '#EEF0F4', 'bk-paper': '#131F38',
             },
         },
-        // Four palettes from two of Michal's colour sets (Dec 2026), generated so each uses every colour of its set and
+        // Palettes from two of Michal's colour sets (Dec 2026), generated so each uses every colour of its set and
         // as little else as possible: light grounds are tints of a set colour, dark ones set colours or their mixes,
         // and text and control colours are moved in lightness only as far as 4.5:1 needs.
         // "Medieval core": Soil maroon #2C0F10, Bordeaux velvet #461615, Dull amber #927355, Dusty taupe #5D4733,
         // Forest moss #332D1A. The second set: Oxidized espresso #2B160C, Blackened ivy #0F2A22, Shadowed teal
         // #153638, Ancient moss #3F5A46, Sage smoke #6F7F6C, Burnt rust #A13E1E, Velvet burgundy #831B1A, Muted ochre
-        // #AE8452, Tarnished gold #C2A46B.
-        {
-            id: 'bordeaux-velvet', name: 'Bordeaux velvet',
-            note: 'Medieval core, wine-led: soil-maroon ink and night, bordeaux band, dull amber brass, forest moss for Ongoing.',
-            light: {
-                'bg': '#F2EEEB', 'cloth': '#F5F5F4', 'folio': '#D6D5D1', 'ink': '#2C0F10', 'muted': '#674F38',
-                'desk': '#AEA399', 'surface': '#F1F0EF', 'backdrop': 'var(--folio)', 'head': '#461615',
-                'head-ink': '#E7E0DA', 'head-muted': '#C9B9AA', 'head-accent': '#A8896A', 'head-rule': '#927355',
-                'line': 'rgba(44, 15, 16, 0.4)', 'ctl': 'rgba(44, 15, 16, 0.64)', 'rubric': '#7F211F',
-                'verdigris': '#2A4D1F', 'ochre': '#5F3D16', 'btn-gilt': '#927355', 'btn-hot': '#F2EEEB',
-                'btn-orn': '#BEAB99', 'btn-orn-hi': '#CEC0B3', 'btn-ink-hi': '#461615', 'btn-press': '#2C0F10',
-                'btn-rub-press': '#461615', 'btn-rub-press-fg': '#E7E0DA', 'shadow': 'rgba(44, 15, 16, 0.24)',
-                'scrim': 'rgba(44, 15, 16, 0.55)', 'flash-lift': '#fff', 'cx-backdrop': 'rgba(22, 8, 8, 0.78)',
-                'dye-1': '#461615', 'dye-2': '#332D1A', 'dye-3': '#927355', 'dye-4': '#5D4733', 'dye-5': '#2C0F10',
-                'dye-6': '#6C4535', 'dye-7': '#635038', 'dye-8': '#301E15', 'dye-mix': '22%', 'dye-muted': '45%',
-                'state-mix': '14%', 'who-mix': '26%', 'codex-mix': '14%', 'dye-pitch': '#461615',
-                'dye-ongoing': '#332D1A', 'dye-hiatus': '#927355', 'dye-finished': '#5D4733',
-                'dye-cancelled': '#5D4733', 'logo-glow': '#461615', 'logo-ember': '#927355', 'logo-edge': '#927355',
-                'cx-bar': 'var(--folio)', 'cx-bar-text': 'var(--ink)', 'cx-bar-accent': 'var(--rubric)',
-                'cx-bar-line': 'var(--line)', 'cx-bar-fill': 'var(--bg)', 'bk-dye-1': '#461615',
-                'bk-dye-2': '#332D1A', 'bk-dye-3': '#927355', 'bk-dye-4': '#5D4733', 'bk-dye-5': '#2C0F10',
-                'bk-dye-6': '#6C4535', 'bk-dye-7': '#635038', 'bk-dye-8': '#301E15', 'bk-dye-mix': '100%',
-                'bk-dye-ground': '#2C0F10', 'bk-tool': '#E7E0DA', 'bk-paper': '#F7F5F3',
-            },
-            dark: {
-                'bg': '#2C0F10', 'cloth': '#1F0B0B', 'folio': '#403522', 'ink': '#EEE9E4', 'muted': '#B99B7F',
-                'desk': '#1F1B10', 'surface': '#332D1A', 'backdrop': 'rgba(0, 0, 0, 0.6)', 'head': '#461615',
-                'head-ink': '#E7E0DA', 'head-muted': '#C9B9AA', 'head-accent': '#A8896A', 'head-rule': '#927355',
-                'line': 'rgba(238, 233, 228, 0.3)', 'ctl': 'rgba(238, 233, 228, 0.5)', 'rubric': '#EBAEAD',
-                'verdigris': '#92CC80', 'ochre': '#E2B785', 'btn-gilt': '#927355', 'btn-hot': '#DED5CC',
-                'btn-orn': '#5D4733', 'btn-orn-hi': '#483A27', 'btn-ink-hi': '#F6F4F1', 'btn-press': '#927355',
-                'btn-rub-press': '#461615', 'btn-rub-press-fg': '#E7E0DA', 'shadow': 'rgba(0, 0, 0, 0.7)',
-                'scrim': 'rgba(22, 8, 8, 0.74)', 'flash-lift': '#fff', 'cx-backdrop': 'rgba(22, 8, 8, 0.78)',
-                'dye-1': '#461615', 'dye-2': '#332D1A', 'dye-3': '#927355', 'dye-4': '#5D4733', 'dye-5': '#2C0F10',
-                'dye-6': '#6C4535', 'dye-7': '#635038', 'dye-8': '#301E15', 'dye-mix': '42%', 'dye-muted': '35%',
-                'state-mix': '12%', 'who-mix': '30%', 'codex-mix': '16%', 'dye-pitch': '#461615',
-                'dye-ongoing': '#332D1A', 'dye-hiatus': '#927355', 'dye-finished': '#5D4733',
-                'dye-cancelled': '#5D4733', 'logo-glow': '#EBAEAD', 'logo-ember': '#927355',
-                'logo-edge': 'transparent', 'cx-bar': '#1A090A', 'cx-bar-text': '#EEE9E4',
-                'cx-bar-accent': '#EBAEAD', 'cx-bar-line': 'rgba(238, 233, 228, 0.2)', 'cx-bar-fill': '#403522',
-                'bk-dye-1': '#461615', 'bk-dye-2': '#332D1A', 'bk-dye-3': '#927355', 'bk-dye-4': '#5D4733',
-                'bk-dye-5': '#2C0F10', 'bk-dye-6': '#6C4535', 'bk-dye-7': '#635038', 'bk-dye-8': '#301E15',
-                'bk-dye-mix': '58%', 'bk-dye-ground': '#2C0F10', 'bk-tool': '#E7E0DA', 'bk-paper': '#391313',
-            },
-        },
+        // #AE8452, Tarnished gold #C2A46B. A fourth, Bordeaux velvet (Medieval core, wine-led), became the site default
+        // and lives in palettes.css.
         {
             id: 'forest-moss', name: 'Forest moss',
             note: 'Medieval core, moss-led: forest-moss ink, band and night, dusty taupe text, bordeaux rubric, dull amber brass.',
