@@ -47,7 +47,7 @@ func notificationTarget(n models.Notification) (path, label string) {
 	case models.NotificationSessionConfirmed, models.NotificationSessionStarted, models.NotificationSessionReminder:
 		return withQuery(calendar, "date", d["date"], "session", n.SessionID), "Open the session"
 	case models.NotificationSignupCreated, models.NotificationSignupWithdrawn, models.NotificationPlayerLeft, models.NotificationCampaignFull:
-		return withQuery("/campaigns", "signups", n.CampaignID), "Open sign-ups"
+		return withQuery(game, "dialog", "signups"), "Open sign-ups"
 	case models.NotificationSignupAccepted:
 		if d["characters"] != "" {
 			return withQuery(game, "character", "1"), "Choose your character"

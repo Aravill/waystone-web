@@ -228,6 +228,7 @@ func addPageTags(tx *sql.Tx, pageID, codexID string, names []string, userID stri
 }
 
 // SetPageTags makes names the page's tags, creating the ones the page's codex doesn't have yet.
+// Tags the page loses that nothing else uses (no page, no template) are deleted from the codex.
 // Callers pass cleaned names; repeats (by NormName) count once.
 func (s *SQLiteStore) SetPageTags(pageID string, names []string, userID string) ([]models.CodexTag, error) {
 	s.mutex.Lock()
@@ -241,6 +242,10 @@ func (s *SQLiteStore) SetPageTags(pageID string, names []string, userID string) 
 	if err != nil {
 		return nil, err
 	}
+	before, err := pageTags(tx, pageID)
+	if err != nil {
+		return nil, err
+	}
 	if _, err := tx.Exec(`DELETE FROM page_tags WHERE page_id = ?`, pageID); err != nil {
 		return nil, err
 	}
@@ -250,6 +255,15 @@ func (s *SQLiteStore) SetPageTags(pageID string, names []string, userID string) 
 	out, err := pageTags(tx, pageID)
 	if err != nil {
 		return nil, err
+	}
+	// A tag this page just lost that no other page and no template uses is deleted from the codex.
+	// (Cascades are by hand: foreign keys are off.)
+	for _, t := range before {
+		if _, err := tx.Exec(`DELETE FROM codex_tags WHERE id = ?
+			AND NOT EXISTS (SELECT 1 FROM page_tags WHERE tag_id = ?)
+			AND NOT EXISTS (SELECT 1 FROM codex_template_tags WHERE tag_id = ?)`, t.ID, t.ID, t.ID); err != nil {
+			return nil, err
+		}
 	}
 	return out, tx.Commit()
 }

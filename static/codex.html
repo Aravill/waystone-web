@@ -8,18 +8,18 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
-    <script src="/static/theme.js?v=20"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=105">
+    <script src="/static/theme.js?v=21"></script>
+    <link rel="stylesheet" href="/static/styles.css?v=109">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
     <link rel="stylesheet" href="/static/codex-books.css?v=1" data-turbo-track="dynamic">
-    <link rel="stylesheet" href="/static/codex.css?v=66" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/codex.css?v=69" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=23"></script>
-    <script defer src="/static/campaigns.js?v=77"></script>
+    <script defer src="/static/campaigns.js?v=80"></script>
     <script defer src="/static/codex-editor.js?v=10"></script>
     <script defer src="/static/codex-graph.js?v=6"></script>
     <script defer src="/static/codex-help.js?v=13"></script>
@@ -27,7 +27,7 @@
     <script defer src="/static/codex-pins.js?v=1"></script>
     <script defer src="/static/codex-map.js?v=2"></script>
     <script defer src="/static/codex-map-page.js?v=5"></script>
-    <script defer src="/static/codex.js?v=60"></script>
+    <script defer src="/static/codex.js?v=64"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -136,17 +136,31 @@
 
         <main class="cx-main" :inert="navOpen ? '' : null" :aria-busy="navPending ? 'true' : null">
             <!-- Recently opened pages of this codex -->
-            <nav class="cx-tabs" :class="{ 'ink-on': inkOn }" x-ref="tabsNav" x-show="screen !== 'home' && screen !== 'help' && (tabs.length || tabsClosing.length || screen === 'graph' || screen === 'inbox' || screen === 'attachments')" x-cloak aria-label="Recently opened pages">
-                <i class="cx-ink" x-ref="tabInk" aria-hidden="true"></i>
-                <template x-for="t in tabRows" :key="t.k">
-                    <span class="cx-tab" :data-k="t.k" :class="{ on: tabOn(t), closing: t.closing, 'cx-tab--in': tabAnim.k === t.k && tabAnim.kind === 'in', 'cx-tab--bg': tabAnim.k === t.k && tabAnim.kind === 'bg' }" :aria-hidden="t.closing ? 'true' : null">
-                        <a :href="pageUrl(t)" :aria-current="t.id === currentPageId ? 'page' : null" :tabindex="t.closing ? -1 : null"><span class="lbl" x-text="t.title"></span></a>
-                        <button type="button" class="cx-tab-x" :aria-label="'Close the tab ' + t.title" :tabindex="t.closing ? -1 : null" @click="closeTab(t)">&times;</button>
+            <nav class="cx-tabs" :class="{ 'ink-on': inkOn, 'is-ovf': tabsOvf.l || tabsOvf.r }" x-ref="tabsNav" x-show="screen !== 'home' && screen !== 'help'" x-cloak aria-label="Recently opened pages" @click.outside="tabsListOpen = false" @keydown.escape="tabsListOpen = false">
+                <button type="button" class="cx-tabs-btn" x-show="tabsOvf.l || tabsOvf.r" :disabled="!tabsOvf.l" @click="scrollTabs(-1)" aria-label="Scroll the tabs left">&lsaquo;</button>
+                <div class="cx-tabs-scroll" x-ref="tabsScroll" @scroll.passive="measureTabs()">
+                    <i class="cx-ink" x-ref="tabInk" aria-hidden="true"></i>
+                    <span class="cx-tab cx-tab--home" :class="{ on: screen === 'codex' }">
+                        <a :href="'/codices/c/' + encodeURIComponent(currentCodexId)" title="Codex home" :aria-current="screen === 'codex' ? 'page' : null"><span class="g" aria-hidden="true">&#8962;</span><span class="lbl" x-text="tabRows.length > 2 ? '' : 'Codex'"></span><span class="visually-hidden" x-show="tabRows.length > 2">Codex home</span></a>
                     </span>
-                </template>
-                <span class="cx-tab on" x-show="screen === 'graph'"><a :href="graphUrl()" aria-current="page"><span class="lbl">Graph</span></a></span>
-                <span class="cx-tab on" x-show="screen === 'inbox'"><a :href="inboxUrl()" aria-current="page"><span class="lbl">Inbox</span></a></span>
-                <span class="cx-tab on" x-show="screen === 'attachments'"><a :href="attachmentsUrl()" aria-current="page"><span class="lbl">Attachments</span></a></span>
+                    <template x-for="t in tabRows" :key="t.k">
+                        <span class="cx-tab" :data-k="t.k" :class="{ on: tabOn(t), closing: t.closing, 'cx-tab--in': tabAnim.k === t.k && tabAnim.kind === 'in', 'cx-tab--bg': tabAnim.k === t.k && tabAnim.kind === 'bg' }" :aria-hidden="t.closing ? 'true' : null">
+                            <a :href="pageUrl(t)" :aria-current="t.id === currentPageId ? 'page' : null" :tabindex="t.closing ? -1 : null"><span class="lbl" x-text="t.title"></span></a>
+                            <button type="button" class="cx-tab-x" :aria-label="'Close the tab ' + t.title" :tabindex="t.closing ? -1 : null" @click="closeTab(t)">&times;</button>
+                        </span>
+                    </template>
+                    <span class="cx-tab cx-tab--ghost" x-show="!tabRows.length && screen === 'codex'"><span>Pages you open appear here as tabs</span></span>
+                    <span class="cx-tab on" x-show="screen === 'graph'"><a :href="graphUrl()" aria-current="page"><span class="lbl">Graph</span></a></span>
+                    <span class="cx-tab on" x-show="screen === 'inbox'"><a :href="inboxUrl()" aria-current="page"><span class="lbl">Inbox</span></a></span>
+                    <span class="cx-tab on" x-show="screen === 'attachments'"><a :href="attachmentsUrl()" aria-current="page"><span class="lbl">Attachments</span></a></span>
+                </div>
+                <button type="button" class="cx-tabs-btn" x-show="tabsOvf.l || tabsOvf.r" :disabled="!tabsOvf.r" @click="scrollTabs(1)" aria-label="Scroll the tabs right">&rsaquo;</button>
+                <button type="button" class="cx-tabs-btn cx-tabs-btn--list" x-show="tabsOvf.l || tabsOvf.r" @click="tabsListOpen = !tabsListOpen" :aria-expanded="tabsListOpen ? 'true' : 'false'" aria-haspopup="true" aria-label="All tabs"><span aria-hidden="true">&#9662;</span><span x-text="tabs.length + 1"></span></button>
+                <button type="button" class="cx-tabs-btn" x-show="canEdit" @click="openCreatePage()" aria-label="New page" title="New page">+</button>
+                <ul class="cx-tabs-list" x-show="tabsListOpen" x-cloak aria-label="All tabs">
+                    <li><button type="button" :aria-current="screen === 'codex' ? 'page' : null" @click="tabsListOpen = false; navigate('/codices/c/' + encodeURIComponent(currentCodexId), { tab: 'switch' })">&#8962; Codex</button></li>
+                    <template x-for="t in tabs" :key="'l' + t.k"><li><button type="button" :aria-current="t.id === currentPageId ? 'page' : null" @click="tabsListOpen = false; navigate(pageUrl(t), { tab: 'switch' })" x-text="t.title"></button></li></template>
+                </ul>
             </nav>
 
             <div class="cx-inner">
@@ -426,7 +440,7 @@
                         </section>
                         <section class="codex-section" id="tags" aria-label="Tags">
                             <h2 class="section-header">Tags</h2>
-                            <p class="same" x-show="codex.tags.length === 0" x-text="codex.can_edit ? 'No tags yet. Add them to a page with Edit tags, or start one here.' : 'No tags yet.'"></p>
+                            <p class="same" x-show="codex.tags.length === 0" x-text="codex.can_edit ? 'No tags yet. Add them to a page in its Properties, or start one here.' : 'No tags yet.'"></p>
                             <ul class="cx-taglist" x-show="codex.tags.length">
                                 <template x-for="t in codex.tags" :key="t.id">
                                     <li>
@@ -439,7 +453,10 @@
                                     </li>
                                 </template>
                             </ul>
-                            <p x-show="codex.can_edit"><button type="button" class="btn btn--plain btn--sm" @click="openNewTag()">+ New tag</button></p>
+                            <form class="cx-newtag" x-show="codex.can_edit" @submit.prevent="addCodexTag()">
+                                <label for="cxNewTag" class="visually-hidden">New tag</label>
+                                <input type="text" id="cxNewTag" maxlength="40" autocomplete="off" placeholder="New tag, then Enter" x-model="newTagName">
+                            </form>
                         </section>
                     </div>
                 </template>
@@ -561,7 +578,26 @@
                             <dl>
                                 <div class="cx-prop"><dt>Codex</dt><dd><a :href="'/codices/c/' + encodeURIComponent(page.codex.id)" x-text="page.codex.name"></a></dd></div>
                                 <div class="cx-prop"><dt>Folder</dt><dd><span x-text="page.folder_path.length ? page.folder_path.map((f) => f.name).join(' › ') : 'Top level'"></span> <button type="button" class="text-link" x-show="canEdit" @click="openPageFolder()">Change</button></dd></div>
-                                <div class="cx-prop" x-show="pageData.tags.length || canEdit"><dt>Tags</dt><dd><template x-for="t in pageData.tags" :key="t.id"><a class="cx-chip cx-chip--tag" :href="tagUrl(t.name)" x-text="t.name"></a></template><span class="muted" x-show="!pageData.tags.length">None</span> <button type="button" class="text-link" x-show="canEdit" @click="openTags()">Edit tags</button></dd></div>
+                                <div class="cx-prop" x-show="pageData.tags.length || canEdit"><dt>Tags</dt><dd>
+                                    <template x-if="!canEdit"><span><template x-for="t in pageData.tags" :key="t.id"><a class="cx-chip cx-chip--tag" :href="tagUrl(t.name)" x-text="t.name"></a></template></span></template>
+                                    <template x-if="canEdit">
+                                        <div class="cx-tagfield" @click.outside="tagField.open = false">
+                                            <template x-for="t in pageData.tags" :key="t.id"><span class="cx-chip cx-chip--tag cx-chip--tagedit"><a :href="tagUrl(t.name)" x-text="t.name"></a><button type="button" class="cx-chip-x" :aria-label="'Remove the tag ' + t.name" :disabled="tagField.busy" @click="removeTag(t.name)">&times;</button></span></template>
+                                            <span class="cx-tagfield-box">
+                                                <input type="text" x-ref="tagInput" class="cx-tagfield-input" maxlength="120" autocomplete="off" role="combobox" aria-label="Add a tag" aria-autocomplete="list" aria-controls="cxTagOptions" :aria-expanded="tagField.open && tagOptions.length ? 'true' : 'false'" :aria-activedescendant="tagField.open && tagField.idx >= 0 ? 'cxTagOpt' + tagField.idx : null"
+                                                       :placeholder="pageData.tags.length ? '' : 'Add a tag'" x-model="tagField.input" @focus="tagField.open = true" @input="tagField.open = true; tagField.idx = -1" @keydown="tagFieldKey($event)">
+                                                <ul class="cx-tagopts" id="cxTagOptions" role="listbox" aria-label="Tags in this codex" x-show="tagField.open && tagOptions.length" x-cloak>
+                                                    <template x-for="(o, i) in tagOptions" :key="o.name">
+                                                        <li role="option" :id="'cxTagOpt' + i" :aria-selected="tagField.idx === i ? 'true' : 'false'" :class="{ 'is-new': o.isNew }" @mousedown.prevent @click="addTag(o.name)">
+                                                            <span x-text="o.isNew ? 'New tag “' + o.name + '”' : o.name"></span>
+                                                            <small x-show="!o.isNew" x-text="countLabel(o.count, 'page')"></small>
+                                                        </li>
+                                                    </template>
+                                                </ul>
+                                            </span>
+                                        </div>
+                                    </template>
+                                </dd></div>
                                 <div class="cx-prop" x-show="page.aliases.length"><dt>Also known as</dt><dd><template x-for="a in page.aliases" :key="a"><span class="cx-chip" x-text="a"></span></template></dd></div>
                                 <div class="cx-prop"><dt>Started</dt><dd x-text="page.author_user.display_name + ', ' + shortDate(page.created_at)"></dd></div>
                                 <div class="cx-prop" x-show="!isMap"><dt>Scribes</dt><dd x-text="scribes"></dd></div>
@@ -931,7 +967,7 @@
     </div>
 
     <!-- Form dialogs -->
-    <div class="modal" :class="{ 'modal-open': dlg.type }" @click.self="cancelDlg()" @keydown.escape.window="dlg.type && !confirmDialog.open && cancelDlg()" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <div class="modal" :class="{ 'modal-open': dlg.type }" :data-own-discard="['template', 'templates', 'quickNote', 'createMissing'].includes(dlg.type) ? '' : null" @click.self="cancelDlg()" @keydown.escape.window="dlg.type && !confirmDialog.open && cancelDlg()" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
         <div class="modal-content confirm-modal-content" :class="{ 'cx-dlg--wide': dlgWide }">
             <div class="modal-header">
                 <div>
@@ -1353,26 +1389,12 @@
                         </div>
                     </div>
                 </template>
-                <template x-if="dlg.type === 'tags'">
-                    <div>
-                        <div class="form-group">
-                            <label for="dTagInput">Add a tag</label>
-                            <input type="text" id="dTagInput" maxlength="120" list="dTagList" autocomplete="off" x-model="dlg.input" x-ref="dlgFocus" @keydown.enter.prevent="addTagInput(dlg)" @keydown.comma.prevent="addTagInput(dlg)">
-                            <datalist id="dTagList"><template x-for="t in tagSuggestions" :key="t.id"><option :value="t.name"></option></template></datalist>
-                            <p class="hint">Press Enter to add it. Pick one this codex already has, or type a new one. Tags are only labels; click one on a page to list the pages that have it.</p>
-                        </div>
-                        <ul class="cx-tagpick" aria-label="Tags on this page">
-                            <template x-for="n in dlg.names" :key="n"><li><span class="cx-chip cx-chip--tag"><span x-text="n"></span><button type="button" class="cx-chip-x" :aria-label="'Remove the tag ' + n" @click="removeTagName(dlg, n)">&times;</button></span></li></template>
-                        </ul>
-                        <p class="hint" x-show="dlg.names.length === 0">No tags on this page.</p>
-                    </div>
-                </template>
                 <template x-if="dlg.type === 'tag'">
                     <div>
                         <div class="form-group">
                             <label for="dTagName">Tag name</label>
                             <input type="text" id="dTagName" maxlength="40" x-model="dlg.name" x-ref="dlgFocus">
-                            <p class="hint" x-text="dlg.tag ? 'Renaming changes it on every page that has it.' : 'Up to 40 characters. Each name is unique within the codex.'"></p>
+                            <p class="hint">Renaming changes it on every page that has it. Up to 40 characters; each name is unique within the codex.</p>
                         </div>
                     </div>
                 </template>

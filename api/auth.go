@@ -305,7 +305,6 @@ func HandleGetCurrentUser(w http.ResponseWriter, r *http.Request) {
 		"user_id":              user.ID,
 		"username":             user.Username,
 		"name":                 user.Name,
-		"nickname":             user.Nickname,
 		"display_name":         user.DisplayName(),
 		"avatar_url":           user.AvatarURL(),
 		"roles":                user.Roles,

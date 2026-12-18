@@ -167,8 +167,7 @@ var InitialUsers = []models.User{
 	{
 		ID:        adminID,
 		Username:  auth.AdminUsername(),
-		Name:      "Michal Mozik",
-		Nickname:  "Aravill",
+		Name:      "Aravill",
 		Roles:     []string{"admin", "user"},
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
@@ -176,25 +175,23 @@ var InitialUsers = []models.User{
 	{
 		ID:        testyID,
 		Username:  "testy",
-		Name:      "Test Testington",
-		Nickname:  "Testy",
+		Name:      "Testy",
 		Roles:     []string{"user"},
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	},
-	seedUser(royID, "roy", "Roy Rogers", "Roy"),
-	seedUser(adamID, "adam", "Adam Archer", "Adam"),
-	seedUser(simonID, "simon", "Simon Sparrow", "Simon"),
-	seedUser(miraID, "mira", "Mira Moss", "Mira"),
-	seedUser(corvinID, "corvin", "Corvin Crane", ""),
+	seedUser(royID, "roy", "Roy"),
+	seedUser(adamID, "adam", "Adam"),
+	seedUser(simonID, "simon", "Simon"),
+	seedUser(miraID, "mira", "Mira"),
+	seedUser(corvinID, "corvin", "Corvin Crane"),
 }
 
-func seedUser(id, username, name, nickname string) models.User {
+func seedUser(id, username, name string) models.User {
 	return models.User{
 		ID:        id,
 		Username:  username,
 		Name:      name,
-		Nickname:  nickname,
 		Roles:     []string{"user"},
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),

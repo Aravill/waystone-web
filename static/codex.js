@@ -977,6 +977,8 @@ window.codexPage = function () {
         tplBuiltin: null, // the built-in templates and the day {{date}} stands for, in the codex's language (kept per codex)
         // Tags and pictures
         tagFilter: '', // ?tag=name on the codex screen: list only the pages with that tag
+        tagField: { input: '', open: false, idx: -1, busy: false }, // the page's inline tag field
+        newTagName: '', // the Tags section's New tag field
         lightbox: { url: '', caption: '', meta: '' },
         uploading: '', // status text while a batch uploads
         uploadJobs: 0,
@@ -1037,6 +1039,8 @@ window.codexPage = function () {
         tabAnim: { k: '', kind: '' }, // the tab that just opened ('in') or was opened in the background ('bg')
         tabsClosing: [], // tabs shrinking away (they stay in the list until the animation ends)
         inkOn: false, // the sliding bar under the active tab (off with reduced motion)
+        tabsOvf: { l: false, r: false }, // the strip has tabs scrolled out of view on the left / right
+        tabsListOpen: false, // the all-tabs list
         navPending: false, // an in-app navigation is waiting for its data
         shownUrl: '', // path and query of the screen on show
         entryKey: '', // the history entry on show
@@ -1096,6 +1100,11 @@ window.codexPage = function () {
                 if (event.target && event.target.href && codexInApp(event.target.href)) event.preventDefault();
             });
             this.listen(window, 'resize', () => this.placeInk());
+            if (window.ResizeObserver && this.$refs.tabsScroll) {
+                const ro = new ResizeObserver(() => { this._inkEl = null; this.placeInk(); });
+                ro.observe(this.$refs.tabsScroll);
+                (this._unlisten ||= []).push(() => ro.disconnect());
+            }
             const turboGo = window.waystoneGo;
             this._turboGo = turboGo;
             this._go = (url) => (codexInApp(url) ? this.navigate(url) : turboGo(url));
@@ -1452,6 +1461,7 @@ window.codexPage = function () {
         },
         // What is open and transient goes at once when a navigation starts.
         closeTransient() {
+            this.tabsListOpen = false;
             this.pickOpen = false;
             this.moreOpen = false;
             this.searchOpen = false;
@@ -1666,6 +1676,8 @@ window.codexPage = function () {
         // Kept across screens: users, allCodices, codexChoices, tplBuiltin, pageWidth, helpLang, pagers, home.
         resetScreen(next) {
             const pageScreen = next.screen === 'page' || next.screen === 'edit' || next.screen === 'history';
+            this.tagField = { input: '', open: false, idx: -1, busy: false };
+            this.newTagName = '';
             // Editor
             if (this.draftTimer) this.writeDraft();
             try { this.editor?.view?.destroy(); } catch (e) { /* already gone */ }
@@ -2943,9 +2955,13 @@ window.codexPage = function () {
         // The sliding bar under the active tab (it moves with CSS transitions; trackInk follows tabs that resize).
         placeInk(snap = false) {
             const nav = this.$refs.tabsNav, ink = this.$refs.tabInk;
-            if (!nav || !ink || !this.inkOn) return;
-            const el = Array.from(nav.querySelectorAll('.cx-tab.on:not(.closing)')).find((e) => e.offsetParent !== null);
-            if (!el || nav.offsetParent === null) {
+            if (!nav || !ink) return;
+            this.measureTabs();
+            const el = nav.offsetParent === null ? null : Array.from(nav.querySelectorAll('.cx-tab.on:not(.closing)')).find((e) => e.offsetParent !== null);
+            if (el && this._inkEl !== el) this.revealTab(el);
+            this._inkEl = el || null;
+            if (!this.inkOn) return;
+            if (!el) {
                 ink.style.opacity = '0';
                 this._inkShown = false;
                 return;
@@ -2953,14 +2969,36 @@ window.codexPage = function () {
             const jump = snap || !this._inkShown;
             if (jump) ink.classList.add('cx-ink--jump');
             ink.style.opacity = '1';
-            ink.style.left = el.offsetLeft + 1 + 'px';
-            ink.style.width = el.offsetWidth - 2 + 'px';
-            ink.style.top = el.offsetTop + 1 + 'px';
+            // The bar lives inside the scroller, so it scrolls with the tabs.
+            ink.style.left = el.offsetLeft + 'px';
+            ink.style.width = el.offsetWidth + 'px';
+            ink.style.top = el.offsetTop + 'px';
             this._inkShown = true;
             if (jump) {
                 void ink.offsetWidth;
                 requestAnimationFrame(() => ink.classList.remove('cx-ink--jump'));
             }
+        },
+        // Overflowing tabs: which edges have more behind them (arrows, edge fade, the all-tabs list).
+        measureTabs() {
+            const sc = this.$refs.tabsScroll;
+            if (!sc || sc.offsetParent === null) return;
+            const l = sc.scrollLeft > 1, r = sc.scrollLeft + sc.clientWidth < sc.scrollWidth - 1;
+            if (l !== this.tabsOvf.l || r !== this.tabsOvf.r) this.tabsOvf = { l, r };
+        },
+        scrollTabs(dir) {
+            const sc = this.$refs.tabsScroll;
+            if (sc) sc.scrollBy({ left: dir * sc.clientWidth * 0.7, behavior: codexMotion() ? 'smooth' : 'auto' });
+        },
+        // Scrolls the strip just enough to show the active tab whole.
+        revealTab(el) {
+            const sc = this.$refs.tabsScroll;
+            if (!sc || sc.scrollWidth <= sc.clientWidth) return;
+            const pad = 32, left = el.offsetLeft, right = left + el.offsetWidth;
+            let to = sc.scrollLeft;
+            if (left < to + pad) to = Math.max(0, left - pad);
+            else if (right > to + sc.clientWidth - pad) to = right - sc.clientWidth + pad;
+            if (to !== sc.scrollLeft) sc.scrollTo({ left: to, behavior: codexMotion() && this._inkShown ? 'smooth' : 'auto' });
         },
         trackInk(ms) {
             const ink = this.$refs.tabInk;
@@ -3333,7 +3371,7 @@ window.codexPage = function () {
         // ---- Dialogs ----
         get dlgEyebrow() {
             if (['event', 'calendar', 'pin', 'mapScale'].includes(this.dlg.type)) return this.page ? this.page.title : '';
-            return { quickNote: 'Only you see it until you file it', addToPage: 'Filing a note', createPage: this.dlg.note ? 'Filing a note' : 'Codex', codex: 'Codex', templates: 'Codex', template: 'Template', rename: 'Page', aliases: 'Page', move: 'Page', copyPage: 'Page', saveTemplate: 'Page', folder: 'Folder', folderTpl: 'Folder', folderMove: 'Folder', pageFolder: 'Page', tags: 'Page', tag: 'Tag', createMissing: 'Page saved' }[this.dlg.type] || '';
+            return { quickNote: 'Only you see it until you file it', addToPage: 'Filing a note', createPage: this.dlg.note ? 'Filing a note' : 'Codex', codex: 'Codex', templates: 'Codex', template: 'Template', rename: 'Page', aliases: 'Page', move: 'Page', copyPage: 'Page', saveTemplate: 'Page', folder: 'Folder', folderTpl: 'Folder', folderMove: 'Folder', pageFolder: 'Page', tag: 'Tag', createMissing: 'Page saved' }[this.dlg.type] || '';
         },
         get dlgTitle() {
             const d = this.dlg;
@@ -3345,7 +3383,7 @@ window.codexPage = function () {
             if (d.type === 'calendar') return 'Calendar';
             if (d.type === 'pin') return d.pinId ? 'Edit pin' : 'Add pin';
             if (d.type === 'mapScale') return 'Set scale';
-            return { codex: d.codex ? 'Edit codex' : 'New codex', templates: 'Templates', template: d.template ? 'Edit template' : 'New template', rename: 'Rename page', aliases: 'Aliases', move: 'Move to another codex', copyPage: 'Copy page', saveTemplate: 'Save as template', folder: d.folder ? 'Rename folder' : 'New folder', folderMove: 'Move folder', folderTpl: 'New pages start from', pageFolder: 'Change folder', tags: 'Tags', tag: d.tag ? 'Rename tag' : 'New tag' }[d.type] || '';
+            return { codex: d.codex ? 'Edit codex' : 'New codex', templates: 'Templates', template: d.template ? 'Edit template' : 'New template', rename: 'Rename page', aliases: 'Aliases', move: 'Move to another codex', copyPage: 'Copy page', saveTemplate: 'Save as template', folder: d.folder ? 'Rename folder' : 'New folder', folderMove: 'Move folder', folderTpl: 'New pages start from', pageFolder: 'Change folder', tag: 'Rename tag' }[d.type] || '';
         },
         get dlgWide() {
             return ['createPage', 'createMissing', 'templates', 'template'].includes(this.dlg.type);
@@ -3362,7 +3400,7 @@ window.codexPage = function () {
             if (d.type === 'pin') return d.busy ? 'Saving...' : d.pinId ? 'Save pin' : 'Add pin';
             if (d.type === 'mapScale') return d.busy ? 'Saving...' : 'Set scale';
             if (d.type === 'template' || d.type === 'saveTemplate') return d.busy ? 'Saving...' : 'Save template';
-            return d.busy ? 'Saving...' : d.type === 'tag' && !d.tag ? 'Create tag' : d.type === 'move' ? 'Move page' : d.type === 'folderMove' ? 'Move folder' : (d.type === 'codex' && !d.codex) || (d.type === 'folder' && !d.folder) ? 'Create' + (d.type === 'codex' ? ' codex' : ' folder') : 'Save';
+            return d.busy ? 'Saving...' : d.type === 'move' ? 'Move page' : d.type === 'folderMove' ? 'Move folder' : (d.type === 'codex' && !d.codex) || (d.type === 'folder' && !d.folder) ? 'Create' + (d.type === 'codex' ? ' codex' : ' folder') : 'Save';
         },
         get moveWarning() {
             const n = this.pageData?.incoming_count || 0;
@@ -3836,7 +3874,6 @@ window.codexPage = function () {
                 else if (d.type === 'folderMove') await this.submitFolderMove(d);
                 else if (d.type === 'folderTpl') await this.submitFolderTemplate(d);
                 else if (d.type === 'pageFolder') await this.submitPageFolder(d);
-                else if (d.type === 'tags') await this.submitTags(d);
                 else if (d.type === 'tag') await this.submitTag(d);
             } catch (error) {
                 d.error = 'Something went wrong: ' + error.message;
@@ -4085,55 +4122,108 @@ window.codexPage = function () {
             if (!t) return [];
             return this.codex.pages.filter((p) => p.tag_ids.includes(t.id)).sort((a, b) => (codexNorm(a.title) < codexNorm(b.title) ? -1 : 1));
         },
-        // Tags of the codex not yet picked in the page's Tags dialog (offered as suggestions).
+        // The inline tag field in the page's Properties (editors only): chips with a x, an input, suggestions.
+        // Tags of the codex this page doesn't have yet that match what is typed, most used first.
         get tagSuggestions() {
-            const d = this.dlg;
-            if (d.type !== 'tags' || !this.codex) return [];
-            const have = new Set(d.names.map(codexNorm));
-            return this.codex.tags.filter((t) => !have.has(codexNorm(t.name)));
+            if (!this.codex || !this.pageData) return [];
+            const have = new Set(this.pageData.tags.map((t) => codexNorm(t.name)));
+            const q = codexNorm(this.tagField.input.replace(/,/g, ''));
+            const rank = (t) => (q && codexNorm(t.name).startsWith(q) ? 0 : 1);
+            return this.codex.tags
+                .filter((t) => !have.has(codexNorm(t.name)) && (!q || codexNorm(t.name).includes(q)))
+                .sort((x, y) => rank(x) - rank(y) || y.page_count - x.page_count || (codexNorm(x.name) < codexNorm(y.name) ? -1 : 1))
+                .slice(0, 6);
         },
-        async openTags() {
-            await this.navPromise; // the codex's tags come with the codex payload
-            if (!this.codex) {
-                this.showMessage('Could not load the tags of this codex. Try again.', 'error');
+        // The options of the list: the matching tags, then "New tag" for text that matches none exactly.
+        get tagOptions() {
+            const name = this.tagTyped();
+            const list = this.tagSuggestions.map((t) => ({ name: t.name, count: t.page_count, isNew: false }));
+            const known = name && (this.codex?.tags || []).some((t) => codexNorm(t.name) === codexNorm(name));
+            const mine = name && (this.pageData?.tags || []).some((t) => codexNorm(t.name) === codexNorm(name));
+            if (name && !known && !mine) list.push({ name, count: 0, isNew: true });
+            return list;
+        },
+        tagTyped() {
+            return this.tagField.input.replace(/,/g, '').trim().split(/\s+/).join(' ');
+        },
+        tagFieldKey(event) {
+            const f = this.tagField;
+            const opts = this.tagOptions;
+            if (event.isComposing) return;
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                f.open = true;
+                if (!opts.length) return;
+                const n = opts.length + 1; // -1 is "what I typed"
+                f.idx = ((f.idx + 1 + (event.key === 'ArrowDown' ? 1 : -1) + n) % n) - 1;
+            } else if (event.key === 'Enter' || event.key === ',') {
+                event.preventDefault();
+                const pick = opts[f.idx];
+                this.addTag(pick ? pick.name : this.tagTyped());
+            } else if (event.key === 'Backspace' && !f.input && this.pageData.tags.length) {
+                this.removeTag(this.pageData.tags[this.pageData.tags.length - 1].name, true);
+            } else if (event.key === 'Escape' && f.open) {
+                event.stopPropagation();
+                f.open = false;
+                f.idx = -1;
+            }
+        },
+        async addTag(raw) {
+            const name = (raw || '').trim().split(/\s+/).join(' ');
+            const f = this.tagField;
+            if (!name) return;
+            if (Array.from(name).length > 40) {
+                this.showMessage('A tag name can be at most 40 characters.', 'error');
                 return;
             }
-            this.dlg = { type: 'tags', names: this.pageData.tags.map((t) => t.name), input: '', error: '', busy: false };
-            this.focusDlg();
+            f.input = '';
+            f.idx = -1;
+            const names = this.pageData.tags.map((t) => t.name);
+            if (names.some((n) => codexNorm(n) === codexNorm(name))) return;
+            await this.saveTagNames([...names, name]);
         },
-        // Adds what is typed in the Tags dialog (commas separate several); false when it was refused.
-        addTagInput(d) {
-            for (const raw of d.input.split(',')) {
-                const name = raw.trim().split(/\s+/).join(' ');
-                if (!name) continue;
-                if (Array.from(name).length > 40) {
-                    d.error = 'A tag name can be at most 40 characters.';
-                    return false;
+        async removeTag(name, keepFocus = false) {
+            await this.saveTagNames(this.pageData.tags.map((t) => t.name).filter((n) => n !== name));
+            if (!keepFocus) this.$refs.tagInput?.focus();
+        },
+        // Saves the page's tags at once (no Save button). The server creates new tags and deletes a tag
+        // that the page just lost when no other page and no template has it.
+        async saveTagNames(names) {
+            const f = this.tagField;
+            const pageId = this.page.id;
+            if (f.busy) return;
+            f.busy = true;
+            try {
+                const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(pageId)}/tags`, 'PUT', { names });
+                if (!this.page || this.page.id !== pageId) return;
+                if (!response.ok) {
+                    this.showMessage(this.sentence(data.error || 'Could not save the tags'), 'error');
+                    return;
                 }
-                if (!d.names.some((n) => codexNorm(n) === codexNorm(name))) d.names.push(name);
+                this.pageData.tags = data.tags;
+                this.navPromise = this.loadNav(this.page); // the codex's tag list and counts
+            } catch (error) {
+                this.showMessage('Could not save the tags: ' + error.message, 'error');
+            } finally {
+                f.busy = false;
             }
-            d.input = '';
-            d.error = '';
-            return true;
         },
-        removeTagName(d, name) {
-            d.names = d.names.filter((n) => n !== name);
-            this.$refs.dlgFocus?.focus();
-        },
-        async submitTags(d) {
-            if (!this.addTagInput(d)) return;
-            const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(this.page.id)}/tags`, 'PUT', { names: d.names });
-            if (!response.ok) {
-                this.failDlg(d, response, data);
+        // The Tags section's "New tag" field: creates an unused tag.
+        async addCodexTag() {
+            const name = this.newTagName.trim().split(/\s+/).join(' ');
+            if (!name) return;
+            if (Array.from(name).length > 40) {
+                this.showMessage('A tag name can be at most 40 characters.', 'error');
                 return;
             }
-            this.closeDlg();
+            const { response, data } = await this.send(`/api/codices/c/${encodeURIComponent(this.codex.codex.id)}/tags`, 'POST', { name });
+            if (!response.ok) {
+                this.showMessage(data.code === 'tag_name_taken' ? 'A tag with that name already exists in this codex.' : this.sentence(data.error || 'Could not create the tag'), 'error');
+                return;
+            }
+            this.newTagName = '';
             await this.load();
-            this.showMessage('Tags saved', 'success');
-        },
-        openNewTag() {
-            this.dlg = { type: 'tag', tag: null, name: '', error: '', busy: false };
-            this.focusDlg();
+            this.showMessage('Tag created', 'success');
         },
         openRenameTag(t) {
             this.dlg = { type: 'tag', tag: t, name: t.name, error: '', busy: false };
@@ -4145,26 +4235,24 @@ window.codexPage = function () {
                 d.error = 'Give the tag a name of 1 to 40 characters.';
                 return;
             }
-            if (d.tag && name === d.tag.name) {
+            if (name === d.tag.name) {
                 this.closeDlg();
                 return;
             }
-            const { response, data } = d.tag
-                ? await this.send(`/api/codices/tags/${encodeURIComponent(d.tag.id)}`, 'PUT', { name })
-                : await this.send(`/api/codices/c/${encodeURIComponent(this.codex.codex.id)}/tags`, 'POST', { name });
+            const { response, data } = await this.send(`/api/codices/tags/${encodeURIComponent(d.tag.id)}`, 'PUT', { name });
             if (!response.ok) {
                 if (data.code === 'tag_name_taken') d.error = 'A tag with that name already exists in this codex.';
                 else this.failDlg(d, response, data);
                 return;
             }
-            if (d.tag && codexNorm(this.tagFilter) === codexNorm(d.tag.name)) {
+            if (codexNorm(this.tagFilter) === codexNorm(d.tag.name)) {
                 this.tagFilter = name;
                 history.replaceState(null, '', location.pathname + '?tag=' + encodeURIComponent(name) + location.hash);
                 this.syncShown();
             }
             this.closeDlg();
             await this.load();
-            this.showMessage(d.tag ? 'Tag renamed' : 'Tag created', 'success');
+            this.showMessage('Tag renamed', 'success');
         },
         async deleteTag(t) {
             const ok = await this.askConfirm({

@@ -13,7 +13,7 @@ window.adminUsersPage = function () {
         invite: null,
         pending: [],
         refused: [],
-        approveDialog: { open: false, request: null, username: '', nickname: '', error: '', saving: false },
+        approveDialog: { open: false, request: null, username: '', name: '', error: '', saving: false },
         confirmModal: { visible: false, title: '', message: '', onConfirm: null },
         messageVisible: false,
         messageText: '',
@@ -24,8 +24,7 @@ window.adminUsersPage = function () {
             if (!q) return this.users;
             return this.users.filter(u =>
                 (u.username || '').toLowerCase().includes(q) ||
-                (u.name || '').toLowerCase().includes(q) ||
-                (u.nickname || '').toLowerCase().includes(q)
+                (u.name || '').toLowerCase().includes(q)
             );
         },
 
@@ -87,7 +86,7 @@ window.adminUsersPage = function () {
         },
 
         openApprove(q) {
-            this.approveDialog = { open: true, request: q, username: q.suggested_username || '', nickname: q.display_name || '', error: '', saving: false };
+            this.approveDialog = { open: true, request: q, username: q.suggested_username || '', name: q.display_name || '', error: '', saving: false };
             this.$nextTick(() => document.getElementById('approveUsername')?.focus());
         },
 
@@ -99,7 +98,7 @@ window.adminUsersPage = function () {
                 const res = await fetch('/api/admin/access-requests/' + encodeURIComponent(d.request.discord_user_id) + '/approve', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username: d.username, nickname: d.nickname }),
+                    body: JSON.stringify({ username: d.username, name: d.name }),
                 });
                 const data = await res.json();
                 if (res.status === 201) {

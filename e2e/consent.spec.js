@@ -66,7 +66,7 @@ test('a player answers, signs up, and the DM sees the lines and the grid', async
 
   // 4. the DM opens the sign-ups and sees the lines first
   await loginAs(page, 'testy');
-  await page.goto(`/campaigns?signups=${world.gameId}`);
+  await page.goto(`/games/${world.gameId}?dialog=signups`);
   const modal = page.locator('#signupsModal');
   await modal.getByRole('button', { name: /Consent form · 3 of 35 answered/ }).click();
   const panel = modal.locator('.cf-panel:visible');

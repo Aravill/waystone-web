@@ -210,9 +210,10 @@ window.profilePage = function() {
             }
         },
 
-        startEdit(field) {
-            this.editing = field;
-            this.editValue = (this.profile.user && this.profile.user[field]) || '';
+        // The display name is the only editable field, edited in place in the heading.
+        startEdit() {
+            this.editing = 'name';
+            this.editValue = (this.profile.user && this.profile.user.name) || '';
         },
 
         cancelEdit() {
@@ -239,7 +240,6 @@ window.profilePage = function() {
                     throw new Error(data.error || 'Failed to update profile');
                 }
                 this.profile.user.name = data.name;
-                this.profile.user.nickname = data.nickname;
                 this.profile.display_name = data.display_name;
                 this.displayName = data.display_name || this.displayName;
                 this.editing = null;
@@ -296,7 +296,7 @@ window.profilePage = function() {
         async removeAvatar() {
             if (!(await this.askConfirm({
                 title: 'Remove avatar',
-                message: 'Remove your avatar? The first letter of your nickname will be shown instead.',
+                message: 'Remove your avatar? The first letter of your name will be shown instead.',
                 confirmLabel: 'Remove'
             }))) {
                 return;

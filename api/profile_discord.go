@@ -156,7 +156,7 @@ func copyDiscordAvatar(ctx context.Context, userID, src string) error {
 }
 
 // HandleProfileDiscordImport (POST /api/profile/discord/import, {name, avatar}) copies the linked
-// Discord account's display name into the nickname and/or its picture into the avatar.
+// Discord account's display name into the display name and/or its picture into the avatar.
 func HandleProfileDiscordImport(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
@@ -196,7 +196,7 @@ func HandleProfileDiscordImport(w http.ResponseWriter, r *http.Request) {
 		if rs := []rune(name); len(rs) > 32 {
 			name = string(rs[:32])
 		}
-		if err := db.SetUserProfile(userID, nil, &name); err != nil {
+		if err := db.SetUserProfile(userID, &name); err != nil {
 			log.Printf("discord import name: %v", err)
 			writeJSONError(w, http.StatusInternalServerError, "failed to save the name")
 			return

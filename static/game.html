@@ -8,8 +8,8 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
-    <script src="/static/theme.js?v=20"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=105">
+    <script src="/static/theme.js?v=21"></script>
+    <link rel="stylesheet" href="/static/styles.css?v=109">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
     <link rel="stylesheet" href="/static/codex-books.css?v=1" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
@@ -18,10 +18,10 @@
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=23"></script>
-    <script defer src="/static/campaigns.js?v=77"></script>
+    <script defer src="/static/campaigns.js?v=80"></script>
     <script defer src="/static/characters.js?v=6"></script>
     <script defer src="/static/codex-books.js?v=1"></script>
-    <script defer src="/static/game.js?v=24"></script>
+    <script defer src="/static/game.js?v=26"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="page-game" x-data="gamePage()">
@@ -382,7 +382,7 @@
 
                                 <div class="game-foot" x-show="isDM || (!isMember && currentUserId) || campaign.can_manage || isAdmin">
                                     <button type="button" class="btn btn--danger btn--sm" x-show="isAdmin" :disabled="busy" @click="deleteGame()">Delete game</button>
-                                    <a class="btn btn--plain btn--sm" x-show="campaign.can_manage" :href="'/campaigns?edit=' + encodeURIComponent(campaign.id)">Edit</a>
+                                    <button type="button" class="btn btn--plain btn--sm" x-show="campaign.can_manage" @click="openEditModal(campaign.id)">Edit</button>
                                     <template x-if="!isMember && currentUserId">
                                         <button type="button" class="btn btn--plain btn--sm" @click="toggleFollow()" :disabled="busy"
                                                 :title="campaign.is_following ? 'Stop getting notifications for this game' : 'Get notified about status changes, sign-ups and sessions'"
@@ -398,9 +398,9 @@
                                         <button type="button" class="btn btn--plain btn--sm campaign-signup-btn" disabled aria-disabled="true">Removed</button>
                                     </template>
                                     <template x-if="isDM">
-                                        <a class="btn btn--plain btn--sm" :href="'/campaigns?signups=' + encodeURIComponent(campaign.id)"
+                                        <button type="button" class="btn btn--plain btn--sm" @click="openSignupsModal(campaign.id, campaign.title)"
                                            :title="pendingCount > 0 ? pendingCount + ' pending sign-up' + (pendingCount === 1 ? '' : 's') + ' awaiting your decision' : null"
-                                           :aria-label="pendingCount > 0 ? 'Sign-ups, ' + pendingCount + ' pending' : null">Sign-ups<span class="campaign-action-count" x-show="pendingCount > 0" x-text="pendingCount"></span></a>
+                                           :aria-label="pendingCount > 0 ? 'Sign-ups, ' + pendingCount + ' pending' : null">Sign-ups<span class="campaign-action-count" x-show="pendingCount > 0" x-text="pendingCount"></span></button>
                                     </template>
                                     <template x-if="!isMember && signupStatus !== 'Pending' && signupStatus !== 'Declined' && signupStatus !== 'Kicked'">
                                         <button type="button" class="btn btn--action btn--sm campaign-signup-btn" :disabled="!campaign.sign_ups_open || busy" :aria-disabled="!campaign.sign_ups_open" @click="signUp()">Sign-up</button>
@@ -519,6 +519,223 @@
     <div id="message" class="message" :class="messageType" x-show="messageVisible" role="status" x-text="messageText"></div>
 
     <!-- Repeat dialog -->
+    <!-- Edit game: the same dialog as on the Games page, opened over this page -->
+    <div id="createCampaignModal" class="modal" :class="{ 'modal-open': modalOpen }" @click="handleModalBackdropClick($event)">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-block"><p class="modal-eyebrow">Games</p>
+                <h2 x-text="'Edit game'"></h2></div>
+                <button type="button" class="modal-close" aria-label="Close" @click="closeModal()">&times;</button>
+            </div>
+            <form @submit.prevent="handleCreateCampaign()" class="modal-form">
+                <div class="form-group">
+                    <label for="campaignTitle">Title *</label>
+                    <input type="text" id="campaignTitle" name="title" x-model="formData.title" required>
+                </div>
+                <div class="form-group">
+                    <label for="campaignSummary">Summary *</label>
+                    <input type="text" id="campaignSummary" name="summary" x-model="formData.summary" maxlength="1000" required>
+                </div>
+                <div class="form-group">
+                    <label for="campaignDescription">Description *</label>
+                    <textarea id="campaignDescription" name="description" rows="4" x-model="formData.description" maxlength="20000" required></textarea>
+                    <small class="form-hint">Markdown: **bold**, *italic*, [link](https://…), "- " and "1. " lists; a blank line starts a new paragraph. Up to 20000 characters.</small>
+                </div>
+                <div class="form-group">
+                    <label for="campaignType">Type</label>
+                    <select id="campaignType" name="type" x-model="formData.type">
+                        <template x-for="t in campaignTypes" :key="t.value">
+                            <option :value="t.value" x-text="t.label"></option>
+                        </template>
+                    </select>
+                    <small class="form-hint" x-text="campaignTypes.find((t) => t.value === formData.type)?.description"></small>
+                </div>
+                <div class="form-group">
+                    <label for="campaignSystem">System</label>
+                    <input type="text" id="campaignSystem" name="system" list="campaignSystemOptions" x-model="formData.system" maxlength="64" autocomplete="off" placeholder="e.g. D&amp;D 5e">
+                    <datalist id="campaignSystemOptions">
+                        <template x-for="s in systems" :key="s.id"><option :value="s.name"></option></template>
+                    </datalist>
+                    <small class="form-hint">Pick a known system or type your own</small>
+                </div>
+                <div class="form-group" x-show="editingCampaignId && codexAccess">
+                    <label for="campaignCodex">Codex</label>
+                    <select id="campaignCodex" name="codex_id" x-model="formData.codex_id">
+                        <option value="">No codex</option>
+                        <template x-for="w in codices" :key="w.id"><option :value="w.id" x-text="w.name" :selected="w.id === formData.codex_id"></option></template>
+                        <template x-for="w in (codexHidden ? [codexHidden] : [])" :key="w.id"><option :value="w.id" x-text="w.name + ' (no access)'" disabled :selected="w.id === formData.codex_id"></option></template>
+                    </select>
+                    <small class="form-hint">Shown as a label on the game page. It doesn’t change any links.</small>
+                </div>
+                <div class="form-group">
+                    <label for="campaignPlayerCount">Desired player count</label>
+                    <input type="number" id="campaignPlayerCount" name="desired_player_count" x-model.number="formData.desired_player_count" min="1" step="1">
+                    <small class="form-hint">Leave blank for unlimited (sign-ups never auto-close)</small>
+                </div>
+                <template x-if="editingCampaign">
+                    <div class="form-group">
+                        <label>Status: <span x-text="editingCampaign.status"></span></label>
+                        <div class="session-actions">
+                            <template x-for="next in (editingCampaign.allowed_status_transitions || [])" :key="next">
+                                <button type="button" class="btn btn--sm" :class="next === 'Cancelled' ? 'btn--danger' : 'btn--plain'" @click="requestStatus(next)" x-text="`Set ${next}`"></button>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn--plain" @click="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn--action" x-text="'Save'"></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sign-ups (DM only): the same dialog as on the Games page, opened over this page -->
+    <div id="signupsModal" class="modal" :class="{ 'modal-open': signupsModalOpen }" @click="handleSignupsBackdropClick($event)">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-block">
+                    <p class="modal-eyebrow">Sign-ups</p>
+                    <h2 x-text="signupsCampaignTitle"></h2>
+                </div>
+                <button type="button" class="modal-close" aria-label="Close" @click="closeSignupsModal()">&times;</button>
+            </div>
+            <div class="modal-form signups-body">
+                <div class="signups-summary">
+                    <span class="signups-capacity" :class="{ 'is-full': isCampaignFull() }">
+                        <span class="signups-capacity-value" x-text="`${signupsAcceptedCount} / ${signupsDesiredCount > 0 ? signupsDesiredCount : '∞'}`"></span>
+                        players
+                    </span>
+                    <span class="signups-pills">
+                        <span class="signups-pill signups-pill-full" x-show="isCampaignFull()">Full</span>
+                        <span class="signups-pill" :class="signupsOpen ? 'signups-pill-open' : 'signups-pill-closed'" x-text="signupsOpen ? 'Sign-ups open' : 'Sign-ups closed'"></span>
+                        <button type="button" class="btn btn--plain btn--sm signups-open-toggle" @click="setSignupsOpen(!signupsOpen)" x-text="signupsOpen ? 'Close sign-ups' : 'Open sign-ups'"></button>
+                    </span>
+                </div>
+
+                <section class="signups-group signups-group-pending">
+                    <div class="signups-group-header">
+                        <h3 class="signups-group-title">Pending</h3>
+                        <span class="signups-count" x-text="signupsByStatus('Pending').length"></span>
+                    </div>
+                    <p class="signups-empty" x-show="signupsByStatus('Pending').length === 0">No pending sign-ups</p>
+                    <ul class="signups-list" x-show="signupsByStatus('Pending').length > 0">
+                        <template x-for="signup in signupsByStatus('Pending')" :key="signup.user_id">
+                            <li class="signups-item">
+                                <span class="signups-item-avatar" x-html="avatarHtml(signup.signup_user)"></span>
+                                <div class="signups-item-info">
+                                    <span class="signups-item-name" x-text="signup.signup_user ? signup.signup_user.display_name : signup.user_id"></span>
+                                    <span class="signups-item-time" x-text="`signed up ${formatSignupTime(signup.created_at)}`"></span>
+                                    <template x-if="signup.consent && signup.consent.started">
+                                        <button type="button" class="text-link cf-toggle" :aria-expanded="(!!consentOpen[signup.user_id]).toString()" @click="toggleConsent(signup.user_id)"><span x-text="consentLabel(signup)"></span> <span aria-hidden="true" x-text="consentOpen[signup.user_id] ? '▾' : '▸'"></span></button>
+                                    </template>
+                                    <span class="cf-none" x-show="!(signup.consent && signup.consent.started)">No consent form yet</span>
+                                </div>
+                                <div class="signups-item-actions">
+                                    <button type="button" class="btn btn--plain btn--sm signups-btn-decline" @click="setSignupStatus(signup.user_id, 'Declined')">Decline</button>
+                                    <button type="button" class="btn btn--action btn--sm signups-btn-accept" @click="setSignupStatus(signup.user_id, 'Accepted')" :disabled="isCampaignFull()" :title="isCampaignFull() ? 'Game is full' : ''">Accept</button>
+                                </div>
+                            <div class="cf-panel" x-show="consentOpen[signup.user_id]" x-cloak>
+                                    <dl class="cf-lines" x-html="consentLinesHtml(signup)"></dl>
+                                    <p class="cc-meta"><span x-text="'Updated ' + consentDay(signup.consent && signup.consent.updated_at)"></span> · <button type="button" class="text-link cf-toggle" @click="showAllConsent(signup)" x-text="consentFull[signup.user_id] ? 'Hide all answers' : 'Show all ' + (signup.consent ? signup.consent.total : 0) + ' answers'"></button></p>
+                                    <div class="cf-full" x-show="consentFull[signup.user_id]" x-html="consentFull[signup.user_id]"></div>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
+                </section>
+
+                <section class="signups-group signups-group-accepted">
+                    <div class="signups-group-header">
+                        <h3 class="signups-group-title">Accepted</h3>
+                        <span class="signups-count" x-text="signupsByStatus('Accepted').length"></span>
+                    </div>
+                    <p class="signups-empty" x-show="signupsByStatus('Accepted').length === 0">No accepted players yet</p>
+                    <ul class="signups-list" x-show="signupsByStatus('Accepted').length > 0">
+                        <template x-for="signup in signupsByStatus('Accepted')" :key="signup.user_id">
+                            <li class="signups-item">
+                                <span class="signups-item-avatar" x-html="avatarHtml(signup.signup_user)"></span>
+                                <div class="signups-item-info">
+                                    <span class="signups-item-name" x-text="signup.signup_user ? signup.signup_user.display_name : signup.user_id"></span>
+                                    <span class="signups-item-time" x-text="`signed up ${formatSignupTime(signup.created_at)}`"></span>
+                                    <template x-if="signup.consent && signup.consent.started">
+                                        <button type="button" class="text-link cf-toggle" :aria-expanded="(!!consentOpen[signup.user_id]).toString()" @click="toggleConsent(signup.user_id)"><span x-text="consentLabel(signup)"></span> <span aria-hidden="true" x-text="consentOpen[signup.user_id] ? '▾' : '▸'"></span></button>
+                                    </template>
+                                    <span class="cf-none" x-show="!(signup.consent && signup.consent.started)">No consent form yet</span>
+                                </div>
+                                <div class="signups-item-actions">
+                                    <button type="button" class="btn btn--danger btn--sm signups-btn-kick" @click="kickPlayer(signup.user_id)">Kick</button>
+                                </div>
+                            <div class="cf-panel" x-show="consentOpen[signup.user_id]" x-cloak>
+                                    <dl class="cf-lines" x-html="consentLinesHtml(signup)"></dl>
+                                    <p class="cc-meta"><span x-text="'Updated ' + consentDay(signup.consent && signup.consent.updated_at)"></span> · <button type="button" class="text-link cf-toggle" @click="showAllConsent(signup)" x-text="consentFull[signup.user_id] ? 'Hide all answers' : 'Show all ' + (signup.consent ? signup.consent.total : 0) + ' answers'"></button></p>
+                                    <div class="cf-full" x-show="consentFull[signup.user_id]" x-html="consentFull[signup.user_id]"></div>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
+                </section>
+
+                <section class="signups-archive">
+                    <div class="signups-archive-header">
+                        <h3 class="signups-archive-title">Archive</h3>
+                        <span class="signups-count" x-text="signupsByStatus('Declined').length + signupsByStatus('Kicked').length"></span>
+                        <span class="signups-archive-hint">declined &amp; kicked</span>
+                        <button type="button" class="signups-toggle" aria-controls="signupsArchiveBody" :aria-expanded="showDeclinedSignups.toString()" @click="showDeclinedSignups = !showDeclinedSignups" x-text="showDeclinedSignups ? 'Hide' : 'Show'"></button>
+                    </div>
+                    <div id="signupsArchiveBody" class="signups-archive-body" x-show="showDeclinedSignups">
+                        <section class="signups-group signups-group-declined">
+                            <div class="signups-group-header">
+                                <h3 class="signups-group-title">Declined</h3>
+                                <span class="signups-count" x-text="signupsByStatus('Declined').length"></span>
+                            </div>
+                            <p class="signups-empty" x-show="signupsByStatus('Declined').length === 0">No declined sign-ups</p>
+                            <ul class="signups-list" x-show="signupsByStatus('Declined').length > 0">
+                                <template x-for="signup in signupsByStatus('Declined')" :key="signup.user_id">
+                                    <li class="signups-item">
+                                        <span class="signups-item-avatar" x-html="avatarHtml(signup.signup_user)"></span>
+                                        <div class="signups-item-info">
+                                            <span class="signups-item-name" x-text="signup.signup_user ? signup.signup_user.display_name : signup.user_id"></span>
+                                            <span class="signups-item-time" x-text="`signed up ${formatSignupTime(signup.created_at)}`"></span>
+                                        </div>
+                                        <div class="signups-item-actions">
+                                            <button type="button" class="btn btn--action btn--sm signups-btn-accept" @click="setSignupStatus(signup.user_id, 'Accepted')" :disabled="isCampaignFull()" :title="isCampaignFull() ? 'Game is full' : ''">Accept</button>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </section>
+                        <section class="signups-group signups-group-kicked">
+                            <div class="signups-group-header">
+                                <h3 class="signups-group-title">Kicked</h3>
+                                <span class="signups-count" x-text="signupsByStatus('Kicked').length"></span>
+                            </div>
+                            <p class="signups-empty" x-show="signupsByStatus('Kicked').length === 0">No kicked players</p>
+                            <ul class="signups-list" x-show="signupsByStatus('Kicked').length > 0">
+                                <template x-for="signup in signupsByStatus('Kicked')" :key="signup.user_id">
+                                    <li class="signups-item">
+                                        <span class="signups-item-avatar" x-html="avatarHtml(signup.signup_user)"></span>
+                                        <div class="signups-item-info">
+                                            <span class="signups-item-name" x-text="signup.signup_user ? signup.signup_user.display_name : signup.user_id"></span>
+                                            <span class="signups-item-time" x-text="`signed up ${formatSignupTime(signup.created_at)}`"></span>
+                                        </div>
+                                        <div class="signups-item-actions">
+                                            <button type="button" class="btn btn--action btn--sm signups-btn-accept" @click="setSignupStatus(signup.user_id, 'Accepted')" :disabled="isCampaignFull()" :title="isCampaignFull() ? 'Game is full' : ''">Accept</button>
+                                        </div>
+                                    </li>
+                                </template>
+                            </ul>
+                        </section>
+                    </div>
+                </section>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn--plain" @click="closeSignupsModal()">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- After signing up with an unfinished consent form -->
     <div id="repeatDialog" class="modal repeat-modal" :class="{ 'modal-open': repeat.open }" role="dialog" aria-modal="true" aria-labelledby="repeatDialogTitle" @click.self="closeRepeat()" @keydown.escape.window="repeat.open && closeRepeat()">
         <div class="modal-content">
             <div class="modal-header">

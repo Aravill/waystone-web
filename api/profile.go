@@ -188,7 +188,6 @@ func handleGetProfile(w http.ResponseWriter, r *http.Request) {
 		"id":       user.ID,
 		"username": user.Username,
 		"name":     user.Name,
-		"nickname": user.Nickname,
 		"deleted":  false,
 	}
 	avatarURL := user.AvatarURL()
@@ -351,14 +350,13 @@ func handleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var body struct {
-		Name     *string `json:"name"`
-		Nickname *string `json:"nickname"`
+		Name *string `json:"name"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeJSONError(w, http.StatusBadRequest, "invalid request")
 		return
 	}
-	if body.Name == nil && body.Nickname == nil {
+	if body.Name == nil {
 		writeJSONError(w, http.StatusBadRequest, "nothing to update")
 		return
 	}
@@ -370,16 +368,8 @@ func handleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 		}
 		body.Name = &trimmed
 	}
-	if body.Nickname != nil {
-		trimmed := strings.TrimSpace(*body.Nickname)
-		if utf8.RuneCountInString(trimmed) > 32 {
-			writeJSONError(w, http.StatusBadRequest, "nickname must be 32 characters or fewer")
-			return
-		}
-		body.Nickname = &trimmed
-	}
 
-	if err := db.SetUserProfile(userID, body.Name, body.Nickname); err != nil {
+	if err := db.SetUserProfile(userID, body.Name); err != nil {
 		if errors.Is(err, db.ErrUserNotFound) {
 			writeJSONError(w, http.StatusNotFound, "user not found")
 			return
@@ -399,7 +389,6 @@ func handleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 		"status":       "success",
 		"message":      "profile updated",
 		"name":         user.Name,
-		"nickname":     user.Nickname,
 		"display_name": user.DisplayName(),
 	})
 }

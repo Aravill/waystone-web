@@ -18,7 +18,6 @@ type adminUserJSON struct {
 	ID                 string   `json:"id"`
 	Username           string   `json:"username"`
 	Name               string   `json:"name"`
-	Nickname           string   `json:"nickname"`
 	Roles              []string `json:"roles"`
 	Blocked            bool     `json:"blocked"`
 	MustChangePassword bool     `json:"must_change_password"`
@@ -34,7 +33,6 @@ func toAdminUserJSON(u models.User) adminUserJSON {
 		ID:                 u.ID,
 		Username:           u.Username,
 		Name:               u.Name,
-		Nickname:           u.Nickname,
 		Roles:              roles,
 		Blocked:            u.Blocked,
 		MustChangePassword: u.MustChangePassword,

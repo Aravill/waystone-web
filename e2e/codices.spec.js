@@ -214,15 +214,25 @@ test.describe('Codices pictures and tags', () => {
   test('tags: add them on a page, click one to list its pages', async ({ page }) => {
     await loginAs(page, 'roy');
     await page.goto(pageUrl);
-    await page.getByRole('button', { name: 'Edit tags' }).click();
     await page.getByLabel('Add a tag').fill('e2e-tag');
     await page.keyboard.press('Enter');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    const chip = page.locator('.cx-prop a.cx-chip--tag', { hasText: 'e2e-tag' });
+    const chip = page.locator('.cx-prop a', { hasText: 'e2e-tag' });
     await expect(chip).toBeVisible();
     await chip.click();
     await expect(page).toHaveURL(/\?tag=e2e-tag/);
     await expect(page.locator('#tagged').getByRole('link', { name: 'E2E pictures page' })).toBeVisible();
+  });
+
+  test('tags: the x removes a tag from the page and deletes it from the codex when nothing else uses it', async ({ page }) => {
+    await loginAs(page, 'roy');
+    await page.goto(pageUrl);
+    await page.getByLabel('Add a tag').fill('e2e-tag');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.cx-chip--tagedit', { hasText: 'e2e-tag' })).toBeVisible();
+    await page.getByRole('button', { name: 'Remove the tag e2e-tag' }).click();
+    await expect(page.locator('.cx-chip--tagedit', { hasText: 'e2e-tag' })).toHaveCount(0);
+    const tags = await (await editor.get(`/api/codices/c/${codex.id}/tags`)).json();
+    expect(tags.some((t) => t.name === 'e2e-tag')).toBe(false);
   });
 });
 

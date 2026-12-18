@@ -42,6 +42,9 @@ window.gamePage = function () {
         schedule: null, // the game's repeating poll (DM only)
         ...repeatDialogMixin(),
         ...signedUpDialogMixin(),
+        ...campaignEditMixin(), // Edit game and Sign-ups open over this page
+        ...signupsDialogMixin(),
+        codexAccess: false,
         view: 'game', // 'content' on /games/{id}/content
         consent: null, // GET /api/consent: the catalog and the viewer's own answers
         table: null, // GET /api/campaigns/{id}/consent: everyone's answers (DM, players, admins)
@@ -60,6 +63,7 @@ window.gamePage = function () {
                 this.displayName = user.display_name || user.username;
                 this.isAdmin = (user.roles || []).includes('admin');
                 this.currentUserId = user.user_id || user.id || '';
+                this.codexAccess = user.codex_access === true;
             } catch (error) {
                 console.error('Auth check failed:', error);
                 window.location.href = '/login.html';
@@ -110,6 +114,13 @@ window.gamePage = function () {
                 this.openContent();
             }
             if (this.campaign) this.openLinked(new URLSearchParams(location.search));
+            // ?dialog=edit|signups (notification links, old Games page links): the dialog opens over this page.
+            const dialog = new URLSearchParams(location.search).get('dialog');
+            if (dialog) {
+                history.replaceState(null, '', location.pathname);
+                if (this.campaign && dialog === 'edit' && this.campaign.can_manage) this.openEditModal(this.campaign.id);
+                else if (this.campaign && dialog === 'signups' && this.isDM) this.openSignupsModal(this.campaign.id, this.campaign.title);
+            }
         },
 
         // Turbo swaps the page away (turbo-glue.js): its window/document listeners go with it.
@@ -138,7 +149,7 @@ window.gamePage = function () {
                 if (index >= 5) this.showAll = true;
                 this.$nextTick(() => {
                     const row = document.querySelectorAll('.game-row')[this.played.slice(0, this.showAll ? undefined : 5).findIndex(is)];
-                    row?.scrollIntoView({ block: 'center' });
+                    scrollIntoViewIfHidden(row);
                     row?.querySelector('.game-entry')?.focus({ preventScroll: true });
                 });
             } else {
@@ -190,6 +201,12 @@ window.gamePage = function () {
                 if (seq === this.loadSeq) this.loading = false;
             }
         },
+
+        // Hooks for the shared Edit game and Sign-ups dialogs (campaigns.js).
+        get editingCampaign() { return this.campaign; },
+        dialogCampaign(id) { return this.campaign && this.campaign.id === id ? this.campaign : null; },
+        afterCampaignChange() { return this.load(); },
+        avatarHtml(user, link = true) { return userAvatarHtml(user, link); },
 
         get isDM() {
             return !!this.currentUserId && this.campaign?.dm === this.currentUserId;

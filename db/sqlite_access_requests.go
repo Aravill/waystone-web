@@ -114,8 +114,8 @@ func (s *SQLiteStore) ApproveAccessRequest(discordUserID string, u models.User) 
 	}
 	// Same columns as SaveUser; the account has no password and needs no profile setup.
 	if _, err := tx.Exec(`INSERT INTO users (id, username, password_hash, must_change_password, needs_profile_setup, name, nickname, roles, blocked, deleted, session_version, created_at, updated_at)
-		VALUES (?, ?, '', 0, 0, '', ?, ?, 0, 0, 0, ?, ?)`,
-		u.ID, u.Username, u.Nickname, string(rolesJSON),
+		VALUES (?, ?, '', 0, 0, ?, '', ?, 0, 0, 0, ?, ?)`,
+		u.ID, u.Username, u.Name, string(rolesJSON),
 		u.CreatedAt.Format("2006-01-02T15:04:05Z07:00"), u.UpdatedAt.Format("2006-01-02T15:04:05Z07:00")); err != nil {
 		return nil, err
 	}

@@ -12,7 +12,6 @@ type User struct {
 	MustChangePassword bool      `json:"must_change_password"`
 	NeedsProfileSetup  bool      `json:"needs_profile_setup"`
 	Name               string    `json:"name"`
-	Nickname           string    `json:"nickname"`
 	Roles              []string  `json:"roles"`
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
@@ -24,13 +23,10 @@ type User struct {
 	HomeStepsHidden    bool      `json:"-"` // Home's Getting started box is hidden for good
 }
 
-// DisplayName returns nickname, then name, then username ("Deleted user" once anonymized).
+// DisplayName returns name, then username ("Deleted user" once anonymized).
 func (u *User) DisplayName() string {
 	if u.Deleted {
 		return "Deleted user"
-	}
-	if u.Nickname != "" {
-		return u.Nickname
 	}
 	if u.Name != "" {
 		return u.Name
