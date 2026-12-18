@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="cs" data-sb="ribbon">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waystone scrollbar mock-up</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Barlow+Condensed:wght@600&family=IM+Fell+English+SC&display=swap">
+<!-- The site's real palette tokens: Bordeaux velvet by default, Tailor's cloth / Scriptorium through data-palette. -->
+<link rel="stylesheet" href="../../../static/palettes.css">
+<style>
+/* Scrollbar mock-up. Three variants, each drawn only with palette tokens, so they follow the palette and the theme.
+   Every box below scrolls for real with its own variant; the page's own scrollbar follows the variant picked at the
+   top. Chromium, Edge and Safari draw the full shape (::-webkit-scrollbar); Firefox can only colour a scrollbar and
+   make it thin (scrollbar-color / scrollbar-width), so each card also shows how Firefox would look. */
+:root { color-scheme: light; --font-text: 'Inter', system-ui, sans-serif; --font-display: 'Barlow Condensed', sans-serif; --font-title: 'IM Fell English SC', serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+body { margin: 0; background: var(--desk); color: var(--ink); font: 0.9375rem/1.55 var(--font-text); }
+.page { max-width: 1100px; margin: 0 auto; min-height: 100vh; background: var(--bg); padding: 28px 36px 80px; box-sizing: border-box; }
+h1 { font: 2.2rem/1.1 var(--font-title); margin: 0 0 6px; }
+h2 { font: 600 1.15rem/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .06em; margin: 0; }
+.lede { color: var(--muted); max-width: 70ch; margin: 0 0 20px; }
+.bar { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; padding: 10px 14px; border: 1px solid var(--line); background: var(--folio); margin-bottom: 26px; }
+.bar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.bar b { font: 600 .8rem var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+.card { border: 1px solid var(--line); background: var(--cloth); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.card p.what { margin: 0; color: var(--muted); font-size: .875rem; min-height: 4.6em; }
+.scroll { height: 260px; overflow-y: auto; border: 1px solid var(--line); background: var(--bg); padding: 10px 14px; }
+.scroll p { margin: 0 0 .8em; }
+.scroll h3 { font: 600 1rem var(--font-display); text-transform: uppercase; letter-spacing: .05em; margin: .2em 0 .4em; }
+.tag { font: 600 .7rem var(--font-display); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+
+/* Static drawings, so the intended shape shows in every browser (Firefox included). */
+.draw { display: flex; gap: 18px; align-items: flex-end; }
+.draw figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.draw figcaption { font-size: .72rem; color: var(--muted); }
+.track { position: relative; height: 150px; background: var(--bg); border: 1px solid var(--line); }
+
+/* ---------- 1. Ribbon (Záložka): a bordeaux bookmark ribbon on a hairline ---------- */
+.v-ribbon::-webkit-scrollbar, :root[data-sb="ribbon"]::-webkit-scrollbar { width: 14px; height: 14px; }
+.v-ribbon::-webkit-scrollbar-track, :root[data-sb="ribbon"]::-webkit-scrollbar-track {
+    background: linear-gradient(to right, transparent calc(50% - 0.5px), var(--line) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+.v-ribbon::-webkit-scrollbar-thumb, :root[data-sb="ribbon"]::-webkit-scrollbar-thumb {
+    /* the ribbon: head colour with a gilt stitch line down the middle, a forked tail cut by two triangles */
+    background:
+        linear-gradient(to bottom right, transparent 50%, var(--sb-gap) 50%) left bottom / 50% 5px no-repeat,
+        linear-gradient(to bottom left, transparent 50%, var(--sb-gap) 50%) right bottom / 50% 5px no-repeat,
+        linear-gradient(to right, transparent calc(50% - 0.5px), var(--head-rule) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        var(--sb-ribbon);
+    background-clip: padding-box; border: 3px solid transparent; border-top-width: 1px; border-bottom-width: 1px;
+}
+.v-ribbon::-webkit-scrollbar-thumb:hover, :root[data-sb="ribbon"]::-webkit-scrollbar-thumb:hover { border-left-width: 2px; border-right-width: 2px; }
+.v-ribbon::-webkit-scrollbar-thumb:active, :root[data-sb="ribbon"]::-webkit-scrollbar-thumb:active { background-color: var(--rubric); }
+/* the band colour sinks into a dark page, so the dark ribbon takes a quarter of the ink */
+:root { --sb-ribbon: var(--head); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sb-ribbon: color-mix(in srgb, var(--head), var(--ink) 28%); } }
+:root[data-theme="dark"] { --sb-ribbon: color-mix(in srgb, var(--head), var(--ink) 28%); }
+.v-ribbon { --sb-gap: var(--bg); }
+:root[data-sb="ribbon"] { --sb-gap: var(--desk); }
+
+/* ---------- 2. Ink rule (Linka): a slim ink stroke, rubric while dragged ---------- */
+.v-ink::-webkit-scrollbar, :root[data-sb="ink"]::-webkit-scrollbar { width: 12px; height: 12px; }
+.v-ink::-webkit-scrollbar-track, :root[data-sb="ink"]::-webkit-scrollbar-track {
+    background: linear-gradient(to right, transparent calc(50% - 0.5px), var(--line) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+.v-ink::-webkit-scrollbar-thumb, :root[data-sb="ink"]::-webkit-scrollbar-thumb {
+    background: var(--muted); background-clip: padding-box; border: 4px solid transparent; border-radius: 6px;
+}
+.v-ink::-webkit-scrollbar-thumb:hover, :root[data-sb="ink"]::-webkit-scrollbar-thumb:hover { background-color: var(--ink); border-width: 3px; }
+.v-ink::-webkit-scrollbar-thumb:active, :root[data-sb="ink"]::-webkit-scrollbar-thumb:active { background-color: var(--rubric); }
+
+/* ---------- 3. Brass rod (Mosaz): a dull-amber rod in a folio channel ---------- */
+.v-brass::-webkit-scrollbar, :root[data-sb="brass"]::-webkit-scrollbar { width: 14px; height: 14px; }
+.v-brass::-webkit-scrollbar-track, :root[data-sb="brass"]::-webkit-scrollbar-track {
+    background: var(--folio); box-shadow: inset 1px 0 0 var(--line), inset -1px 0 0 var(--line);
+}
+.v-brass::-webkit-scrollbar-thumb, :root[data-sb="brass"]::-webkit-scrollbar-thumb {
+    background:
+        linear-gradient(to bottom, transparent calc(50% - 4px), var(--ink) calc(50% - 4px) calc(50% - 3px), transparent calc(50% - 3px) calc(50% - 0.5px), var(--ink) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px) calc(50% + 3px), var(--ink) calc(50% + 3px) calc(50% + 4px), transparent calc(50% + 4px)) center / 6px 100% no-repeat,
+        var(--btn-gilt);
+    background-clip: padding-box; border: 3px solid transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.v-brass::-webkit-scrollbar-thumb:hover, :root[data-sb="brass"]::-webkit-scrollbar-thumb:hover { background-color: var(--btn-hot, var(--btn-gilt)); }
+.v-brass::-webkit-scrollbar-thumb:active, :root[data-sb="brass"]::-webkit-scrollbar-thumb:active { background-color: var(--rubric); }
+
+/* Firefox: colour and width only. */
+@supports not selector(::-webkit-scrollbar) {
+    .v-ribbon, :root[data-sb="ribbon"] { scrollbar-color: var(--sb-ribbon) transparent; scrollbar-width: thin; }
+    .v-ink, :root[data-sb="ink"] { scrollbar-color: var(--muted) transparent; scrollbar-width: thin; }
+    .v-brass, :root[data-sb="brass"] { scrollbar-color: var(--btn-gilt) var(--folio); scrollbar-width: thin; }
+}
+
+/* Static drawings of the same shapes */
+.d-ribbon { width: 14px; background: linear-gradient(to right, transparent 6.5px, var(--line) 6.5px 7.5px, transparent 7.5px), var(--bg); }
+.d-ribbon i { position: absolute; left: 3px; right: 3px; top: 30px; height: 56px;
+    background: linear-gradient(to right, transparent calc(50% - .5px), var(--head-rule) calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)), var(--sb-ribbon);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 5px), 0 100%); }
+.d-ink { width: 12px; background: linear-gradient(to right, transparent 5.5px, var(--line) 5.5px 6.5px, transparent 6.5px), var(--bg); }
+.d-ink i { position: absolute; left: 4px; right: 4px; top: 30px; height: 56px; border-radius: 4px; background: var(--muted); }
+.d-brass { width: 14px; background: var(--folio); }
+.d-brass i { position: absolute; left: 3px; right: 3px; top: 30px; height: 56px; background: var(--btn-gilt); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 45%, transparent); }
+.d-brass i::after { content: ''; position: absolute; left: 1px; right: 1px; top: calc(50% - 4px); height: 8px;
+    background: linear-gradient(to bottom, var(--ink) 0 1px, transparent 1px 3.5px, var(--ink) 3.5px 4.5px, transparent 4.5px 7px, var(--ink) 7px 8px); }
+.fx { width: 8px; }
+.fx.d-ribbon { background: var(--bg); } .fx.d-ribbon i { left: 1px; right: 1px; clip-path: none; border-radius: 4px; background: var(--sb-ribbon); }
+.fx.d-ink { background: var(--bg); } .fx.d-ink i { left: 1px; right: 1px; }
+.fx.d-brass i { left: 1px; right: 1px; border-radius: 4px; box-shadow: none; } .fx.d-brass i::after { content: none; }
+.note { margin-top: 26px; padding: 12px 16px; border-left: 3px solid var(--rubric); background: var(--folio); max-width: 80ch; }
+</style>
+</head>
+<body>
+<div class="page">
+    <h1>Scrollbary</h1>
+    <p class="lede">Tři návrhy vlastního posuvníku. Všechny jsou kreslené jen tokeny palety, takže se samy přizpůsobí paletě i světlému a tmavému režimu. Boxy dole se dají opravdu posouvat. Posuvník celé stránky vpravo se mění podle volby nahoře.</p>
+
+    <div class="bar">
+        <span><b>Stránka</b>
+            <label><input type="radio" name="sb" value="ribbon" checked> Záložka</label>
+            <label><input type="radio" name="sb" value="ink"> Linka</label>
+            <label><input type="radio" name="sb" value="brass"> Mosaz</label>
+            <label><input type="radio" name="sb" value=""> výchozí prohlížeče</label></span>
+        <span><b>Režim</b>
+            <label><input type="radio" name="th" value="light" checked> světlý</label>
+            <label><input type="radio" name="th" value="dark"> tmavý</label></span>
+        <span><b>Paleta</b>
+            <label><input type="radio" name="pal" value="" checked> Bordeaux velvet</label>
+            <label><input type="radio" name="pal" value="tailor"> Tailor's cloth</label>
+            <label><input type="radio" name="pal" value="scriptorium"> Scriptorium</label></span>
+    </div>
+
+    <div class="grid">
+        <section class="card">
+            <span class="tag">Varianta 1</span><h2>Záložka</h2>
+            <p class="what">Bordó stužka jako záložka v knize: barva hlavičky, zlatý steh uprostřed a rozeklaný konec dole. Leží na tenké linii. Při najetí se rozšíří, při tažení zčervená.</p>
+            <div class="scroll v-ribbon" tabindex="0"></div>
+            <div class="draw">
+                <figure><div class="track d-ribbon"><i></i></div><figcaption>Chrome, Edge</figcaption></figure>
+                <figure><div class="track d-ribbon fx"><i></i></div><figcaption>Firefox</figcaption></figure>
+            </div>
+        </section>
+        <section class="card">
+            <span class="tag">Varianta 2</span><h2>Linka</h2>
+            <p class="what">Nejtišší varianta: tenký tah inkoustem v barvě tlumeného textu na vlasové linii. Při najetí ztmavne, při tažení zčervená.</p>
+            <div class="scroll v-ink" tabindex="0"></div>
+            <div class="draw">
+                <figure><div class="track d-ink"><i></i></div><figcaption>Chrome, Edge</figcaption></figure>
+                <figure><div class="track d-ink fx"><i></i></div><figcaption>Firefox</figcaption></figure>
+            </div>
+        </section>
+        <section class="card">
+            <span class="tag">Varianta 3</span><h2>Mosaz</h2>
+            <p class="what">Mosazná tyčka (Dull Amber, stejná jako zlacení tlačítek) v pergamenovém žlábku, s třemi rýhami na úchop. Je nejvíc vidět.</p>
+            <div class="scroll v-brass" tabindex="0"></div>
+            <div class="draw">
+                <figure><div class="track d-brass"><i></i></div><figcaption>Chrome, Edge</figcaption></figure>
+                <figure><div class="track d-brass fx"><i></i></div><figcaption>Firefox</figcaption></figure>
+            </div>
+        </section>
+    </div>
+
+    <div class="note"><b>Firefox:</b> umí posuvníku nastavit jen barvu a tenkou šířku, tvar ne. Ve Firefoxu tak každá varianta bude tenký zaoblený pruh ve svých barvách (kresba „Firefox“ u každé karty). Plný tvar vykreslí Chrome, Edge a Safari. Vlastní posuvník v JavaScriptu by to obešel, ale je těžkopádný a rozbíjí plynulé posouvání, takže ho nedoporučuju.</div>
+    <div style="height: 900px"></div>
+    <p class="lede">Konec stránky. Je tu jen kvůli tomu, aby se dal vyzkoušet i hlavní posuvník.</p>
+</div>
+<script>
+const text = `<h3>Age of Sojourn</h3><p>Družina dorazila do Kamenného brodu za soumraku. Hostinský Aravill jim nabídl nocleh výměnou za zprávy z jihu.</p>
+<p>Ráno našli na prahu dopis zapečetěný voskem barvy staré krve. Nikdo se nepřiznal, že ho tam položil.</p>
+<h3>Session 12</h3><p>Cesta přes rašeliniště trvala tři dny. Kael ztratil mapu a Simon tvrdil, že cestu zná podle hvězd.</p>
+<p>Na třetí noc spatřili světla. Byla to lucerna, ne vesnice, a nesl ji někdo, kdo nevrhal stín.</p>
+<h3>Poznámky</h3><p>Zjistit, kdo je majitelem pečeti. Zeptat se mnišky v klášteře, zda zná znak tří klíčů.</p>
+<p>Vrátit Adamovi dluh: dvanáct stříbrných a jeden zlatý prsten, který „určitě nebyl prokletý“.</p>`;
+document.querySelectorAll('.scroll').forEach((el) => { el.innerHTML = text + text; });
+const root = document.documentElement;
+document.querySelectorAll('input[name=sb]').forEach((r) => r.addEventListener('change', () => { if (r.value) root.dataset.sb = r.value; else delete root.dataset.sb; }));
+document.querySelectorAll('input[name=th]').forEach((r) => r.addEventListener('change', () => { root.dataset.theme = r.value; }));
+document.querySelectorAll('input[name=pal]').forEach((r) => r.addEventListener('change', () => { if (r.value) root.dataset.palette = r.value; else delete root.dataset.palette; }));
+root.dataset.theme = 'light';
+</script>
+</body>
+</html>
