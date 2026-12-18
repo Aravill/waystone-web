@@ -112,7 +112,7 @@ test('discord events: confirm creates an event, cancel deletes it', async ({ pag
 
     // The game page says so.
     await page.goto(`/games/${id}`);
-    await expect(page.getByText('Discord: posts to #game-night · events in 🔊Voice')).toBeVisible();
+    await expect(page.getByText('Discord: posts to #game-night, events in 🔊Voice')).toBeVisible();
 
     // Confirm a session.
     await fetch(`${FAKE}/_messages`, { method: 'DELETE' });

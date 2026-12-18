@@ -322,7 +322,7 @@ test.describe('Codices templates and copying', () => {
     await page.getByRole('radio', { name: /Blank page/ }).click();
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('#dTplTip-builtin-session')).toBeVisible();
-    await expect(page.locator('#dTplTip-builtin-session')).toContainText('Fields: Date · Who was there');
+    await expect(page.locator('#dTplTip-builtin-session')).toContainText('Fields: Date, Who was there');
     await expect(page.getByRole('radio', { name: /Blank page/ })).toHaveAccessibleDescription('Starts as an empty page.');
     await tavern.click();
     await page.getByLabel('Title').fill('E2E Prancing Pony');
