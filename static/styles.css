@@ -310,19 +310,25 @@ body::before {
 }
 
 /* The header band and the page column are as wide as .container (the header is 3rem narrower, at most 71rem), except
-   on a Codices screen with side columns (page list, rail), where both open out to the window's edges (50vw takes in
-   the scrollbar; body clips it). Codices screens change in place, so the widening animates; so does arriving there or
-   leaving through Turbo, which keeps the header. */
+   on a Codices screen with side columns (page list, rail), where both open out to the window's edges (50vw takes in the
+   scrollbar; body clips it). Until the first screen is in (page-loading, or before Alpine has set a screen class), the
+   address decides, through theme.js's cx-sides: the codex shows its home screen while its first data loads, and the band
+   must not flick in and out on load. Codices screens change in place, so the widening animates there; Turbo re-inserts the
+   permanent header in the new body, so arriving or leaving switches at once, with the page swap. */
 :root {
     --band-out: 1.5rem;
     --band-ease: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-body.codex-page:has(.cx-shell:not(.cx-shell--home, .cx-shell--help)) {
+body.codex-page:has(.cx-shell[class*="cx-shell--"]:not(.cx-shell--home, .cx-shell--help)),
+html.cx-sides.page-loading body.codex-page,
+html.cx-sides body.codex-page:not(:has([class*="cx-shell--"])) {
     --band-out: max(1.5rem, calc(50vw - 35.5rem));
 }
 
-body.codex-page:has(.cx-shell:not(.cx-shell--home, .cx-shell--help))::before {
+body.codex-page:has(.cx-shell[class*="cx-shell--"]:not(.cx-shell--home, .cx-shell--help))::before,
+html.cx-sides.page-loading body.codex-page::before,
+html.cx-sides body.codex-page:not(:has([class*="cx-shell--"]))::before {
     width: 100%;
 }
 

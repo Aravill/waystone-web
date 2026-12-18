@@ -39,6 +39,12 @@
         if (e.altKey && e.shiftKey && e.code === 'KeyP') { window.waystoneLabAsked = true; loadLab(); }
     });
 
+    // A Codices screen with side columns (/codices/c/..., /codices/p/...) has a full-width header band (styles.css);
+    // until Alpine sets the screen class, cx-sides says so from the address, so the band doesn't flick out on load.
+    const cxSides = (path) => root.classList.toggle('cx-sides', /^\/codices\/[cp]\/[^/]/.test(path));
+    cxSides(location.pathname);
+    document.addEventListener('turbo:visit', (e) => { try { cxSides(new URL(e.detail.url).pathname); } catch (err) { /* keep */ } });
+
     // The nav's Codices and Admin tabs and the header name depend on /auth/current-user. The last
     // answer is kept in localStorage and applied here, before first paint, so the tabs don't jump in
     // on every page; refreshHeaderAvatar corrects it. Cleared on the login page (another user may log in).
