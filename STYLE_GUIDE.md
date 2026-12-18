@@ -55,7 +55,7 @@ All colours are CSS custom properties on `:root`. Never hard-code a hex value in
 | `--verdigris` | Verdigris | `#355E52` | Success, Ongoing, accepted, confirmed sessions |
 | `--ochre` | Ochre | `#7A5A12` | Tentative, On Hiatus |
 | `--shadow` | Shadow | `rgba(43, 36, 28, 0.24)` | Banner drop-shadow colour |
-| `--desk` | Desk | `#DCCDB0` | The window around the page column (`body`); the column itself is `--bg` (`body::before`, as wide as `.container`). The Codices have no column |
+| `--desk` | Desk | `#DCCDB0` | The window around the page column (`body`); the column itself is `--bg` (`body::before`, as wide as `.container`), and the header band matches it. On a Codices screen with side columns both open out to the window edges, animated |
 | `--surface` | Surface | `#FBF6EC` | Cards and boxes (`.card`, `.modal-content`, Home's boxes, `.profile-card`); inside one `--bg` is remapped to it |
 | `--head` | Header band | `#2F2219` | The header's full-width band. Inside `.header` the base tokens are remapped to `--head-ink`, `--head-muted`, `--head-accent` (rubric), and its drop-down panels get the page's back (`--pg-*`) |
 | `--head-rule` | Header rule | `#A97D1E` | The double rule under the band |

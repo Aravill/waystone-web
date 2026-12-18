@@ -302,12 +302,33 @@ body::before {
     pointer-events: none;
 }
 
-body.codex-page {
-    background: var(--bg);
+/* The header band and the page column are as wide as .container (the header is 3rem narrower, at most 71rem), except
+   on a Codices screen with side columns (page list, rail), where both open out to the window's edges (50vw takes in
+   the scrollbar; body clips it). Codices screens change in place, so the widening animates; so does arriving there or
+   leaving through Turbo, which keeps the header. */
+:root {
+    --band-out: 1.5rem;
+    --band-ease: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-body.codex-page::before {
-    content: none;
+body.codex-page:has(.cx-shell:not(.cx-shell--home, .cx-shell--help)) {
+    --band-out: max(1.5rem, calc(50vw - 35.5rem));
+}
+
+body.codex-page:has(.cx-shell:not(.cx-shell--home, .cx-shell--help))::before {
+    width: 100%;
+}
+
+body::before {
+    transition: width 0.5s var(--band-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body::before,
+    .header::before,
+    .header::after {
+        transition: none;
+    }
 }
 
 /* Cards and boxes have a fill of their own; inside one, --bg means that fill, so knock-outs and inverse buttons follow. */
@@ -335,10 +356,11 @@ body.codex-page::before {
     z-index: -1;
     top: 0;
     bottom: 0;
-    left: -100vmax;
-    right: -100vmax;
+    left: calc(-1 * var(--band-out));
+    right: calc(-1 * var(--band-out));
     background: var(--head);
     pointer-events: none;
+    transition: left 0.5s var(--band-ease), right 0.5s var(--band-ease);
 }
 
 .header :is(.user-menu-panel, .notif-panel) {
@@ -379,15 +401,16 @@ a {
     border-bottom: 3px solid transparent; /* room for the rule below */
 }
 
-/* The double rule under the header runs edge to edge; body clips the overflow. */
+/* The double rule under the header spans the band. */
 .header::after {
     content: '';
     position: absolute;
-    left: -100vmax;
-    right: -100vmax;
+    left: calc(-1 * var(--band-out));
+    right: calc(-1 * var(--band-out));
     bottom: -3px;
     border-bottom: 3px double var(--head-rule);
     pointer-events: none;
+    transition: left 0.5s var(--band-ease), right 0.5s var(--band-ease);
 }
 
 /* Both sides take an equal share of the free space, so the nav sits still while theme.js and
