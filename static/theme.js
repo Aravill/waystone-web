@@ -175,6 +175,7 @@
     const SWITCH_MS = 850;
     const FEATHER = 140;
     const EASE = 'cubic-bezier(.45,0,.3,1)';
+    const MASK_STEPS = 60;
     const switchTheme = (btn, next, apply) => {
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!document.startViewTransition || reduce) { apply(); return; }
@@ -182,10 +183,6 @@
         const x = rect.left + rect.width / 2;
         const y = rect.top + rect.height / 2;
         const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + FEATHER;
-        root.style.setProperty('--tt-x', x + 'px');
-        root.style.setProperty('--tt-y', y + 'px');
-        root.style.setProperty('--tt-feather', FEATHER + 'px');
-        root.style.setProperty('--tt-end', end + 'px');
         root.classList.add('theme-switching');
         // Light at dawn, a shadow at dusk, riding the edge; kept live above the snapshots, gone afterwards.
         const veil = document.createElement('div');
@@ -199,11 +196,20 @@
         transition.ready.then(() => {
             veil.style.opacity = '1';
             const anim = veil.animate([{ '--r': '0px' }, { '--r': end + 'px' }], { duration: SWITCH_MS, easing: EASE });
+            // The circle itself: stepped mask keyframes, not a var(--r) mask animated in CSS, because Firefox
+            // doesn't re-read var() inside the mask image of a view-transition pseudo while --r animates.
+            const at = 'circle at ' + x + 'px ' + y + 'px, ';
+            const frames = [];
+            for (let i = 0; i <= MASK_STEPS; i++) {
+                const r = (end * i) / MASK_STEPS;
+                const mask = 'radial-gradient(' + at + '#000 ' + (r - FEATHER) + 'px, transparent ' + r + 'px)';
+                frames.push({ maskImage: mask, webkitMaskImage: mask });
+            }
+            root.animate(frames, { duration: SWITCH_MS, easing: EASE, fill: 'both', pseudoElement: '::view-transition-new(root)' });
             anim.onfinish = () => { veil.style.opacity = '0'; };
         }).catch(() => { /* skipped */ });
         transition.finished.finally(() => {
             root.classList.remove('theme-switching');
-            ['--tt-x', '--tt-y', '--tt-feather', '--tt-end'].forEach((name) => root.style.removeProperty(name));
             veil.remove();
         });
     };

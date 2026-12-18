@@ -571,11 +571,12 @@ html.theme-switching::view-transition-old(root) {
     animation: none;
 }
 
+/* hidden until theme.js animates its circular mask (stepped keyframes, so Firefox draws it too) */
 html.theme-switching::view-transition-new(root) {
     z-index: 2;
-    -webkit-mask-image: radial-gradient(circle at var(--tt-x) var(--tt-y), #000 calc(var(--r) - var(--tt-feather)), transparent var(--r));
-    mask-image: radial-gradient(circle at var(--tt-x) var(--tt-y), #000 calc(var(--r) - var(--tt-feather)), transparent var(--r));
-    animation: theme-reveal 0.85s cubic-bezier(0.45, 0, 0.3, 1) both;
+    -webkit-mask-image: linear-gradient(transparent, transparent);
+    mask-image: linear-gradient(transparent, transparent);
+    animation: none;
 }
 
 html.theme-switching::view-transition-old(theme-veil),
@@ -589,11 +590,6 @@ html.theme-switching::view-transition-group(theme-toggle) {
 
 html.theme-switching::view-transition-image-pair(theme-toggle) {
     animation: tt-turn 0.55s cubic-bezier(0.5, 0, 0.2, 1) both;
-}
-
-@keyframes theme-reveal {
-    from { --r: 0px; }
-    to { --r: var(--tt-end); }
 }
 
 @keyframes tt-turn {
