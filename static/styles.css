@@ -209,6 +209,10 @@
        and the header band. Inside the band and on a surface the base tokens are remapped (see below). */
     --desk: #DCCDB0; --surface: #FBF6EC;
     --head: #2F2219; --head-ink: #F2EAD8; --head-muted: #C8B693; --head-accent: #E8936C; --head-rule: #A97D1E;
+    /* Game dyes: each game gets one, hashed from its id (gameDye in campaigns.js), mixed by --dye-mix into its banner's
+       cloth and its game page's head. Text on the mix keeps 4.5:1. */
+    --dye-1: #3358A8; --dye-2: #2A8A72; --dye-3: #C8901E; --dye-4: #6E8A22;
+    --dye-5: #8A4A90; --dye-6: #1E7E98; --dye-7: #A8582A; --dye-8: #5A6AB8; --dye-mix: 22%; --dye-muted: 45%;
     --cx-backdrop: rgba(10, 8, 6, 0.78);
     color-scheme: light;
     --font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -235,6 +239,7 @@
         --scrim: rgba(0, 0, 0, 0.74);
         --desk: #0B0907; --surface: #1F1913; --cloth: #221414;
         --head: #2A1D14; --head-ink: #E8DCC4; --head-muted: #B5A486; --head-accent: #E08A6A; --head-rule: #8C6516;
+        --dye-3: #9A7020; --dye-4: #5E7A1E; --dye-mix: 20%; --dye-muted: 35%;
         color-scheme: dark;
     }
 }
@@ -251,6 +256,7 @@
     --scrim: rgba(0, 0, 0, 0.74);
     --desk: #0B0907; --surface: #1F1913; --cloth: #221414;
     --head: #2A1D14; --head-ink: #E8DCC4; --head-muted: #B5A486; --head-accent: #E08A6A; --head-rule: #8C6516;
+    --dye-3: #9A7020; --dye-4: #5E7A1E; --dye-mix: 20%; --dye-muted: 35%;
     color-scheme: dark;
 }
 
@@ -285,7 +291,8 @@ body {
 :root {
     /* The page's own values, for things inside the header band or a surface that must look like the page again. */
     --pg-bg: var(--bg); --pg-ink: var(--ink); --pg-muted: var(--muted); --pg-rubric: var(--rubric);
-    --pg-line: var(--line); --pg-ctl: var(--ctl); --pg-folio: var(--folio);
+    --pg-line: var(--line); --pg-ctl: var(--ctl); --pg-folio: var(--folio); --pg-cloth: var(--cloth);
+    --pg-verdigris: var(--verdigris); --pg-ochre: var(--ochre);
 }
 
 body::before {
@@ -332,13 +339,51 @@ body::before {
 }
 
 /* Cards and boxes have a fill of their own; inside one, --bg means that fill, so knock-outs and inverse buttons follow. */
-.card, .modal-content, .profile-card, .home-start, .home-push, .consent-card, .char-card, .next-card, .open-card, .rl {
+.card, .modal-content, .profile-card, .poll-card, .home-start, .home-push, .consent-card, .char-card, .next-card, .open-card, .rl {
     --bg: var(--surface);
     background: var(--bg);
 }
 
+/* A game's dye (--dye, set by gameDye) tints its banner's cloth and its game page's head. On the tint, muted text
+   takes the dye's hue and the state colours move a fifth toward the ink, so every text pair keeps 4.5:1. */
+.campaign-item,
+.game-head,
+.game-head + .game-tabs {
+    --muted: color-mix(in srgb, var(--dye, var(--pg-muted)) var(--dye-muted), var(--pg-ink));
+    --rubric: color-mix(in srgb, var(--pg-rubric) 80%, var(--pg-ink));
+    --verdigris: color-mix(in srgb, var(--pg-verdigris) 80%, var(--pg-ink));
+    --ochre: color-mix(in srgb, var(--pg-ochre) 80%, var(--pg-ink));
+}
+
 .campaign-item {
+    --cloth: color-mix(in srgb, var(--dye, var(--pg-cloth)) var(--dye-mix), var(--pg-cloth));
     --bg: var(--cloth);
+}
+
+.game-head,
+.game-head + .game-tabs {
+    --bg: color-mix(in srgb, var(--dye, var(--surface)) var(--dye-mix), var(--surface));
+    background: var(--bg);
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+}
+
+.game-head {
+    padding-top: 1.25rem;
+    border-top: 3px solid var(--dye, var(--ink));
+}
+
+.game-head + .game-tabs {
+    margin-top: 0;
+    padding-top: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .game-head,
+    .game-head + .game-tabs {
+        margin-inline: -1rem;
+        padding-inline: 1rem;
+    }
 }
 
 /* The header band: the base tokens are remapped to the --head-* ones, and its drop-down panels look like the page again. */

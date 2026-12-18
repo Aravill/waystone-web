@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EAD8">
     <script src="/static/theme.js?v=24"></script>
-    <link rel="stylesheet" href="/static/styles.css?v=111">
+    <link rel="stylesheet" href="/static/styles.css?v=113">
     <link rel="stylesheet" href="/static/notifications.css?v=16">
     <link rel="stylesheet" href="/static/codex-books.css?v=1" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
@@ -18,7 +18,7 @@
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=23"></script>
-    <script defer src="/static/campaigns.js?v=80"></script>
+    <script defer src="/static/campaigns.js?v=81"></script>
     <script defer src="/static/characters.js?v=6"></script>
     <script defer src="/static/codex-books.js?v=1"></script>
     <script defer src="/static/game.js?v=26"></script>
@@ -66,7 +66,7 @@
             </template>
 
             <template x-if="campaign">
-                <div>
+                <div :style="'--dye:' + gameDye(campaign.id)">
                     <header class="game-head" :class="['status-' + statusClass, { 'has-tabs': showContentTab }]">
                         <div class="game-title-block">
                             <div class="game-kicker" :title="typeInfo.label + ': ' + typeInfo.description">

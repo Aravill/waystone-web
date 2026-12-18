@@ -59,6 +59,7 @@ All colours are CSS custom properties on `:root`. Never hard-code a hex value in
 | `--surface` | Surface | `#FBF6EC` | Cards and boxes (`.card`, `.modal-content`, Home's boxes, `.profile-card`); inside one `--bg` is remapped to it |
 | `--head` | Header band | `#2F2219` | The header's full-width band. Inside `.header` the base tokens are remapped to `--head-ink`, `--head-muted`, `--head-accent` (rubric), and its drop-down panels get the page's back (`--pg-*`) |
 | `--head-rule` | Header rule | `#A97D1E` | The double rule under the band |
+| `--dye-1` … `--dye-8`, `--dye-mix`, `--dye-muted` | Game dyes | indigo, verdigris, gold, moss, plum, teal, rust, periwinkle; 22% / 45% | Each game's colour (`gameDye(id)` in `campaigns.js`), mixed into its banner's cloth and its page's head (`.game-head`, the tabs under it, a 3px dye rule on top). On the tint `--muted` takes the dye's hue and rubric, verdigris and ochre move a fifth toward the ink. Dark: gold `#9A7020`, moss `#5E7A1E`, 20% / 35% |
 
 ### Candlelight (dark)
 

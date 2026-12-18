@@ -92,6 +92,11 @@ function bannerSeed(id) {
     return sum;
 }
 
+// The game's dye (--dye-1 ... --dye-8 in styles.css): its banner's cloth and its game page's head.
+function gameDye(id) {
+    return `var(--dye-${Math.floor(bannerSeed(id) / 7) % 8 + 1})`;
+}
+
 function bannerVariant(id) {
     return (bannerSeed(id) % HEADPIECES.length) + 1;
 }
@@ -1263,7 +1268,7 @@ window.campaignsPage = function () {
             }
 
             return `
-                <article class="campaign-item status-${escapeHtml(statusClass)}${needsAction ? ' needs-action' : ''}" id="campaign-${escapeHtml(campaign?.id ?? 'unknown')}" data-period="${banner.period + (seed % 5) / 10}" data-phase="${banner.phase + seed % 7}" data-sway-period="${13 + (seed % 21) / 10}" data-sway-phase="${(seed % 63) / 10}" style="--swing-dur:${2.1 + (seed % 5) / 10}s;--swing-delay:-${(seed % 23) / 10}s">
+                <article class="campaign-item status-${escapeHtml(statusClass)}${needsAction ? ' needs-action' : ''}" id="campaign-${escapeHtml(campaign?.id ?? 'unknown')}" data-period="${banner.period + (seed % 5) / 10}" data-phase="${banner.phase + seed % 7}" data-sway-period="${13 + (seed % 21) / 10}" data-sway-phase="${(seed % 63) / 10}" style="--dye:${gameDye(campaign?.id)};--swing-dur:${2.1 + (seed % 5) / 10}s;--swing-delay:-${(seed % 23) / 10}s">
                     ${bannerClothHtml(variant, typeInfo.value, !pendingNoticeHtml)}
                     ${typeHotspotHtml}
                     ${pendingNoticeHtml ? `<div class="campaign-notice">${pendingNoticeHtml}</div>` : ''}
