@@ -36,7 +36,7 @@ All coordinates are px on a 360px-wide card, origin at the card's top-left.
 ### Notice / headpiece row
 
 - One fixed row below the medallion: `y 58–80`, centre line `y 69`.
-- **No alert:** the variant's existing headpiece (from `HEADPIECES` in `campaigns.js`), centred, 90% of the card width (`x 18–342`), 18px tall, built as end · rule · centre · rule · end.
+- **No alert:** the variant's existing headpiece (from `HEADPIECES` in `campaigns.js`), centred, 90% of the card width (`x 18–342`), 18px tall, built as end, rule, centre, rule, end.
 - **Alert:** the pending notice replaces the headpiece in the same row, left-aligned at `x = 28`. The full copy fits ("✦ A session awaits thy reply", "✦ 3 sign-ups to review"); no shortened wording is needed.
 - The notice never sits on the top edge (it touched the border), and it never pushes content down.
 - Silhouette features must clear this row. A corner cut has to end above `y 58`, or stay at least ~17px from the headpiece ends. The top-right concave cut is r30 for this reason; r46 hit the headpiece.
@@ -51,7 +51,7 @@ Cards in a row share row tracks (CSS subgrid), so the same parts line up across 
 |-------|------|-------|
 | top | `92px` | Medallion, top edge, notice / headpiece row |
 | head | auto | Status badge + game system, title, summary |
-| people | auto | **Separator**, DM (avatar and name), player avatars, seats · next session |
+| people | auto | **Separator**, DM (avatar and name), player avatars, seats, next session |
 | spacer | `auto` | Takes the slack when the row is taller than the content |
 | buttons | auto | Action buttons |
 | bottom | `120px` | Tails, points, tongues, hanging ornaments |
@@ -132,7 +132,7 @@ The 3-column track holds one clear action per banner. `Calendar` shows only to m
 ## Order
 
 - **Sections:** the Games page lists banners in two sections, `§ Thy games` (the viewer is the DM or a player) and `§ Open to join` (not a member; sign-ups open, or the viewer's own sign-up is waiting). Each section is its own `.campaigns-list` grid with its own subgrid tracks. Every other game is a compact ledger row, not a banner (`STYLE_GUIDE.md`, Games page). The hash, FLIP sliding, hover and click-through work for banners as before.
-- **Needs action first**, then by status: Pitch · Ongoing · On Hiatus · Finished · Cancelled, inside each section. Ties keep the API's order. Unknown statuses go last. Sorted in `loadCampaigns()` (`campaignNeedsAction()`, `bannerStatusRank()`).
+- **Needs action first**, then by status: Pitch, Ongoing, On Hiatus, Finished, Cancelled, inside each section. Ties keep the API's order. Unknown statuses go last. Sorted in `loadCampaigns()` (`campaignNeedsAction()`, `bannerStatusRank()`).
 - **Reordering slides, it never jumps.** When a refresh changes the order (a banner stops needing action, a status changes), every moved banner glides from its old place to its new one: FLIP via `bannerPositions()` / `slideBanners()`, 0.7s ease-out, translation only (no rotation, so the hairlines stay crisp). Skipped under reduced motion.
 
 ---
