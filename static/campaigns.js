@@ -75,6 +75,17 @@ const BANNERS = [
     }
 ];
 
+// Scrolls a link's target into view only when it isn't visible already (its top in the upper half of the
+// screen, or the whole of it on screen), and then by the least that shows it, so a short page keeps its
+// header (a plain centre/start scroll pushed the header out of sight).
+function scrollIntoViewIfHidden(el) {
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top >= 0 && (r.bottom <= window.innerHeight || r.top <= window.innerHeight / 2)) return;
+    el.style.scrollMarginBlock = '5rem';
+    el.scrollIntoView({ block: 'nearest' });
+}
+
 function bannerSeed(id) {
     let sum = 0;
     for (const ch of String(id || '')) sum = (sum + ch.charCodeAt(0)) % 9973;
@@ -1041,13 +1052,21 @@ window.campaignsPage = function () {
             }
 
             try { this.otherOpen = localStorage.getItem('waystone-other-games') !== 'closed'; } catch (e) { /* storage unavailable: stay open */ }
+            // Links from before the dialogs opened over the game page: /campaigns?edit=ID and ?signups=ID.
+            const old = new URLSearchParams(location.search);
+            for (const key of ['edit', 'signups']) {
+                if (old.get(key)) {
+                    window.location.replace('/games/' + encodeURIComponent(old.get(key)) + '?dialog=' + key);
+                    return;
+                }
+            }
             await this.loadCampaigns();
             if (location.hash) {
                 // A link to a row in the collapsed section opens it (without remembering that choice).
                 const id = decodeURIComponent(location.hash.slice(1)).replace(/^campaign-/, '');
                 if (this.otherGames.some((c) => c.id === id)) this.otherOpen = true;
                 await this.$nextTick();
-                document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' });
+                scrollIntoViewIfHidden(document.getElementById(location.hash.slice(1)));
             }
             await this.loadSystems();
         },

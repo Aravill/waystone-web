@@ -114,6 +114,13 @@ window.gamePage = function () {
                 this.openContent();
             }
             if (this.campaign) this.openLinked(new URLSearchParams(location.search));
+            // ?dialog=edit|signups (notification links, old Games page links): the dialog opens over this page.
+            const dialog = new URLSearchParams(location.search).get('dialog');
+            if (dialog) {
+                history.replaceState(null, '', location.pathname);
+                if (this.campaign && dialog === 'edit' && this.campaign.can_manage) this.openEditModal(this.campaign.id);
+                else if (this.campaign && dialog === 'signups' && this.isDM) this.openSignupsModal(this.campaign.id, this.campaign.title);
+            }
         },
 
         // Turbo swaps the page away (turbo-glue.js): its window/document listeners go with it.
@@ -142,7 +149,7 @@ window.gamePage = function () {
                 if (index >= 5) this.showAll = true;
                 this.$nextTick(() => {
                     const row = document.querySelectorAll('.game-row')[this.played.slice(0, this.showAll ? undefined : 5).findIndex(is)];
-                    row?.scrollIntoView({ block: 'center' });
+                    scrollIntoViewIfHidden(row);
                     row?.querySelector('.game-entry')?.focus({ preventScroll: true });
                 });
             } else {
