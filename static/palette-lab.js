@@ -42,6 +42,8 @@
         if (saved && saved.id === 'custom' && custom) cur = custom;
         else if (saved && PALETTES.find((p) => p.id === saved.id)) { const p = PALETTES.find((x) => x.id === saved.id); cur = Object.assign({ id: p.id, name: p.name }, merged(p)); }
         else cur = Object.assign({ id: SITE.id, name: SITE.name }, clone(merged(SITE)));
+        // A named palette's saved CSS is a snapshot: rebuild it from the current palettes.js, so edits there show up.
+        if (saved && saved.id !== 'custom' && cur.id !== 'site') apply();
 
         function apply() {
             let st = document.getElementById('ws-palette');
