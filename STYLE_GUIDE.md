@@ -102,6 +102,14 @@ The same tokens redefined. Applied with `[data-theme="dark"]` on `<html>`, and b
 
 ---
 
+### Trying palettes (palette lab)
+
+To try colours on the real site, open any page with `?palette` (or press Alt+Shift+P). A floating panel (fixed neutral colours, appended to `<html>` so Turbo Drive keeps it) lets you pick a palette, edit every token live for the current mode (light or dark, following the theme toggle), copy or paste a palette as JSON, and reset. Nothing is stored server-side: the choice is in localStorage (`waystone-palette`, `waystone-palette-custom`, `waystone-palette-lab`), and while an override is on a "Palette: name" pill stays in the corner.
+
+- `static/palettes.js` holds the palettes: `{ id, name, note?, light: {token: value}, dark: {...} }`, token keys without `--`, any CSS colour as value. Partial palettes are fine; a missing token keeps the site default. The first entry (`site`) has every default.
+- `theme.js` puts the override in `<style id="ws-palette">` before first paint (`!important` declarations, including the `.codex-page` and `.page-game` scopes). `static/palette-lab.js` is the lazy panel. The defaults in `styles.css`, `codex.css` and `codex-books.css` are never touched.
+- Workflow: send a screenshot of colours, a new entry is appended to `static/palettes.js` with light and dark values, pick it in the lab and browse. Once chosen, copy its values into the defaults in `styles.css`, `codex.css` and `codex-books.css` (and the tables above).
+
 ## Typography
 
 Five families, vendored as woff2 under `static/vendor/fonts/` (SIL Open Font License, latin and latin-ext subsets) and declared with `@font-face` at the top of `styles.css`. Pages need no font link, and nothing loads from a third party at runtime.
