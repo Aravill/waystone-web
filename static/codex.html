@@ -1111,7 +1111,7 @@
                                             <select :aria-label="'What to do with ' + r.file" x-model="r.choice" @change="importRecheck()">
                                                 <option value="skip">Skip</option>
                                                 <option value="copy" x-text="'Import as “' + r.copyTitle + '”'"></option>
-                                                <option value="overwrite" x-show="r.clash.kind === 'title' && !r.clash.noOverwrite" :disabled="r.clash.kind !== 'title' || r.clash.noOverwrite">Overwrite</option>
+                                                <template x-if="r.clash.kind === 'title' && !r.clash.noOverwrite"><option value="overwrite">Overwrite</option></template>
                                             </select>
                                         </div>
                                     </template>
