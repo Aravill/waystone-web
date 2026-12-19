@@ -8,7 +8,12 @@
    --cx-bar* and book --bk-* tokens included).
    Specificity keeps them apart: a palette's blocks are written after the default's, so in dark mode a token its
    dark block leaves out falls back to its own light value, never to the default's dark one. Keep every palette's
-   token list the same, and add a token to all of them. The palette lab (static/palette-lab.js) reads its values from here. */
+   token list the same, and add a token to all of them. The palette lab (static/palette-lab.js) reads its values from here.
+
+   Dark blocks are tuned for reading (Dec 2026, mock-up docs/design/mockups/dark-reading.html): light text on a dark
+   ground glows, so --ink (and --cx-bar-text) is the light ink mixed 12% toward the ground in oklch, --muted 12% toward
+   the ink, and --bg/--surface keep their lightness at 55% of their chroma. The type side (weight 370, tracking) is
+   in styles.css. */
 
 /* ---------- Bordeaux velvet (default) ---------- */
 /* Michal's Medieval core set (Dec 2026): Soil Maroon, Bordeaux Velvet, Dull Amber, Dusty Taupe, Forest Moss, used
@@ -90,11 +95,11 @@
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        --bg: #2C0F10;
+        --bg: #241414;
         --cloth: #1F0B0B;
         --folio: #403522;
-        --ink: #EEE9E4;
-        --muted: #B99B7F;
+        --ink: #D6CACA;
+        --muted: #BFA48B;
         --line: rgba(238, 233, 228, 0.3);
         --ctl: rgba(238, 233, 228, 0.5);
         --rubric: #EBAEAD;
@@ -109,7 +114,7 @@
         --shadow: rgba(0, 0, 0, 0.7);
         --scrim: rgba(22, 8, 8, 0.74);
         --desk: #1F1B10;
-        --surface: #332D1A;
+        --surface: #302D23;
         --dye-mix: 42%;
         --dye-muted: 35%;
         --state-mix: 12%;
@@ -120,7 +125,7 @@
         --bk-dye-mix: 58%;
         --bk-paper: #391313;
         --cx-bar: #1A090A;
-        --cx-bar-text: #EEE9E4;
+        --cx-bar-text: #D6CACA;
         --cx-bar-accent: #EBAEAD;
         --cx-bar-line: rgba(238, 233, 228, 0.2);
         --cx-bar-fill: #403522;
@@ -130,11 +135,11 @@
 }
 
 :root[data-theme="dark"] {
-    --bg: #2C0F10;
+    --bg: #241414;
     --cloth: #1F0B0B;
     --folio: #403522;
-    --ink: #EEE9E4;
-    --muted: #B99B7F;
+    --ink: #D6CACA;
+    --muted: #BFA48B;
     --line: rgba(238, 233, 228, 0.3);
     --ctl: rgba(238, 233, 228, 0.5);
     --rubric: #EBAEAD;
@@ -149,7 +154,7 @@
     --shadow: rgba(0, 0, 0, 0.7);
     --scrim: rgba(22, 8, 8, 0.74);
     --desk: #1F1B10;
-    --surface: #332D1A;
+    --surface: #302D23;
     --dye-mix: 42%;
     --dye-muted: 35%;
     --state-mix: 12%;
@@ -160,7 +165,7 @@
     --bk-dye-mix: 58%;
     --bk-paper: #391313;
     --cx-bar: #1A090A;
-    --cx-bar-text: #EEE9E4;
+    --cx-bar-text: #D6CACA;
     --cx-bar-accent: #EBAEAD;
     --cx-bar-line: rgba(238, 233, 228, 0.2);
     --cx-bar-fill: #403522;
@@ -245,11 +250,11 @@
 
 @media (prefers-color-scheme: dark) {
     :root[data-palette="tailor"]:not([data-theme="light"]) {
-        --bg: #0D1424;
+        --bg: #10141D;
         --cloth: #1F1E14;
         --folio: #182034;
-        --ink: #E9DCC8;
-        --muted: #A8998A;
+        --ink: #D2BEAF;
+        --muted: #B0A191;
         --line: rgba(233, 220, 200, 0.3);
         --ctl: rgba(233, 220, 200, 0.5);
         --rubric: #D9784F;
@@ -270,7 +275,7 @@
         --shadow: rgba(0, 0, 0, 0.7);
         --scrim: rgba(5, 8, 16, 0.74);
         --desk: #070B15;
-        --surface: #152038;
+        --surface: #1A212E;
         --head: #1F3050;
         --head-ink: #E9DCC8;
         --head-muted: #A9B3C7;
@@ -291,7 +296,7 @@
         --dye-7: #813419;
         --dye-8: #5A5228;
         --cx-bar: #080D18;
-        --cx-bar-text: #E9DCC8;
+        --cx-bar-text: #D2BEAF;
         --cx-bar-accent: #D9784F;
         --cx-bar-line: rgba(233, 220, 200, 0.2);
         --cx-bar-fill: #182034;
@@ -306,18 +311,18 @@
         --bk-dye-6: #3C371A;
         --bk-dye-7: #2A3A5C;
         --bk-dye-8: #5E2513;
-        --bk-dye-ground: #0D1424;
+        --bk-dye-ground: #10141D;
         /* the band colour sinks into a dark page: the ribbon takes some of the ink */
         --sb-ribbon: color-mix(in srgb, var(--head), var(--ink) 28%);
     }
 }
 
 :root[data-palette="tailor"][data-theme="dark"] {
-    --bg: #0D1424;
+    --bg: #10141D;
     --cloth: #1F1E14;
     --folio: #182034;
-    --ink: #E9DCC8;
-    --muted: #A8998A;
+    --ink: #D2BEAF;
+    --muted: #B0A191;
     --line: rgba(233, 220, 200, 0.3);
     --ctl: rgba(233, 220, 200, 0.5);
     --rubric: #D9784F;
@@ -338,7 +343,7 @@
     --shadow: rgba(0, 0, 0, 0.7);
     --scrim: rgba(5, 8, 16, 0.74);
     --desk: #070B15;
-    --surface: #152038;
+    --surface: #1A212E;
     --head: #1F3050;
     --head-ink: #E9DCC8;
     --head-muted: #A9B3C7;
@@ -359,7 +364,7 @@
     --dye-7: #813419;
     --dye-8: #5A5228;
     --cx-bar: #080D18;
-    --cx-bar-text: #E9DCC8;
+    --cx-bar-text: #D2BEAF;
     --cx-bar-accent: #D9784F;
     --cx-bar-line: rgba(233, 220, 200, 0.2);
     --cx-bar-fill: #182034;
@@ -374,7 +379,7 @@
     --bk-dye-6: #3C371A;
     --bk-dye-7: #2A3A5C;
     --bk-dye-8: #5E2513;
-    --bk-dye-ground: #0D1424;
+    --bk-dye-ground: #10141D;
     /* the band colour sinks into a dark page: the ribbon takes some of the ink */
     --sb-ribbon: color-mix(in srgb, var(--head), var(--ink) 28%);
 }
@@ -456,11 +461,11 @@
 
 @media (prefers-color-scheme: dark) {
     :root[data-palette="scriptorium"]:not([data-theme="light"]) {
-        --bg: #16120E;
+        --bg: #151210;
         --cloth: #221414;
         --folio: #2A231B;
-        --ink: #E8DCC4;
-        --muted: #A8997F;
+        --ink: #CBC0AB;
+        --muted: #AFA187;
         --line: rgba(232, 220, 196, 0.3);
         --ctl: rgba(232, 220, 196, 0.5);
         --rubric: #D9735C;
@@ -481,7 +486,7 @@
         --shadow: rgba(0, 0, 0, 0.7);
         --scrim: rgba(0, 0, 0, 0.74);
         --desk: #0B0907;
-        --surface: #1F1913;
+        --surface: #1D1A16;
         --head: #2A1D14;
         --head-ink: #E8DCC4;
         --head-muted: #B5A486;
@@ -496,7 +501,7 @@
         --who-mix: 30%;
         --codex-mix: 16%;
         --cx-bar: #0C0A07;
-        --cx-bar-text: #E8DCC4;
+        --cx-bar-text: #CBC0AB;
         --cx-bar-accent: #D9735C;
         --cx-bar-line: rgba(232, 220, 196, 0.2);
         --cx-bar-fill: #2A231B;
@@ -509,11 +514,11 @@
 }
 
 :root[data-palette="scriptorium"][data-theme="dark"] {
-    --bg: #16120E;
+    --bg: #151210;
     --cloth: #221414;
     --folio: #2A231B;
-    --ink: #E8DCC4;
-    --muted: #A8997F;
+    --ink: #CBC0AB;
+    --muted: #AFA187;
     --line: rgba(232, 220, 196, 0.3);
     --ctl: rgba(232, 220, 196, 0.5);
     --rubric: #D9735C;
@@ -534,7 +539,7 @@
     --shadow: rgba(0, 0, 0, 0.7);
     --scrim: rgba(0, 0, 0, 0.74);
     --desk: #0B0907;
-    --surface: #1F1913;
+    --surface: #1D1A16;
     --head: #2A1D14;
     --head-ink: #E8DCC4;
     --head-muted: #B5A486;
@@ -549,7 +554,7 @@
     --who-mix: 30%;
     --codex-mix: 16%;
     --cx-bar: #0C0A07;
-    --cx-bar-text: #E8DCC4;
+    --cx-bar-text: #CBC0AB;
     --cx-bar-accent: #D9735C;
     --cx-bar-line: rgba(232, 220, 196, 0.2);
     --cx-bar-fill: #2A231B;

@@ -67,7 +67,7 @@ All colours are CSS custom properties, and every value lives in `static/palettes
 
 ### Candlelight (dark)
 
-The same tokens redefined. Applied with `[data-theme="dark"]` on `<html>`, and by default under `@media (prefers-color-scheme: dark)`. A sun/moon button in the header (`static/theme.js`, loaded non-deferred in `<head>` so it applies before paint) flips the theme and stores the choice in `localStorage` under `waystone-theme`; until the user picks one, the system preference wins.
+The same tokens redefined (tuned for reading: see Typography, Reading in dark mode). Applied with `[data-theme="dark"]` on `<html>`, and by default under `@media (prefers-color-scheme: dark)`. A sun/moon button in the header (`static/theme.js`, loaded non-deferred in `<head>` so it applies before paint) flips the theme and stores the choice in `localStorage` under `waystone-theme`; until the user picks one, the system preference wins.
 
 | Token | Hex |
 |-------|-----|
@@ -128,7 +128,7 @@ Five families, vendored as woff2 under `static/vendor/fonts/` (SIL Open Font Lic
 
 | Role | Family | Use for |
 |------|--------|---------|
-| Text (`--font-text`) | `'Inter', system-ui, sans-serif` (400, 400 italic, 500, 600) | Everything by default: body, labels, buttons, badges, inputs, dates |
+| Text (`--font-text`) | `'Inter', system-ui, sans-serif` (upright as one variable file, weights 100–900; 400 italic) | Everything by default: body, labels, buttons, badges, inputs, dates |
 | Title (`--font-title`) | `'IM Fell English SC', 'Waystone Fell', serif` | Page titles (`.page-title`, h1), the main navigation (`.nav-item`) and codex book covers. Waystone Fell holds the Latin Extended letters IM Fell lacks, composed from it by `tools/fell` |
 | Display (`--font-display`) | `'Barlow Condensed', 'Arial Narrow', sans-serif` (one 600 file, declared for 400–700 so nothing gets faux bold) | Card titles, modal titles, section headings, the month name, Codices titles |
 | Mono (`--font-mono`) | `'IBM Plex Mono', 'Courier New', monospace` | Only where Markdown is written: the journal editor and its conflict text, the Codices editor and template text |
@@ -149,7 +149,7 @@ Nothing is set below 13px, except the calendar cell's own tally and time (see Se
 | Section heading (h2) | Display | 25px, `--ink`, prefixed with a rubric `§` | 400 | |
 | Card / modal title | Display | 27px / 32px | 400 | |
 | Navigation | Title | 21px (19px on phones) | 400 | |
-| Body | Text | 16px, line-height 1.55 | 400 | |
+| Body | Text | 16px, line-height 1.65 | 400 (dark 370) | dark mode adds 0.01em tracking |
 | Date heading (panels) | Text | 22px | 600 | "Friday, Nov 20" |
 | Month header | Display + Text | name 30px; year 18px, `--muted` | 400; 500 | "November" 2026 |
 | Meta / small | Text | 14–14.5px, `--muted` | 400 | |
@@ -163,6 +163,8 @@ Nothing is set below 13px, except the calendar cell's own tally and time (see Se
 | Pending notice | Text | 14.5px, `--rubric` | 600 | must still fit the banner's notice row |
 
 On screens ≤ 768px drop h1 to 34px and card titles to 23px.
+
+**Reading in dark mode** (mock-up `docs/design/mockups/dark-reading.html`). Light text on a dark ground glows and looks heavier than dark on light, so dark mode reads a little lighter and looser: body text at weight 370 with 0.01em tracking (`--text-weight` / `--text-tracking` in `styles.css`, set by the same selectors as `color-scheme: dark`), and the dark palette blocks have a dimmer `--ink` (12% toward the ground), a lighter `--muted` and calmer grounds (`--bg`/`--surface` at 55% chroma). Rules that set `font-weight: 400` themselves (titles, small labels) stay at 400. Line height 1.65 is the same in both themes.
 
 ---
 
