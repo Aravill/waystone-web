@@ -210,6 +210,108 @@ function codexNewMissing(initialBody, savedBody, lookup) {
     return out.slice(0, 20);
 }
 
+// ---- Markdown import (docs/design/codex-md-import.md): file name to title, and Obsidian text to codex text ----
+const CODEX_IMPORT_MAX = 50;
+
+// A file name as a page title: no .md, none of [ ] # |, whitespace collapsed, at most 120 characters.
+function codexImportTitle(fileName) {
+    const s = String(fileName || '').replace(/\.(md|markdown)$/i, '').replace(/[[\]#|]/g, ' ').split(/\s+/).filter(Boolean).join(' ');
+    return Array.from(s).slice(0, 120).join('').trim();
+}
+
+// The names listed under a frontmatter key, as list lines, [a, b] or a, b (a leading # dropped).
+function codexImportFrontmatter(block) {
+    const found = { tags: [], aliases: [] };
+    const lines = block.split('\n');
+    const clean = (v) => String(v).trim().replace(/^(['"])(.*)\1$/, '$2').replace(/^#/, '').trim();
+    for (let i = 0; i < lines.length; i++) {
+        const m = /^(tags?|aliases|alias)[ \t]*:[ \t]*(.*)$/i.exec(lines[i]);
+        if (!m) continue;
+        const into = /^tag/i.test(m[1]) ? found.tags : found.aliases;
+        let rest = m[2].trim();
+        if (rest === '' || rest === '|' || rest === '>') {
+            while (i + 1 < lines.length && /^[ \t]*-[ \t]+/.test(lines[i + 1])) {
+                i++;
+                into.push(clean(lines[i].replace(/^[ \t]*-[ \t]*/, '')));
+            }
+            continue;
+        }
+        if (rest.startsWith('[') && rest.endsWith(']')) rest = rest.slice(1, -1);
+        rest.split(',').forEach((v) => into.push(clean(v)));
+    }
+    found.tags = found.tags.filter(Boolean);
+    found.aliases = found.aliases.filter(Boolean);
+    return found;
+}
+
+// Links of Obsidian notes in plain text (not code): [text](Page.md#h) and [[Folder/Page.md#h|label]] become [[Page#h|label]].
+function codexImportLinks(text) {
+    const bad = /[[\]#|]/;
+    const mdLink = /(!?)\[([^[\]]*)\]\((?:<([^>]*)>|([^()\s]*))\)/g;
+    text = text.replace(mdLink, (m, bang, label, angled, plain) => {
+        if (bang) return m;
+        let target = angled !== undefined ? angled : plain;
+        if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(target)) return m;
+        const hash = target.indexOf('#');
+        let path = hash < 0 ? target : target.slice(0, hash);
+        let heading = hash < 0 ? '' : target.slice(hash + 1);
+        try {
+            path = decodeURIComponent(path);
+            heading = decodeURIComponent(heading);
+        } catch (e) {
+            return m;
+        }
+        if (!/\.md$/i.test(path)) return m;
+        const name = path.slice(0, -3).split('/').pop().trim();
+        heading = heading.trim();
+        if (!name || bad.test(name) || /[[\]#|]/.test(heading)) return m;
+        const shown = label.trim();
+        const to = name + (heading ? '#' + heading : '');
+        if (/[|]/.test(shown)) return m;
+        return shown === '' || codexNorm(shown) === codexNorm(name) ? `[[${to}]]` : `[[${to}|${shown}]]`;
+    });
+    return text.replace(/(!?)\[\[([^[\]\n]*)\]\]/g, (m, bang, inner) => {
+        if (bang) return m;
+        const bar = inner.indexOf('|');
+        const target = bar < 0 ? inner : inner.slice(0, bar);
+        const label = bar < 0 ? '' : inner.slice(bar);
+        const hash = target.indexOf('#');
+        const path = hash < 0 ? target : target.slice(0, hash);
+        const section = hash < 0 ? '' : target.slice(hash);
+        if (!path.trim()) return m;
+        const name = path.trim().replace(/\.md$/i, '').split('/').pop().trim();
+        return name === path ? m : `[[${name}${section}${label}]]`;
+    });
+}
+
+// Obsidian text to codex text: {body, tags, aliases}. title is the page's title (a first "# title" line is dropped).
+function codexImportConvert(text, title) {
+    let s = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    let tags = [];
+    let aliases = [];
+    const fm = /^---[ \t]*\n([\s\S]*?\n)?(?:---|\.\.\.)[ \t]*(?:\n|$)/.exec(s);
+    if (fm) {
+        ({ tags, aliases } = codexImportFrontmatter(fm[1] || ''));
+        s = s.slice(fm[0].length);
+    }
+    s = s.replace(/^\n+/, '');
+    const head = /^#[ \t]+(.*?)[ \t]*#*[ \t]*(?:\n|$)/.exec(s);
+    if (head && codexNorm(codexImportTitle(head[1])) === codexNorm(title)) s = s.slice(head[0].length).replace(/^\n+/, '');
+    let fence = '';
+    const out = s.split('\n').map((line) => {
+        const f = /^[ \t]{0,3}(`{3,}|~{3,})/.exec(line);
+        if (f) {
+            if (!fence) fence = f[1][0];
+            else if (f[1][0] === fence) fence = '';
+            return line;
+        }
+        if (fence) return line;
+        return line.split('`').map((seg, i) => (i % 2 ? seg : codexImportLinks(seg))).join('`');
+    });
+    const body = out.join('\n').replace(/\s+$/, '');
+    return { body: body ? body + '\n' : '', tags, aliases };
+}
+
 function codexSlug(title) {
     const s = Array.from(String(title || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '')).slice(0, 60).join('').replace(/-+$/, '');
     return s || 'page';
@@ -806,7 +908,7 @@ function codexFolderMenuHtml(f) {
     const id = escapeHtml(f.id);
     const name = escapeHtml(f.name);
     const item = (act, label, aria, cls = '') => `<button type="button" role="menuitem" class="codex-menu-item${cls}" data-act="${act}" data-id="${id}" aria-label="${aria} ${name}">${label}</button>`;
-    return item('newPage', '+ Page', '+ Page in') + item('newFolder', '+ Folder', '+ Folder in') + item('rename', 'Rename', 'Rename') +
+    return item('newPage', '+ Page', '+ Page in') + item('newFolder', '+ Folder', '+ Folder in') + item('importMd', 'Import Markdown here…', 'Import Markdown into') + item('rename', 'Rename', 'Rename') +
         item('folderTpl', 'New pages start from…', 'New pages start from, for') + item('move', 'Move', 'Move') + item('delete', 'Delete', 'Delete', ' codex-menu-item--danger');
 }
 
@@ -2076,6 +2178,7 @@ window.codexPage = function () {
             this.closeNav();
             if (act === 'newPage') this.openCreatePage('', id);
             else if (act === 'newFolder') this.openNewFolder(id);
+            else if (act === 'importMd') this.openImportMd(id);
             else if (act === 'rename') this.openRenameFolder(id);
             else if (act === 'folderTpl') this.openFolderTemplate(id);
             else if (act === 'move') this.openMoveFolder(id);
@@ -3371,13 +3474,14 @@ window.codexPage = function () {
         // ---- Dialogs ----
         get dlgEyebrow() {
             if (['event', 'calendar', 'pin', 'mapScale'].includes(this.dlg.type)) return this.page ? this.page.title : '';
-            return { quickNote: 'Only you see it until you file it', addToPage: 'Filing a note', createPage: this.dlg.note ? 'Filing a note' : 'Codex', codex: 'Codex', templates: 'Codex', template: 'Template', rename: 'Page', aliases: 'Page', move: 'Page', copyPage: 'Page', saveTemplate: 'Page', folder: 'Folder', folderTpl: 'Folder', folderMove: 'Folder', pageFolder: 'Page', tag: 'Tag', createMissing: 'Page saved' }[this.dlg.type] || '';
+            return { quickNote: 'Only you see it until you file it', addToPage: 'Filing a note', createPage: this.dlg.note ? 'Filing a note' : 'Codex', codex: 'Codex', templates: 'Codex', template: 'Template', rename: 'Page', aliases: 'Page', move: 'Page', copyPage: 'Page', saveTemplate: 'Page', folder: 'Folder', folderTpl: 'Folder', folderMove: 'Folder', pageFolder: 'Page', tag: 'Tag', createMissing: this.dlg.import ? 'Import done' : 'Page saved', importMd: 'Codex' }[this.dlg.type] || '';
         },
         get dlgTitle() {
             const d = this.dlg;
             if (d.type === 'createPage') return 'New page';
             if (d.type === 'quickNote') return d.noteId ? 'Edit note' : 'Quick note';
             if (d.type === 'addToPage') return 'Add to page';
+            if (d.type === 'importMd') return 'Import Markdown';
             if (d.type === 'createMissing') return d.rows.length === 1 ? 'Create this page?' : `Create these ${d.rows.length} pages?`;
             if (d.type === 'event') return d.eventId ? 'Edit event' : 'Add event';
             if (d.type === 'calendar') return 'Calendar';
@@ -3386,13 +3490,14 @@ window.codexPage = function () {
             return { codex: d.codex ? 'Edit codex' : 'New codex', templates: 'Templates', template: d.template ? 'Edit template' : 'New template', rename: 'Rename page', aliases: 'Aliases', move: 'Move to another codex', copyPage: 'Copy page', saveTemplate: 'Save as template', folder: d.folder ? 'Rename folder' : 'New folder', folderMove: 'Move folder', folderTpl: 'New pages start from', pageFolder: 'Change folder', tag: 'Rename tag' }[d.type] || '';
         },
         get dlgWide() {
-            return ['createPage', 'createMissing', 'templates', 'template'].includes(this.dlg.type);
+            return ['createPage', 'createMissing', 'importMd', 'templates', 'template'].includes(this.dlg.type);
         },
         get dlgSubmit() {
             const d = this.dlg;
             if (d.type === 'createPage') return d.busy ? 'Creating...' : 'Create page';
             if (d.type === 'quickNote') return d.busy ? 'Saving...' : d.noteId ? 'Save' : 'Save to inbox';
             if (d.type === 'addToPage') return d.busy ? 'Adding...' : 'Add to page';
+            if (d.type === 'importMd') return d.busy ? 'Importing...' : 'Import' + (this.importSendRows.length ? ' ' + this.importSendRows.length : '');
             if (d.type === 'createMissing') return d.busy ? 'Creating...' : 'Save and create';
             if (d.type === 'copyPage') return d.busy ? 'Copying...' : 'Copy page';
             if (d.type === 'event') return d.busy ? 'Saving...' : d.eventId ? 'Save event' : 'Add event';
@@ -3859,6 +3964,7 @@ window.codexPage = function () {
                 else if (d.type === 'quickNote') await this.submitQuickNote(d);
                 else if (d.type === 'addToPage') await this.submitAddToPage(d);
                 else if (d.type === 'createMissing') await this.submitCreateMissing(d);
+                else if (d.type === 'importMd') await this.submitImportMd(d);
                 else if (d.type === 'event') await this.submitEvent(d);
                 else if (d.type === 'calendar') await this.submitCalendar(d);
                 else if (d.type === 'pin') await this.submitPin(d);
@@ -3927,22 +4033,171 @@ window.codexPage = function () {
         },
         // After a save that added links to missing pages: one row each (folder and template default to
         // the saved page's folder and its default). The page is already saved, so Just save only leaves.
-        async openCreateMissing(titles, after) {
-            const codexId = this.page.codex.id;
+        // opts (an import): {codexId, folderId, done}; done runs instead of leaving for `after`.
+        async openCreateMissing(titles, after, opts) {
+            const codexId = opts ? opts.codexId : this.page.codex.id;
             try {
                 const templates = await this.loadTemplates(codexId);
                 const folders = this.codex && this.codex.codex.id === codexId ? this.codex.folders || [] : await this.fetchFolders(codexId);
                 if (!folders) return false;
-                const folderId = folders.some((f) => f.id === this.page.folder_id) ? this.page.folder_id : '';
+                const wanted = opts ? opts.folderId : this.page.folder_id;
+                const folderId = folders.some((f) => f.id === wanted) ? wanted : '';
                 const tplId = this.cmTemplate(templates, folders, folderId);
                 this.dlg = {
-                    type: 'createMissing', codexId, folders, templates, after, created: 0, error: '', busy: false,
+                    type: 'createMissing', codexId, folders, templates, after, done: opts && opts.done, import: !!opts, created: 0, error: '', busy: false,
                     rows: titles.map((title) => ({ title, on: true, folderId, tplId, tplTouched: false, done: false, error: '' }))
                 };
                 return true;
             } catch (error) {
                 return false;
             }
+        },
+        // ---- Import Markdown ----
+        openImportMd(folderId) {
+            if (!this.codex || !this.canEdit) return;
+            const f = (this.codex.folders || []).some((x) => x.id === folderId) ? folderId : '';
+            this.dlg = { type: 'importMd', codexId: this.codex.codex.id, folderId: f, rows: [], seq: 0, error: '', busy: false };
+            this.focusDlg();
+        },
+        async onImportFiles(event) {
+            const d = this.dlg;
+            const files = Array.from(event.target.files || []);
+            event.target.value = '';
+            d.error = '';
+            for (const file of files) {
+                const r = { n: ++d.seq, file: file.name, title: codexImportTitle(file.name), body: '', tags: [], aliases: [], bad: '', choice: 'import', clash: null, ckey: '' };
+                if (d.rows.length >= CODEX_IMPORT_MAX) r.bad = `more than ${CODEX_IMPORT_MAX} files`;
+                else {
+                    try {
+                        const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+                        if (!text.replace(/^\uFEFF/, '').trim()) r.bad = 'empty';
+                        else {
+                            const c = codexImportConvert(text, r.title);
+                            Object.assign(r, c);
+                            if (Array.from(c.body).length > 100000) r.bad = 'too long';
+                        }
+                    } catch (error) {
+                        r.bad = 'not text';
+                    }
+                }
+                if (this.dlg !== d) return;
+                d.rows.push(r);
+            }
+            this.importRecheck();
+        },
+        removeImportRow(r) {
+            this.dlg.rows = this.dlg.rows.filter((x) => x !== r);
+            this.importRecheck();
+        },
+        importTitleOk(r) {
+            const t = r.title.trim();
+            return !!t && Array.from(t).length <= 120 && !/[[\]#|]/.test(t);
+        },
+        // Clashes against the codex's titles and aliases and against earlier rows; a row keeps its
+        // choice until its clash changes (then Skip, or a plain import once the clash is gone).
+        importRecheck() {
+            const d = this.dlg;
+            const byName = new Map();
+            for (const p of this.codex.pages) byName.set(codexNorm(p.title), { kind: 'title', page: p });
+            for (const p of this.codex.pages) for (const a of p.aliases || []) if (!byName.has(codexNorm(a))) byName.set(codexNorm(a), { kind: 'alias', page: p });
+            for (const r of d.rows) {
+                r.clash = null;
+                if (r.bad || !this.importTitleOk(r)) continue;
+                const k = codexNorm(r.title);
+                r.clash = byName.get(k) || null;
+                if (r.clash && r.clash.kind === 'title' && r.clash.page.kind !== 'lore') r.clash = { kind: 'title', page: r.clash.page, noOverwrite: true };
+                const key = r.clash ? r.clash.kind + ':' + r.clash.page.id : '';
+                if (key !== r.ckey) {
+                    r.ckey = key;
+                    r.choice = key ? 'skip' : 'import';
+                }
+                if (r.choice === 'overwrite' && (!r.clash || r.clash.kind !== 'title' || r.clash.noOverwrite)) r.choice = 'skip';
+                if (!r.clash && r.choice !== 'skip') r.choice = 'import';
+                // A later row with the same title as a row that will be written is a clash with it.
+                if (!r.clash && r.choice === 'import' && !byName.has(k)) byName.set(k, { kind: 'batch', page: { id: 'row' + r.n, title: r.title, kind: 'lore' }, batch: true });
+                else if (r.clash) {
+                    let n = 2;
+                    while (byName.has(codexNorm(`${r.title.trim()} (${n})`))) n++;
+                    r.copyTitle = `${r.title.trim()} (${n})`;
+                    if (r.choice === 'copy') byName.set(codexNorm(r.copyTitle), { kind: 'batch', page: { id: 'row' + r.n, title: r.title, kind: 'lore' }, batch: true });
+                }
+            }
+        },
+        importClashText(r) {
+            const c = r.clash;
+            if (!c) return '';
+            if (c.kind === 'title') return `Already exists: ${c.page.title}`;
+            if (c.kind === 'alias') return `“${r.title.trim()}” is an alias of ${c.page.title}`;
+            return 'Another file in this import has this title';
+        },
+        get importSendRows() {
+            return this.dlg.type === 'importMd' ? this.dlg.rows.filter((r) => !r.bad && this.importTitleOk(r) && r.choice !== 'skip') : [];
+        },
+        async submitImportMd(d) {
+            this.importRecheck();
+            const rows = this.importSendRows;
+            if (!rows.length) {
+                d.error = 'Nothing to import.';
+                return;
+            }
+            const { response, data } = await this.send(`/api/codices/c/${encodeURIComponent(d.codexId)}/import`, 'POST', {
+                folder_id: d.folderId,
+                pages: rows.map((r) => ({
+                    file: r.file, title: r.title.trim(), body: r.body, tags: r.tags, aliases: r.aliases,
+                    action: r.choice === 'import' ? 'create' : r.choice,
+                    page_id: r.choice === 'overwrite' ? r.clash.page.id : ''
+                }))
+            });
+            if (response.status !== 201) {
+                if (response.status === 409) {
+                    await this.load(); // the codex changed under the dialog: show the list against what is there now
+                    if (this.dlg === d) this.importRecheck();
+                }
+                this.failDlg(d, response, data);
+                return;
+            }
+            const done = data.pages;
+            const count = (a) => done.filter((p) => p.action === a).length;
+            const made = count('create') + count('copy');
+            const over = count('overwrite');
+            const skipped = d.rows.length - done.length;
+            const known = new Set();
+            for (const p of this.codex.pages) {
+                known.add(codexNorm(p.title));
+                (p.aliases || []).forEach((a) => known.add(codexNorm(a)));
+            }
+            done.forEach((p) => known.add(codexNorm(p.title)));
+            rows.forEach((r) => r.aliases.forEach((a) => known.add(codexNorm(a))));
+            const lookup = (t) => known.has(codexNorm(t));
+            const seen = new Set();
+            const missing = [];
+            for (const r of rows) {
+                for (const t of codexNewMissing('', r.body, lookup)) {
+                    if (!seen.has(codexNorm(t))) {
+                        seen.add(codexNorm(t));
+                        missing.push(t);
+                    }
+                }
+            }
+            const parts = [];
+            if (made) parts.push(`Imported ${this.countLabel(made, 'page')}`);
+            if (over) parts.push(`overwrote ${over}`);
+            if (skipped) parts.push(`skipped ${skipped}`);
+            const text = parts.join(', ').replace(/^./, (c) => c.toUpperCase());
+            const after = async () => {
+                await this.load();
+                this.showMessage(text, 'success');
+            };
+            this.saved = false;
+            this.closeDlg();
+            if (done.length === 1) {
+                const target = codexPageUrl(done[0]);
+                if (missing.length && await this.openCreateMissing(missing, target, { codexId: d.codexId, folderId: d.folderId })) return;
+                window.waystoneGo(target);
+                return;
+            }
+            if (missing.length && await this.openCreateMissing(missing, '', { codexId: d.codexId, folderId: d.folderId, done: after })) return;
+            await after();
         },
         cmTemplate(templates, folders, folderId) {
             const def = codexFolderDefault(folders, folderId);
@@ -3952,6 +4207,11 @@ window.codexPage = function () {
             if (!r.tplTouched) r.tplId = this.cmTemplate(this.dlg.templates, this.dlg.folders, r.folderId);
         },
         finishSave(d) {
+            if (d.done) {
+                d.done();
+                this.closeDlg();
+                return;
+            }
             window.waystoneGo(d.after + (d.created ? (d.after.includes('?') ? '&' : '?') + 'created=' + d.created : ''));
         },
         async submitCreateMissing(d) {
