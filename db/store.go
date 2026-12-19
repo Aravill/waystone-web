@@ -227,6 +227,7 @@ type Store interface {
 	DeleteCodexTag(id string) (int, error)
 	SetPageTags(pageID string, names []string, userID string) ([]models.CodexTag, error)
 	CreatePageWith(p models.Page, body string, x models.NewPageExtras) error
+	ImportPages(codexID, folderID, userID string, items []models.ImportPage) ([]models.ImportResult, error)
 	GetCodexNotes(codexID, userID string) ([]models.CodexNote, error)
 	CountCodexNotes(codexID, userID string) (int, error)
 	CreateCodexNote(n models.CodexNote, max int) error
