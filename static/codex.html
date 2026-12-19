@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="/static/styles.css?v=130">
     <link rel="stylesheet" href="/static/notifications.css?v=18">
     <link rel="stylesheet" href="/static/codex-books.css?v=2" data-turbo-track="dynamic">
-    <link rel="stylesheet" href="/static/codex.css?v=74" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/codex.css?v=75" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
@@ -28,7 +28,7 @@
     <script defer src="/static/codex-pins.js?v=1"></script>
     <script defer src="/static/codex-map.js?v=2"></script>
     <script defer src="/static/codex-map-page.js?v=6"></script>
-    <script defer src="/static/codex.js?v=65"></script>
+    <script defer src="/static/codex.js?v=66"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -117,7 +117,7 @@
                             <div class="codex-tree" x-html="treeHtml" @click="onTreeClick($event)" @toggle.capture="onFolderToggle($event)"></div>
                             <div class="codex-menu" role="menu" x-ref="folderMenu" x-show="folderMenu.id" x-html="folderMenu.html" :style="'top:' + folderMenu.top + 'px;right:' + folderMenu.right + 'px'" @click="onMenuClick($event)" @keydown="onMenuKey($event)"></div>
                         </div>
-                        <p class="cx-nav-foot" x-show="canEdit"><button type="button" class="btn btn--plain btn--sm" id="new-folder-btn" @click="closeNav(); openNewFolder('')">+ New folder</button></p>
+                        <p class="cx-nav-foot" x-show="canEdit"><button type="button" class="btn btn--plain btn--sm" id="new-folder-btn" @click="closeNav(); openNewFolder('')">+ New folder</button> <button type="button" class="btn btn--plain btn--sm" id="import-md-btn" @click="closeNav(); openImportMd('')">Import Markdown…</button></p>
                         <div class="cx-nav-group">
                             <p class="cx-nav-title">This codex</p>
                             <a :href="'/codices/c/' + encodeURIComponent(codex.codex.id)" :aria-current="screen === 'codex' ? 'page' : null">Codex home</a>
@@ -968,7 +968,7 @@
     </div>
 
     <!-- Form dialogs -->
-    <div class="modal" :class="{ 'modal-open': dlg.type }" :data-own-discard="['template', 'templates', 'quickNote', 'createMissing'].includes(dlg.type) ? '' : null" @click.self="cancelDlg()" @keydown.escape.window="dlg.type && !confirmDialog.open && cancelDlg()" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <div class="modal" :class="{ 'modal-open': dlg.type }" :data-own-discard="['template', 'templates', 'quickNote', 'createMissing', 'importMd'].includes(dlg.type) ? '' : null" @click.self="cancelDlg()" @keydown.escape.window="dlg.type && !confirmDialog.open && cancelDlg()" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
         <div class="modal-content confirm-modal-content" :class="{ 'cx-dlg--wide': dlgWide }">
             <div class="modal-header">
                 <div>
@@ -1079,6 +1079,46 @@
                             <blockquote class="cx-np-note" x-text="addNotePreview"></blockquote>
                             <p class="hint">Saved as a new revision noted “Added a quick note”. The editor doesn’t open.</p>
                         </div>
+                    </div>
+                </template>
+                <template x-if="dlg.type === 'importMd'">
+                    <div>
+                        <p class="hint">Pick Markdown files (an Obsidian vault works). Each becomes a page; frontmatter tags and aliases are kept, and links between notes are turned into codex links. Pictures are not imported.</p>
+                        <div class="form-group">
+                            <label for="dImportFolder">Into folder</label>
+                            <select id="dImportFolder" x-model="dlg.folderId">
+                                <option value="">Top level</option>
+                                <template x-for="o in folderOptions(codex.folders)" :key="o.id"><option :value="o.id" x-text="o.label" :selected="o.id === dlg.folderId"></option></template>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <input type="file" hidden x-ref="importInput" accept=".md,.markdown,text/markdown" multiple @change="onImportFiles($event)" tabindex="-1" aria-hidden="true">
+                            <button type="button" class="btn btn--plain btn--sm" x-ref="dlgFocus" @click="$refs.importInput.click()">Choose files…</button>
+                        </div>
+                        <ul class="cx-cm-list cx-im-list" x-show="dlg.rows.length">
+                            <template x-for="r in dlg.rows" :key="r.n">
+                                <li :class="{ 'cx-im-off': r.bad || r.choice === 'skip' }">
+                                    <div class="cx-im-main">
+                                        <input type="text" class="cx-im-title" :aria-label="'Title for ' + r.file" x-model="r.title" :disabled="!!r.bad" maxlength="120" @input="importRecheck()">
+                                        <span class="cx-cm-note cx-im-file" x-text="r.file"></span>
+                                        <button type="button" class="btn btn--plain btn--sm" :aria-label="'Remove ' + r.file" @click="removeImportRow(r)">Remove</button>
+                                    </div>
+                                    <p class="cx-cm-note cx-cm-note--error" x-show="r.bad" x-text="'Can’t import: ' + r.bad"></p>
+                                    <p class="cx-cm-note cx-cm-note--error" x-show="!r.bad && !importTitleOk(r)">A title is 1 to 120 characters and can’t contain [ ] # or |.</p>
+                                    <template x-if="r.clash">
+                                        <div class="cx-im-clash">
+                                            <p class="cx-cm-note" x-text="importClashText(r)"></p>
+                                            <select :aria-label="'What to do with ' + r.file" x-model="r.choice" @change="importRecheck()">
+                                                <option value="skip">Skip</option>
+                                                <option value="copy" x-text="'Import as “' + r.copyTitle + '”'"></option>
+                                                <template x-if="r.clash.kind === 'title' && !r.clash.noOverwrite"><option value="overwrite">Overwrite</option></template>
+                                            </select>
+                                        </div>
+                                    </template>
+                                    <p class="cx-cm-note" x-show="!r.clash && !r.bad && importTitleOk(r) && (r.tags.length || r.aliases.length)" x-text="[r.tags.length ? r.tags.length + ' tag' + (r.tags.length === 1 ? '' : 's') : '', r.aliases.length ? r.aliases.length + ' alias' + (r.aliases.length === 1 ? '' : 'es') : ''].filter(Boolean).join(', ')"></p>
+                                </li>
+                            </template>
+                        </ul>
                     </div>
                 </template>
                 <template x-if="dlg.type === 'createMissing'">
@@ -1414,7 +1454,7 @@
                 <div class="modal-actions">
                     <button type="button" class="btn btn--danger" x-show="dlg.type === 'event' && dlg.eventId" :disabled="dlg.busy" @click="deleteEvent()">Delete event</button>
                     <button type="button" class="btn btn--plain" @click="cancelDlg()" x-text="dlg.type === 'templates' ? 'Close' : dlg.type === 'template' && dlg.back ? 'Back' : dlg.type === 'createMissing' ? 'Just save' : 'Cancel'"></button>
-                    <button type="submit" class="btn btn--action" x-show="dlg.type !== 'templates'" :disabled="dlg.busy" x-text="dlgSubmit"></button>
+                    <button type="submit" class="btn btn--action" x-show="dlg.type !== 'templates'" :disabled="dlg.busy || (dlg.type === 'importMd' && !importSendRows.length)" x-text="dlgSubmit"></button>
                 </div>
             </form>
         </div>

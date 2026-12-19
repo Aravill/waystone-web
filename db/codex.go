@@ -150,6 +150,11 @@ func CreatePageWith(p models.Page, body string, x models.NewPageExtras) error {
 	return GetStore().CreatePageWith(p, body, x)
 }
 
+// ImportPages writes imported Markdown files into a codex in one transaction.
+func ImportPages(codexID, folderID, userID string, items []models.ImportPage) ([]models.ImportResult, error) {
+	return GetStore().ImportPages(codexID, folderID, userID, items)
+}
+
 // CheckNewPage tells whether a page could be created there (see the store method) without writing.
 func CheckNewPage(codexID, folderID, title string) error {
 	return GetStore().CheckNewPage(codexID, folderID, title)

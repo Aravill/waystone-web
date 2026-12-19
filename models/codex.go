@@ -358,3 +358,22 @@ type PageBody struct {
 	CurrentRevision int
 	Body            string
 }
+
+// ImportPage is one Markdown file of a codex import. Action is create, copy ("Title (2)") or
+// overwrite (PageID is the page whose text gets a new revision).
+type ImportPage struct {
+	File    string
+	Title   string
+	Body    string
+	Tags    []string
+	Aliases []string
+	Action  string
+	PageID  string
+}
+
+// ImportResult is what an import did to one file: the page's id, its final title and the action.
+type ImportResult struct {
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Action string `json:"action"`
+}

@@ -5285,3 +5285,40 @@ a.tl-title:hover {
 /* Page head and notes: the .btn row sits in a toolbar; the current screen's button carries a ring */
 .cx-actions .btn[aria-current="page"] { --bd: var(--ink); }
 .cx-actions .btn--action[aria-current="page"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--ink); }
+
+/* Import Markdown: a row per file (title field, file name, what to do about a clash) */
+.cx-im-list li {
+    display: block;
+}
+
+.cx-im-list li > * + * {
+    margin-top: 0.375rem;
+}
+
+.cx-im-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+}
+
+.cx-im-title {
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+
+.cx-im-file {
+    flex: 0 1 auto;
+    overflow-wrap: anywhere;
+}
+
+.cx-im-clash {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+}
+
+.cx-im-off .cx-im-title {
+    color: var(--muted);
+}
