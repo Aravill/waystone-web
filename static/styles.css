@@ -957,6 +957,10 @@ html.theme-switching::view-transition-image-pair(theme-toggle) {
    until its data is in and then fades in (page-reveal, as soon as it is in). */
 .header {
     view-transition-name: site-header;
+    /* view-transition-name makes the header a stacking context, so its drop-downs (inbox, user menu, jukebox) can rise
+       only as high as the header itself: above the Codices' sticky top bar (30), below the phone drawer and its scrim
+       (35/40), the link preview, the full-screen map and modals. */
+    z-index: 32;
 }
 
 ::view-transition-image-pair(root) {
