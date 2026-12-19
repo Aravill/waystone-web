@@ -79,21 +79,22 @@
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Inter upright is the variable font (weights 100-900 in one file), so dark mode can set text at 370 (below). */
 @font-face {
     font-family: 'Inter';
     font-style: normal;
-    font-weight: 400;
+    font-weight: 100 900;
     font-display: swap;
-    src: url('vendor/fonts/inter-400-latin-ext.woff2') format('woff2');
+    src: url('vendor/fonts/inter-var-latin-ext.woff2') format('woff2');
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
     font-family: 'Inter';
     font-style: normal;
-    font-weight: 400;
+    font-weight: 100 900;
     font-display: swap;
-    src: url('vendor/fonts/inter-400-latin.woff2') format('woff2');
+    src: url('vendor/fonts/inter-var-latin.woff2') format('woff2');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -112,42 +113,6 @@
     font-weight: 400;
     font-display: swap;
     src: url('vendor/fonts/inter-400-italic-latin.woff2') format('woff2');
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('vendor/fonts/inter-500-latin-ext.woff2') format('woff2');
-    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('vendor/fonts/inter-500-latin.woff2') format('woff2');
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('vendor/fonts/inter-600-latin-ext.woff2') format('woff2');
-    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-    font-family: 'Inter';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('vendor/fonts/inter-600-latin.woff2') format('woff2');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -210,14 +175,26 @@
     --stone-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 56'%3E%3Cg fill='none' stroke='black' stroke-width='3'%3E%3Cpath d='M8 54L10 14Q22 0 34 14L36 54Z'/%3E%3Cpath d='M22 18V42M16 26L22 32L28 26'/%3E%3Cpath d='M2 54H42'/%3E%3C/g%3E%3C/svg%3E");
 }
 
+/* Text weight and tracking. Light text on a dark ground glows and reads heavier, so dark mode sets body text a little
+   lighter and looser (mock-up docs/design/mockups/dark-reading.html; the matching colours are in palettes.css).
+   Rules that set font-weight: 400 themselves stay at 400. */
+:root {
+    --text-weight: 400;
+    --text-tracking: normal;
+}
+
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
         color-scheme: dark;
+        --text-weight: 370;
+        --text-tracking: 0.01em;
     }
 }
 
 :root[data-theme="dark"] {
     color-scheme: dark;
+    --text-weight: 370;
+    --text-tracking: 0.01em;
 }
 
 * {
@@ -281,7 +258,9 @@ html { scrollbar-gutter: stable; }
 }
 
 body {
-    font: 1rem/1.55 var(--font-text);
+    font: 1rem/1.65 var(--font-text);
+    font-weight: var(--text-weight);
+    letter-spacing: var(--text-tracking);
     background: var(--desk);
     color: var(--ink);
     min-height: 100vh;
@@ -978,6 +957,10 @@ html.theme-switching::view-transition-image-pair(theme-toggle) {
    until its data is in and then fades in (page-reveal, as soon as it is in). */
 .header {
     view-transition-name: site-header;
+    /* view-transition-name makes the header a stacking context, so its drop-downs (inbox, user menu, jukebox) can rise
+       only as high as the header itself: above the Codices' sticky top bar (30), below the phone drawer and its scrim
+       (35/40), the link preview, the full-screen map and modals. */
+    z-index: 32;
 }
 
 ::view-transition-image-pair(root) {

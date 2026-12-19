@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="cs" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waystone dark-mode reading mock-up</title>
+<!-- Inter as a variable font here, so the weight slider can go between 400 and 300 (the site vendors the same variable file since this mock-up). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300..700;1,300..700&family=Barlow+Condensed:wght@600&family=IM+Fell+English+SC&display=swap">
+<!-- The site's real palette tokens: Bordeaux velvet by default, Tailor's cloth / Scriptorium through data-palette. -->
+<link rel="stylesheet" href="../../../static/palettes.css">
+<style>
+/* Dark-mode reading mock-up. Request: light text on a dark background reads worse than dark on light, so dark mode
+   should get its own typography. Left column: the site as it is. Right column: the same content with the proposal,
+   whose knobs are the sliders at the top. Everything is drawn from palette tokens, so the palette picker shows the
+   same change on every palette. Only dark mode changes; light mode is the reference at the bottom. */
+:root { color-scheme: dark; --font-text: 'Inter', system-ui, sans-serif; --font-display: 'Barlow Condensed', sans-serif; --font-title: 'IM Fell English SC', serif; }
+
+body { margin: 0; background: var(--desk); color: var(--ink); font: 0.9375rem/1.55 var(--font-text); }
+.page { max-width: 1240px; margin: 0 auto; padding: 24px 28px 80px; box-sizing: border-box; }
+h1 { font: 2.2rem/1.1 var(--font-title); margin: 0 0 6px; }
+.lede { color: var(--muted); max-width: 80ch; margin: 0 0 18px; }
+
+/* Control bar */
+.bar { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 22px;
+       padding: 12px 16px; border: 1px solid var(--line); background: var(--folio); margin-bottom: 22px; }
+.bar .row { display: flex; flex-direction: column; gap: 3px; }
+.bar b { font: 600 .78rem var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); display: flex; justify-content: space-between; }
+.bar b output { color: var(--ink); font-family: var(--font-text); font-weight: 500; letter-spacing: 0; text-transform: none; }
+.bar input[type=range] { width: 100%; accent-color: var(--rubric); }
+.bar .presets { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bar button { font: 600 .8rem var(--font-display); text-transform: uppercase; letter-spacing: .08em; padding: 5px 12px; border: 1px solid var(--line);
+              background: var(--bg); color: var(--ink); cursor: pointer; }
+.bar button[aria-pressed="true"] { border-color: var(--rubric); color: var(--rubric); }
+.bar select { background: var(--bg); color: var(--ink); border: 1px solid var(--line); padding: 4px 6px; font: inherit; }
+.bar label.chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: .85rem; }
+
+/* The two columns */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+@media (max-width: 980px) { .cols { grid-template-columns: 1fr; } }
+.col-head { font: 600 1rem var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; display: flex; justify-content: space-between; gap: 12px; }
+.col-head span { font: 400 .8rem var(--font-text); letter-spacing: 0; text-transform: none; }
+
+/* Each column sets the t-* values; everything inside reads only those. */
+.col { --t-bg: var(--bg); --t-surface: var(--surface); --t-ink: var(--ink); --t-muted: var(--muted); --t-link: var(--rubric);
+       --t-weight: 400; --t-lh: 1.55; --t-track: 0em; --t-size: 1rem; --t-smooth: auto; }
+.col.now  { }
+.col.prop { --t-bg: oklch(from var(--bg) l calc(c * var(--sat, 1)) h);
+            --t-surface: oklch(from var(--surface) l calc(c * var(--sat, 1)) h);
+            --t-ink: color-mix(in oklch, var(--ink) calc(100% - var(--dim, 0%)), var(--bg));
+            --t-muted: color-mix(in oklch, var(--muted) calc(100% - var(--lift, 0%)), var(--ink));
+            --t-weight: var(--wght, 400); --t-lh: var(--lh, 1.55); --t-track: var(--track, 0em); --t-size: var(--size, 1rem); --t-smooth: var(--smooth, auto); }
+
+.sheet { background: var(--t-bg); color: var(--t-ink); border: 1px solid var(--line); padding: 22px 26px 26px;
+         font-family: var(--font-text); font-weight: var(--t-weight); font-size: var(--t-size); line-height: var(--t-lh);
+         letter-spacing: var(--t-track); -webkit-font-smoothing: var(--t-smooth); -moz-osx-font-smoothing: grayscale; }
+.sheet .eyebrow { font: 600 .78rem var(--font-display); text-transform: uppercase; letter-spacing: .1em; color: var(--t-muted); }
+.sheet h2 { font: 2rem/1.15 var(--font-title); margin: .1em 0 .2em; letter-spacing: 0; }
+.sheet h3 { font: 600 1.1rem/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .06em; margin: 1.3em 0 .4em; }
+.sheet p { margin: 0 0 .85em; max-width: 68ch; }
+.sheet ul { margin: 0 0 .85em; padding-left: 1.3em; }
+.sheet a { color: var(--t-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
+.sheet .strip { font-size: .8125rem; color: var(--t-muted); margin: 0 0 1em; }
+.sheet small, .sheet .meta { color: var(--t-muted); font-size: .8125rem; }
+
+.box { background: var(--t-surface); border: 1px solid var(--line); padding: 12px 14px; margin: 1.1em 0 0; }
+.box .title { font-weight: calc(var(--t-weight) + 200); font-size: .95rem; }
+.box .row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); }
+.box .row:first-of-type { border-top: 0; }
+.chip { font: 600 .72rem var(--font-display); text-transform: uppercase; letter-spacing: .08em; padding: 1px 7px; border: 1px solid currentColor;
+        color: var(--verdigris); background: color-mix(in srgb, var(--verdigris) var(--state-mix, 12%), transparent); white-space: nowrap; }
+.chip.wait { color: var(--ochre); background: color-mix(in srgb, var(--ochre) var(--state-mix, 12%), transparent); }
+
+.readout { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 0; font-size: .78rem; color: var(--muted); }
+.readout i { font-style: normal; color: var(--ink); font-variant-numeric: tabular-nums; }
+.readout .sw { display: inline-block; width: .8em; height: .8em; border: 1px solid var(--line); vertical-align: -1px; margin-right: 4px; }
+
+/* Light reference */
+.ref { margin-top: 34px; }
+.ref h4 { font: 600 1rem var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
+/* ?ref=light: the page draws only the light sheet, for the iframe at the bottom of the dark page. */
+.refmode .page { padding: 0; } .refmode .page > :not(.ref), .refmode .ref h4 { display: none; } .refmode .ref { margin: 0; }
+.notes { margin-top: 30px; border-top: 1px solid var(--line); padding-top: 14px; color: var(--muted); font-size: .875rem; max-width: 90ch; }
+.notes li { margin-bottom: .4em; }
+.notes code { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Čtení v tmavém režimu</h1>
+  <p class="lede">Vlevo web jak je dnes, vpravo stejný obsah s návrhem. Posuvníky mění jen pravý sloupec. Světlé písmo na tmavém pozadí se „rozlévá“ (halace): pomáhá ho trochu ztlumit, odlehčit řez, dát řádkům víc vzduchu a písmenům malinko víc místa. Světlý režim se nemění, je dole pro srovnání.</p>
+
+  <div class="bar" id="bar">
+    <div class="presets">
+      <b style="display:inline">Předvolby</b>
+      <button type="button" data-preset="now">Dnes</button>
+      <button type="button" data-preset="soft">Návrh</button>
+      <button type="button" data-preset="calm">Návrh + klidnější pozadí</button>
+      <span style="flex:1"></span>
+      <label class="chk">Paleta
+        <select id="palette">
+          <option value="">Bordeaux velvet</option>
+          <option value="tailor">Tailor's cloth</option>
+          <option value="scriptorium">Scriptorium</option>
+        </select>
+      </label>
+      <label class="chk"><input type="checkbox" id="smooth"> Mac vyhlazení (antialiased)</label>
+    </div>
+    <div class="row"><b>Ztlumení textu <output id="o-dim"></output></b><input type="range" id="dim" min="0" max="30" step="1"></div>
+    <div class="row"><b>Řez písma <output id="o-wght"></output></b><input type="range" id="wght" min="300" max="450" step="10"></div>
+    <div class="row"><b>Řádkování <output id="o-lh"></output></b><input type="range" id="lh" min="1.45" max="1.85" step="0.05"></div>
+    <div class="row"><b>Prostrkání <output id="o-track"></output></b><input type="range" id="track" min="0" max="0.03" step="0.002"></div>
+    <div class="row"><b>Velikost písma <output id="o-size"></output></b><input type="range" id="size" min="15" max="18" step="0.5"></div>
+    <div class="row"><b>Šedé texty světleji <output id="o-lift"></output></b><input type="range" id="lift" min="0" max="40" step="1"></div>
+    <div class="row"><b>Sytost pozadí <output id="o-sat"></output></b><input type="range" id="sat" min="0.2" max="1" step="0.05"></div>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2 class="col-head">Dnes <span>tokeny palety beze změny</span></h2>
+      <div class="col now" id="colNow"></div>
+    </section>
+    <section>
+      <h2 class="col-head">Návrh <span>jen v tmavém režimu</span></h2>
+      <div class="col prop" id="colProp"></div>
+    </section>
+  </div>
+
+  <div class="ref">
+    <h4>Pro srovnání: světlý režim (beze změny)</h4>
+    <div class="col now" id="colLight" hidden></div>
+    <iframe id="lightRef" title="Světlý režim" src="dark-reading.html?ref=light" style="width:100%;border:0;display:block"></iframe>
+  </div>
+
+  <div class="notes">
+    <p><b>Co by se v kódu změnilo:</b></p>
+    <ul>
+      <li>Ztlumení textu a světlejší šedé: hodnoty <code>--ink</code> a <code>--muted</code> v tmavých blocích <code>palettes.css</code> (všechny tři palety).</li>
+      <li>Řádkování, prostrkání a velikost: pár řádků v <code>styles.css</code> pod <code>[data-theme="dark"]</code> a <code>prefers-color-scheme: dark</code>, jen pro běžný text (nadpisy Fell a Barlow se nemění).</li>
+      <li>Řez pod 400 potřebuje Inter jako proměnný font (dnes máme jen 400/500/600). Znamená to vendorovat jiný soubor fontu, asi o 100–200 kB víc. Bez toho jde udělat všechno ostatní.</li>
+      <li>Sytost pozadí je zásah do palety. Je tu jen pro ukázku, jak moc čtení pomáhá méně červený podklad.</li>
+      <li>„Mac vyhlazení“ se projeví jen na macOS. Na Windows nic nedělá.</li>
+    </ul>
+  </div>
+</div>
+
+<template id="content">
+  <div class="sheet">
+    <div class="eyebrow">Campaign journal, Age of Sojourn</div>
+    <h2>Pád Šedé věže</h2>
+    <div class="strip">14. 12. 2026 · Session 12 · At the table: Roy, Adam, Simon · Back to the game</div>
+    <p>Družina dorazila k <a href="#">Šedé věži</a> za soumraku. Brána byla otevřená, ale nikdo ji nehlídal, a na nádvoří ležely zbytky ohně, který vyhasl teprve před pár hodinami. <a href="#">Mistr Oswin</a> trval na tom, že půjdou dovnitř hned, dokud se nevrátí ti, kdo tu tábořili.</p>
+    <p>Ve sklepení našli mapu vyrytou do kamene a pod ní nápis ve staré řeči. Adamova postava ho přeložila jen zčásti: „Kdo projde třetí branou, nevrátí se stejnou cestou.“ Nikdo si nebyl jistý, jestli je to varování, nebo pozvánka.</p>
+    <h3>Kořist</h3>
+    <ul>
+      <li>Stříbrný klíč s erbem <a href="#">rodu Valdů</a></li>
+      <li>Tři lahvičky léčivého lektvaru</li>
+      <li>Roztržený dopis, podepsaný jen iniciálou „M.“</li>
+    </ul>
+    <p class="meta">Last edited by Roy, 2 hours ago · 4 revisions</p>
+    <div class="box">
+      <div class="title">Next session</div>
+      <div class="row"><span>Saturday 21. 12., 18:00–22:00</span><span class="chip">Confirmed</span></div>
+      <div class="row"><span>Poll: January, 3 dates</span><span class="chip wait">Waiting for you</span></div>
+      <div class="row"><small>Roy replied Yes · Adam replied Maybe · Simon hasn't answered</small></div>
+    </div>
+  </div>
+  <div class="readout"></div>
+</template>
+
+<script>
+const q = new URLSearchParams(location.search), REF = q.get('ref') === 'light';
+if (REF) { document.documentElement.dataset.theme = 'light'; document.documentElement.style.colorScheme = 'light'; document.body.classList.add('refmode'); document.getElementById('colLight').hidden = false; document.getElementById('lightRef').remove(); }
+if (q.get('palette')) document.documentElement.dataset.palette = q.get('palette');
+const PRESETS = {
+  now:  { dim: 0,  wght: 400, lh: 1.55, track: 0,     size: 16,   lift: 0,  sat: 1 },
+  soft: { dim: 12, wght: 370, lh: 1.65, track: 0.01,  size: 16,   lift: 12, sat: 1 },
+  calm: { dim: 12, wght: 370, lh: 1.65, track: 0.01,  size: 16,   lift: 12, sat: 0.55 },
+};
+const KEYS = ['dim', 'wght', 'lh', 'track', 'size', 'lift', 'sat'];
+const fmt = {
+  dim: v => v + ' %', wght: v => v, lh: v => (+v).toFixed(2), track: v => (+v).toFixed(3) + ' em',
+  size: v => v + ' px', lift: v => v + ' %', sat: v => Math.round(v * 100) + ' %',
+};
+const tpl = document.getElementById('content');
+const COLS = REF ? ['colLight'] : ['colNow', 'colProp'];
+for (const id of COLS) document.getElementById(id).append(tpl.content.cloneNode(true));
+const prop = document.getElementById('colProp');
+
+function apply() {
+  const s = prop.style;
+  const v = k => document.getElementById(k).value;
+  s.setProperty('--dim', v('dim') + '%');
+  s.setProperty('--wght', v('wght'));
+  s.setProperty('--lh', v('lh'));
+  s.setProperty('--track', v('track') + 'em');
+  s.setProperty('--size', (v('size') / 16) + 'rem');
+  s.setProperty('--lift', v('lift') + '%');
+  s.setProperty('--sat', v('sat'));
+  for (const k of KEYS) document.getElementById('o-' + k).textContent = fmt[k](v(k));
+  const cur = KEYS.map(v).join();
+  document.querySelectorAll('[data-preset]').forEach(b => {
+    b.setAttribute('aria-pressed', String(KEYS.map(k => String(PRESETS[b.dataset.preset][k])).join() === cur));
+  });
+  requestAnimationFrame(readouts);
+}
+function preset(name) {
+  for (const k of KEYS) document.getElementById(k).value = PRESETS[name][k];
+  apply();
+}
+
+// WCAG contrast of the resolved colours (a canvas turns any CSS colour into sRGB bytes).
+const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+const cx = cv.getContext('2d', { willReadFrequently: true });
+function rgb(css) { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = css; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3); }
+function lum([r, g, b]) { const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); }
+function ratio(a, b) { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); }
+const hex = c => '#' + c.map(n => n.toString(16).padStart(2, '0')).join('').toUpperCase();
+function readouts() {
+  for (const id of COLS) {
+    const col = document.getElementById(id), st = getComputedStyle(col);
+    const bg = rgb(st.getPropertyValue('--t-bg')), ink = rgb(st.getPropertyValue('--t-ink')), mu = rgb(st.getPropertyValue('--t-muted'));
+    col.querySelector('.readout').innerHTML =
+      `<span><span class="sw" style="background:${hex(bg)}"></span>pozadí <i>${hex(bg)}</i></span>` +
+      `<span><span class="sw" style="background:${hex(ink)}"></span>text <i>${hex(ink)}</i> · kontrast <i>${ratio(ink, bg).toFixed(1)}:1</i></span>` +
+      `<span><span class="sw" style="background:${hex(mu)}"></span>šedý text <i>${hex(mu)}</i> · kontrast <i>${ratio(mu, bg).toFixed(1)}:1</i></span>`;
+  }
+}
+
+document.getElementById('bar').addEventListener('input', apply);
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => preset(b.dataset.preset)));
+document.getElementById('palette').addEventListener('change', e => {
+  if (e.target.value) document.documentElement.dataset.palette = e.target.value; else delete document.documentElement.dataset.palette;
+  readouts();
+  sizeRef();
+});
+document.getElementById('smooth').addEventListener('change', e => prop.style.setProperty('--smooth', e.target.checked ? 'antialiased' : 'auto'));
+// The light reference: an iframe of this page in light mode, same palette, sized to its content.
+function sizeRef() {
+  const fr = document.getElementById('lightRef'); if (!fr) return;
+  const want = 'dark-reading.html?ref=light' + (document.documentElement.dataset.palette ? '&palette=' + document.documentElement.dataset.palette : '');
+  if (!fr.src.endsWith(want)) { fr.src = want; return; }
+  try { fr.style.height = fr.contentDocument.documentElement.scrollHeight + 'px'; } catch {}
+}
+document.getElementById('lightRef')?.addEventListener('load', () => { sizeRef(); setTimeout(sizeRef, 400); });
+if (REF) { readouts(); } else { preset('soft'); document.fonts.ready.then(readouts); }
+</script>
+</body>
+</html>
