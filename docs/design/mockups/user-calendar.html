@@ -187,6 +187,7 @@ h3.h a { font: 400 .85rem var(--font-text); text-transform: none; letter-spacing
 
 <main class="doc">
   <h1>Můj kalendář</h1>
+  <p class="lede"><span class="tag">platí design doc</span> Rozhodnutí jsou v <code>docs/design/user-calendar.md</code> a mají přednost před tímto mock-upem: na <code>/calendar</code> se termíny nenavrhují (DM je navrhuje v kalendáři hry, kde vidí i své ostatní hry), barvy her jsou nová sada <code>--game-1…6</code> a časy se ukazují v pásmu diváka.</p>
   <p class="lede">Jeden kalendář pro všechny sessions ze všech her, kde je člověk DM, hráč nebo follower. Je na Home (aktuální měsíc) a jako samostatná stránka <code>/calendar</code>. Kalendář hry na <code>/games/{id}/calendar</code> je pak stejná komponenta, jen zúžená na jednu hru a s nástroji pro DM. Dnes je v mock-upu neděle 20. 12. 2026, data jsou vymyšlená. Hráč hraje Age of Sojourn a Saltmarsh Tides, vede The Lantern Road a sleduje Gilded Goose.</p>
   <p class="lede muted">Hry se rozlišují barvou (odvozenou z id hry, osm barev <code>--dye-1…8</code> jako u avatarů) a zkratkou, protože barva sama nestačí: v Bordeaux jsou si barvy hodně podobné a pro barvoslepé by to nefungovalo vůbec. Plný proužek je potvrzená session, čárkovaný je termín v pollu, šrafovaný je cizí kalendář (fáze 2). Rubrikový puntík znamená „čeká na tvou odpověď“, okrový roh „dvě věci najednou“.</p>
 
