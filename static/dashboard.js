@@ -6,6 +6,7 @@ const EMPTY_AGENDA = () => ({ in_progress: [], awaiting: [], ahead: [], games: [
 
 window.dashboardPage = function () {
     return {
+        ...userCalendarMixin(),
         displayName: window.waystoneCachedName || '',
         isAdmin: false,
         loading: true,
@@ -28,6 +29,7 @@ window.dashboardPage = function () {
         pushIosHint: window.waystonePush ? window.waystonePush.IOS_HINT : '',
 
         async init() {
+            this.calBuildDays();
             try {
                 const userResponse = await fetch('/auth/current-user');
                 if (!userResponse.ok) {
@@ -44,6 +46,7 @@ window.dashboardPage = function () {
             }
             this.loadUnread();
             this.loadPushNudge();
+            this.calLoad({ select: true });
             await this.loadAgenda();
             // A session can start or end while the page is open: refresh every minute while visible,
             // when a notification arrives and when the tab comes back.
