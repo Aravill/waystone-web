@@ -5480,6 +5480,234 @@ select option {
     }
 }
 
+/* ---------- User calendar (/calendar, later Home) ----------
+   Reuses .calendar-layout/.calendar-main/.calendar-panel/.calendar-nav/.calendar-grid; the cells are .ucal-day, not
+   .calendar-day (those are square frames for one game). A game's colour is --g, set inline from gameColour(id). */
+.ucal-eyebrow { margin: 1.5rem 0 0; }
+.ucal-title { margin: 0.25rem 0 0; }
+
+.ucal-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 1rem;
+}
+
+.ucal-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2rem;
+    padding: 0.1875rem 0.5625rem 0.1875rem 0.25rem;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.ucal-chip--plain { padding-left: 0.5625rem; }
+
+.ucal-chip--plain::before {
+    content: '';
+    width: 0.8em;
+    height: 0.8em;
+    border: 1px solid var(--ink);
+}
+
+.ucal-chip--plain[aria-pressed="true"]::before {
+    background: var(--ink);
+    box-shadow: inset 0 0 0 2px var(--bg);
+}
+
+/* A hidden game: dashed outline and muted text instead of fading, so it stays readable */
+.ucal-chip[aria-pressed="false"] {
+    border-style: dashed;
+    border-color: var(--muted);
+    color: var(--muted);
+}
+
+.ucal-chip[aria-pressed="false"] .ucal-swatch {
+    background: transparent;
+    color: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--muted);
+}
+
+.ucal-swatch {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.1em;
+    height: 1.35em;
+    padding: 0 0.1875rem;
+    background: var(--g);
+    color: var(--bg);
+    font: 600 0.72rem/1 var(--font-display);
+    letter-spacing: 0.04em;
+}
+
+.ucal-day {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1875rem;
+    min-width: 0;
+    min-height: 6.5rem;
+    padding: 0.25rem;
+    background: var(--bg);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+}
+
+.ucal-day:hover { background: var(--folio); }
+.ucal-day:focus-visible { outline-offset: -2px; }
+.ucal-day.out { opacity: 0.35; }
+
+.ucal-day.is-selected,
+.ucal-day.is-selected:hover {
+    background: var(--folio);
+    outline: 2px solid var(--rubric);
+    outline-offset: -2px;
+    z-index: 1;
+}
+
+.ucal-num {
+    align-self: flex-start;
+    padding: 0 0.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+}
+
+.ucal-day.today .ucal-num {
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+}
+
+/* Waiting on you: a rubric dot (rubric means "you") */
+.ucal-need-dot {
+    display: inline-block;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    margin-left: 0.1875rem;
+    border-radius: 50%;
+    background: var(--rubric);
+    vertical-align: 0.0625rem;
+}
+
+/* Two things at once: an ochre corner */
+.ucal-day.has-clash::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    border-style: solid;
+    border-width: 0 0.75rem 0.75rem 0;
+    border-color: transparent var(--ochre) transparent transparent;
+}
+
+.ucal-entry {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 1px 0.25rem 1px 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0.72rem;
+    line-height: 1.35;
+    background: color-mix(in srgb, var(--g) var(--state-mix), var(--bg));
+    border-left: 4px solid var(--g);
+}
+
+.ucal-day.past .ucal-entry { opacity: 0.6; }
+
+.ucal-abbr {
+    padding-left: 0.1875rem;
+    font: 600 0.72rem var(--font-display);
+    letter-spacing: 0.04em;
+}
+
+.ucal-poll {
+    padding: 0 0.1875rem;
+    border: 1px dashed var(--ink);
+    font-size: 0.65rem;
+    line-height: 1.2;
+}
+
+.ucal-time { letter-spacing: -0.01em; }
+
+.ucal-mark {
+    margin-left: auto;
+    font-weight: 600;
+}
+
+.ucal-mark .reply-glyph { width: 0.8em; height: 0.8em; vertical-align: -0.1em; }
+.ucal-mark--reply { color: var(--rubric); }
+.ucal-mark--accepted { color: var(--verdigris); }
+.ucal-mark--tentative { color: var(--ochre); }
+.ucal-mark--declined { color: var(--rubric); }
+
+/* A poll date: dashed, no fill */
+.ucal-entry.is-poll,
+.ucal-card.is-poll {
+    background: var(--bg);
+    border-style: dashed;
+    border-color: var(--g);
+}
+
+.ucal-entry.is-poll { border-width: 1px 1px 1px 4px; }
+
+.ucal-entry.is-cancelled {
+    background: none;
+    color: var(--muted);
+    text-decoration: line-through;
+    border-left-color: var(--muted);
+}
+
+.ucal-entry.is-clash { box-shadow: inset 0 0 0 1px var(--ochre); }
+
+.ucal-more {
+    padding-left: 0.25rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+}
+
+.ucal-key-need,
+.ucal-key-clash { display: inline-flex; align-items: center; gap: 0.25rem; }
+
+.ucal-key-corner {
+    display: inline-block;
+    border-style: solid;
+    border-width: 0 0.6rem 0.6rem 0;
+    border-color: transparent var(--ochre) transparent transparent;
+}
+
+.ucal-empty { margin-top: 1rem; }
+
+.ucal-card {
+    border-left: 4px solid var(--g);
+}
+
+.ucal-card.is-poll { border-width: 1px 1px 1px 4px; border-color: var(--line); border-left-color: var(--g); border-left-style: dashed; }
+.ucal-card.is-cancelled { border-left-color: var(--muted); }
+
+.ucal-clash-line {
+    margin: 0.375rem 0;
+    padding-left: 0.5rem;
+    border-left: 3px solid var(--ochre);
+    font-size: 0.8125rem;
+}
+
+.ucal-open { display: inline-block; font-size: 0.8125rem; }
+
+@media (max-width: 600px) {
+    .ucal-day { min-height: 3.6rem; padding: 0.125rem; }
+    .ucal-time,
+    .ucal-mark { display: none; }
+    .ucal-entry { font-size: 0.68rem; }
+}
+
 /* Calendar on small screens (kept last so it overrides the base rules above) */
 @media (max-width: 768px), (max-height: 600px) {
     .modal-header h2 {
