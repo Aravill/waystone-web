@@ -1,5 +1,5 @@
 // @ts-check
-const { test, expect, loginAs } = require('./helpers');
+const { test, expect, loginAs, openCalendar, dateFromToday } = require('./helpers');
 
 // The demo seed has a Lantern Road poll date an hour into next week's Age of Sojourn for Adam (config.go).
 const DAY = '.home-cal .ucal-day.has-clash.has-need:not(.out)';
@@ -42,4 +42,32 @@ test('a player answers a poll from the Home month and sees the clash', async ({ 
   if ((await clash.count()) === 0) await page.getByRole('button', { name: 'Next month' }).click();
   await expect(clash).toHaveCount(1);
   await expect(clash.locator('.ucal-entry').filter({ hasText: 'LR' })).toHaveCount(1);
+});
+
+test('the game calendar shows your other game and the clash', async ({ page }) => {
+  await loginAs(page, 'adam');
+  const modal = await openCalendar(page);
+  // The calendar opens on the first unanswered poll's month, which can be far off: step back to this week's month.
+  const [y, m] = dateFromToday(7).split('-').map(Number);
+  const label = new Date(y, m - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  const current = modal.locator('.current-month');
+  for (let i = 0; i < 24 && (await current.textContent()) !== label; i++) {
+    const loaded = page.waitForResponse(/\/sessions\?month=/);
+    await modal.getByRole('button', { name: 'Previous month' }).click();
+    await loaded;
+  }
+  await expect(current).toHaveText(label);
+
+  // Age of Sojourn's Confirmed session a week ahead overlaps a Lantern Road poll date.
+  const day = modal.locator('.calendar-day.has-clash:not(.other-month)');
+  await expect(day).toHaveCount(1);
+  await expect(day.locator('.day-clash')).toBeVisible();
+  await expect(day.locator('.day-other')).toContainText('LR');
+
+  // The middle of the cell is a reply button: click the day number corner.
+  await day.click({ position: { x: 4, y: 4 } });
+  await expect(modal.locator('.panel-session .ucal-clash-line').first()).toContainText('Clashes with The Lantern Road');
+  const other = modal.locator('.oth-card').filter({ hasText: 'The Lantern Road' });
+  await expect(other.locator('.ucal-clash-line')).toContainText('Clashes with Age of Sojourn');
+  await expect(other.getByRole('link', { name: 'Open in its calendar' })).toHaveAttribute('href', /\/games\/[^/]+\/calendar\?poll=/);
 });
