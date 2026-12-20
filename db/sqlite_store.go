@@ -873,7 +873,7 @@ func (s *SQLiteStore) GetAllCampaigns() ([]models.Campaign, error) {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
 
-	rows, err := s.db.Query("SELECT id, title, status, type, system, codex_id, discord_channel_id, discord_channel_name, content_saved_at, summary, description, players, dm, desired_player_count, sign_ups_open FROM campaigns ORDER BY id")
+	rows, err := s.db.Query("SELECT id, title, status, type, system, codex_id, discord_channel_id, discord_channel_name, content_saved_at, created_at, summary, description, players, dm, desired_player_count, sign_ups_open FROM campaigns ORDER BY id")
 	if err != nil {
 		return nil, err
 	}
@@ -895,6 +895,7 @@ func (s *SQLiteStore) GetAllCampaigns() ([]models.Campaign, error) {
 		&campaign.DiscordChannelID,
 		&campaign.DiscordChannelName,
 			&campaign.ContentSavedAt,
+			&campaign.CreatedAt,
 			&campaign.Summary,
 			&campaign.Description,
 			&playersJSON,
@@ -986,7 +987,7 @@ func (s *SQLiteStore) GetCampaignByID(id string) (*models.Campaign, error) {
 	var playersJSON string
 	var signUpsOpen int
 
-	query := `SELECT id, title, status, type, system, codex_id, discord_channel_id, discord_channel_name, content_saved_at, summary, description, players, dm, desired_player_count, sign_ups_open FROM campaigns WHERE id = ?`
+	query := `SELECT id, title, status, type, system, codex_id, discord_channel_id, discord_channel_name, content_saved_at, created_at, summary, description, players, dm, desired_player_count, sign_ups_open FROM campaigns WHERE id = ?`
 	err := s.db.QueryRow(query, id).Scan(
 		&campaign.ID,
 		&campaign.Title,
@@ -997,6 +998,7 @@ func (s *SQLiteStore) GetCampaignByID(id string) (*models.Campaign, error) {
 			&campaign.DiscordChannelID,
 			&campaign.DiscordChannelName,
 			&campaign.ContentSavedAt,
+			&campaign.CreatedAt,
 		&campaign.Summary,
 		&campaign.Description,
 		&playersJSON,
