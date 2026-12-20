@@ -71,3 +71,24 @@ test('the game calendar shows your other game and the clash', async ({ page }) =
   await expect(other.locator('.ucal-clash-line')).toContainText('Clashes with Age of Sojourn');
   await expect(other.getByRole('link', { name: 'Open in its calendar' })).toHaveAttribute('href', /\/games\/[^/]+\/calendar\?poll=/);
 });
+
+test.describe('seen from another time zone', () => {
+  // The browser is in London, the game in Prague (an hour ahead).
+  test.use({ timezoneId: 'Europe/London' });
+
+  test('a session shows in the viewer\'s zone, on the day it starts there, with the game\'s time in brackets', async ({ page, game }) => {
+    // 00:30 in Prague is 23:30 the evening before in London.
+    const session = await game.create({ date: dateFromToday(5), time: '00:30', duration: 240 });
+    await game.confirm(session);
+    await loginAs(page, 'adam');
+    await page.goto(`/games/${game.id}/calendar?session=${session.id}`);
+
+    const modal = page.locator('#calendarPage');
+    const card = modal.locator(`.panel-session[data-session="${session.id}"]`);
+    await expect(card.locator('.panel-session-time')).toHaveText(/^23:30–03:30 \(00:30–04:30 CES?T\)$/);
+    // The cell is on the evening before, with the local time only.
+    const evening = Number(dateFromToday(4).slice(8));
+    await expect(modal.locator('.calendar-day.is-selected .day-number').last()).toHaveText(String(evening));
+    await expect(modal.locator('.calendar-day.is-selected .day-time').filter({ hasText: '23:30' })).toHaveCount(1);
+  });
+});
