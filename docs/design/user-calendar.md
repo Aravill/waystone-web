@@ -16,7 +16,7 @@ Importing personal calendars (Google, iCloud, Outlook) is phase 2 and has its ow
 
 ## Time zones: always the viewer's time
 
-- Every session time on the site is shown in the viewer's time zone (the browser's): both calendars, Home (grid, Next session, Waiting for your reply, Coming up), the game page. When the session's zone differs from the viewer's in offset, the time carries the session zone's abbreviation (`zoneAbbr`), as today.
+- Every session time on the site is shown in the viewer's time zone (the browser's): both calendars, Home (grid, Next session, Waiting for your reply, Coming up), the game page. When the session's zone differs from the viewer's in offset, the day panel (and other places with room) adds the game's own time in brackets with its zone, as the game calendar writes it today (`sessionRangeWithZone`): "22:30–02:30 (23:30–03:30 CET)". Grid cells show the viewer's time only.
 - A session sits in the calendar on the day it **starts** in the viewer's zone, so it can move to another day than the one stored. A session running past midnight stays on its start day.
 - Legacy sessions with no `timezone` are shown as stored (they can't be converted).
 - Unchanged: notifications, Discord messages and the ICS feed (which carries the zone itself). Journal page titles and the journal page's date strip keep the **game's** date: a journal entry is a record of the game, so title and strip never disagree.
@@ -57,7 +57,7 @@ Importing personal calendars (Google, iCloud, Outlook) is phase 2 and has its ow
 ### Calendar page `/calendar`
 
 - New nav tab **Calendar** right after Home (Home, Calendar, Games, Codices), for every logged-in user.
-- Month with arrows, day panel on the right (below on narrow screens), filter chips: one per member game plus "Followed games". Chips are not remembered; every load shows everything.
+- Month with arrows, day panel on the right (below on narrow screens), filter chips: one per member game that is live or has an entry in the month shown, plus "Followed games". Chips are not remembered; every load shows everything. Hiding a game hides its entries but not its clashes: a clash line still names the hidden game.
 - Read and reply only: no date picking here.
 - Empty (no games): an empty month with "Join a game to see its sessions here" and a link to Games.
 
