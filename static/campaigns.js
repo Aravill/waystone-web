@@ -350,9 +350,42 @@ function campaignStatusClass(status) {
 // Small square avatar: uploaded picture, or the default letter. Linked to the profile unless link is false.
 // A person's dye (--dye-1 ... --dye-8), for their letter avatar; hashed from the user id.
 function userDye(id) {
+    return `var(--dye-${idHash(id) % 8 + 1})`;
+}
+
+// FNV-1a hash of an id, for picking a colour that stays the same everywhere.
+function idHash(id) {
     let h = 2166136261;
     for (const ch of String(id || '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-    return `var(--dye-${h % 8 + 1})`;
+    return h;
+}
+
+// A game's colour in the user calendar (--game-1 ... --game-6), hashed from the game id.
+function gameColour(id) {
+    return `var(--game-${idHash(id) % 6 + 1})`;
+}
+
+// Short name for a game in a calendar cell ("AoS", "LR"): the first letter or digit of each of the first words of the title,
+// skipping a leading "the/a/an", at most 3; a one-word title gives its first 3 characters. Games that come out the same get
+// 2, 3, ... after the first one (oldest first), so the short names of the games in allGames are all different.
+function gameShortName(game, allGames) {
+    const base = (g) => {
+        let words = String(g?.title || '').trim().split(/\s+/).filter(Boolean);
+        if (words.length > 1 && /^(the|a|an)$/i.test(words[0])) words = words.slice(1);
+        if (words.length === 0) return '?';
+        if (words.length === 1) return Array.from(words[0]).slice(0, 3).join('');
+        const letters = [];
+        for (const w of words) {
+            const m = w.match(/[\p{L}\p{N}]/u);
+            if (m) letters.push(m[0]);
+        }
+        return (letters.length ? letters : Array.from(words[0])).slice(0, 3).join('');
+    };
+    const mine = base(game);
+    const same = (allGames || []).filter((g) => base(g) === mine)
+        .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)) || String(a.id).localeCompare(String(b.id)));
+    const n = same.findIndex((g) => g.id === game?.id);
+    return n > 0 ? mine + (n + 1) : mine;
 }
 
 function userAvatarHtml(user, link = true) {
@@ -465,6 +498,33 @@ function timeWithZone(time, session) {
 // "18:00–22:00 CET"
 function sessionRangeWithZone(session) {
     return timeWithZone((session?.time || '') + '–' + getSessionEndTime(session), session);
+}
+
+// When a session starts, as a Date in the viewer's own zone: from its start_at instant (user calendar payload), else the stored
+// date and time read as local time (a legacy session without a timezone has no start_at-based meaning).
+function sessionStartDate(session) {
+    if (session.timezone && session.start_at) return new Date(session.start_at);
+    const [y, m, d] = String(session.date).split('-').map(Number);
+    const [hh, mm] = String(session.time || '00:00').split(':').map(Number);
+    return new Date(y, m - 1, d, hh || 0, mm || 0);
+}
+
+// Local YYYY-MM-DD of a Date.
+function dateKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+// Local HH:MM of a Date.
+function clockTime(date) {
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+// "(23:30–03:30 CET)", the game's own time, to put after the viewer's time; empty when the session has no zone or
+// the viewer's zone shows the same date and time.
+function sessionZoneNote(session, start) {
+    if (!session.timezone) return '';
+    if (dateKey(start) + ' ' + clockTime(start) === session.date + ' ' + session.time) return '';
+    return `(${sessionRangeWithZone(session)})`;
 }
 
 // "Fri, Nov 13" from a YYYY-MM-DD date.
