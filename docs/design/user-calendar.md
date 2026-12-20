@@ -35,7 +35,7 @@ Importing personal calendars (Google, iCloud, Outlook) is phase 2 and has its ow
 
 - Games are told apart by a **colour** and a **short name**, always both (colour alone fails for colour-blind people and in dark palettes). A game's banner colour stays its status dye (`gameDye`); the calendar colour is a separate thing.
 - **Colour:** a new token set `--game-1` … `--game-6` in every palette, light and dark blocks, chosen to stay clear of rubric ("you"), ochre (clash) and verdigris (Yes). The game picks one by hashing its id in the browser (same hash as `userDye`), nothing stored. Two games can share a colour; the short name separates them.
-- **Short name:** computed in the browser from the title: the first letter of each word, a leading The/A/An dropped, case kept as written, at most 3 letters (Age of Sojourn → AoS, The Lantern Road → LR). A one-word title gives its first three letters (Strahd → Str). When two of the viewer's games get the same short name, the later-created one gets 2, 3… (LR2).
+- **Short name:** computed in the browser from the title: the first letter of each word, a leading The/A/An dropped, case kept as written, at most 3 letters; a title of more than three words keeps only its capitalised words when at least two are left (Night at the Gilded Goose → NGG) (Age of Sojourn → AoS, The Lantern Road → LR). A one-word title gives its first three letters (Strahd → Str). When two of the viewer's games get the same short name, the later-created one gets 2, 3… (LR2).
 
 ## Pages
 

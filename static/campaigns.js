@@ -374,6 +374,11 @@ function gameShortName(game, allGames) {
         if (words.length > 1 && /^(the|a|an)$/i.test(words[0])) words = words.slice(1);
         if (words.length === 0) return '?';
         if (words.length === 1) return Array.from(words[0]).slice(0, 3).join('');
+        // A long title keeps its capitalised words: "Night at the Gilded Goose" is NGG, not Nat
+        if (words.length > 3) {
+            const caps = words.filter((w) => !/^\p{Ll}/u.test(w));
+            if (caps.length >= 2) words = caps;
+        }
         const letters = [];
         for (const w of words) {
             const m = w.match(/[\p{L}\p{N}]/u);
