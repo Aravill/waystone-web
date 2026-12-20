@@ -104,6 +104,7 @@ window.calendarPage = function () {
                     this.loadError = data.error || 'Failed to load game';
                     return;
                 }
+                this.localizeCampaign(data);
                 this.campaign = data;
                 this.notFound = false;
                 this.loadError = '';
@@ -253,7 +254,7 @@ window.calendarPage = function () {
                 }
                 const data = await response.json();
                 if (seq !== this.sessionsLoadSeq) return;
-                this.sessions = Array.isArray(data) ? data : [];
+                this.sessions = Array.isArray(data) ? localizeSessions(data) : [];
                 this.buildSessionMap();
                 this.sessionsMonth = `${year}-${month}`;
                 this.buildPollInfo();
@@ -289,9 +290,9 @@ window.calendarPage = function () {
             this.buildOthers();
         },
 
-        // Stored date and time (this calendar still shows stored times); no duration takes UCAL_FALLBACK_MIN.
+        // The real start (start_at, else the stored time as local, for a legacy session); no duration takes UCAL_FALLBACK_MIN.
         othRange(s, extra = {}) {
-            const start = sessionStartDate({ date: s.date, time: s.time });
+            const start = sessionStartDate(s);
             return { id: s.id, start, end: new Date(start.getTime() + (s.duration || UCAL_FALLBACK_MIN) * 60000), s, ...extra };
         },
 
@@ -380,12 +381,22 @@ window.calendarPage = function () {
             return e.s.status === 'Suggested' && e.s.poll_id ? `${base}?poll=${encodeURIComponent(e.s.poll_id)}` : `${base}?session=${encodeURIComponent(e.s.id)}`;
         },
 
+        // Every session time here is the viewer's (localizeSession). The game's "first unanswered" day is stored in the
+        // game's zone: move it to the day that session has for the viewer.
+        localizeCampaign(data) {
+            localizeSessions(data.upcoming_sessions);
+            const first = data.first_unanswered_session_date;
+            const hit = first && (data.upcoming_sessions || []).find((s) => (s.game_date ?? s.date) === first);
+            if (hit) data.first_unanswered_session_date = hit.date;
+        },
+
         // The game's own data holds every open poll across months, with replies; the month view holds only one month.
         async refreshCampaign() {
             try {
                 const response = await fetch(`/api/campaigns/${encodeURIComponent(this.currentCampaignId)}`);
                 if (!response.ok) return;
                 const data = await response.json();
+                this.localizeCampaign(data);
                 this.campaign = data;
                 this.buildPollInfo();
             } catch (error) {
@@ -525,7 +536,7 @@ window.calendarPage = function () {
 
         // "18:00–22:00 CET"
         getSessionTimeRangeZone(session) {
-            return sessionRangeWithZone(session);
+            return timeWithZone(`${session?.time || ''}–${this.getSessionEndTime(session)}`, session);
         },
 
         getSessionCounts(session) {
@@ -753,7 +764,7 @@ window.calendarPage = function () {
             if (!session) return;
             this.startPicking({
                 mode: 'new',
-                preset: { time: session.time, duration: Number(session.duration) || 240, timezone: session.timezone || getDefaultTimezone() }
+                preset: { time: gameSlot(session).time, duration: Number(session.duration) || 240, timezone: session.timezone || getDefaultTimezone() }
             });
         },
 
@@ -763,7 +774,7 @@ window.calendarPage = function () {
             this.startPicking({
                 mode: 'add',
                 pollId: info.id,
-                preset: { time: first.time, duration: Number(first.duration) || 240, timezone: first.timezone || getDefaultTimezone() }
+                preset: { time: gameSlot(first).time, duration: Number(first.duration) || 240, timezone: first.timezone || getDefaultTimezone() }
             });
         },
 

@@ -18,9 +18,9 @@
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=26"></script>
-    <script defer src="/static/campaigns.js?v=86"></script>
+    <script defer src="/static/campaigns.js?v=87"></script>
     <script defer src="/static/user-calendar.js?v=1"></script>
-    <script defer src="/static/calendar.js?v=12"></script>
+    <script defer src="/static/calendar.js?v=13"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="calendarPage()">
@@ -135,9 +135,9 @@
                                          @keydown.space.prevent="handleDayActivate(day)">
                                         <div class="day-number" x-show="!hasSession(day)" x-text="day.getDate()"></div>
                                         <!-- Your other games, faint (before the frame, so the hover pop-out covers them) -->
-                                        <div class="day-others" x-show="othCell(day).length > 0" :title="othCell(day).map((e) => e.game.title + ' ' + e.s.time).join(', ')">
+                                        <div class="day-others" x-show="othCell(day).length > 0" :title="othCell(day).map((e) => e.game.title + ' ' + clockTime(e.start)).join(', ')">
                                             <template x-for="o in othShown(day)" :key="o.id">
-                                                <span class="day-other" :style="'--g:' + othColour(o.s.campaign_id)"><span class="day-other-abbr" x-text="o.short"></span><span class="day-other-time" x-text="o.s.time"></span></span>
+                                                <span class="day-other" :style="'--g:' + othColour(o.s.campaign_id)"><span class="day-other-abbr" x-text="o.short"></span><span class="day-other-time" x-text="clockTime(o.start)"></span></span>
                                             </template>
                                             <span class="day-other-more" x-show="othMore(day) > 0">+<span x-text="othMore(day)"></span></span>
                                         </div>
