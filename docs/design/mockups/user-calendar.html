@@ -193,17 +193,17 @@ h3.h a { font: 400 .85rem var(--font-text); text-transform: none; letter-spacing
   <!-- ================= § 1 Home ================= -->
   <h2 class="sec">Home: aktuální měsíc</h2>
   <div class="sec-bar">Umístění
-    <span class="seg" data-ctl="homeplace"><button aria-pressed="true" data-v="side">A: boční sloupec</button><button aria-pressed="false" data-v="main">B: hlavní sloupec</button></span>
+    <span class="seg" data-ctl="homeplace"><button aria-pressed="true" data-v="main">B: hlavní sloupec (zvoleno)</button><button aria-pressed="false" data-v="side">A: boční sloupec</button></span>
     <span>Klikni na den.</span>
   </div>
   <div class="stage" data-stage>
-    <div class="hdr"><span class="logo">Waystone</span><nav><span class="on">Home</span><span>Games</span><span class="new">Calendar</span><span>Codices</span></nav><span class="me">Roy</span></div>
+    <div class="hdr"><span class="logo">Waystone</span><nav><span class="on">Home</span><span class="new">Calendar</span><span>Games</span><span>Codices</span></nav><span class="me">Roy</span></div>
     <div class="pg">
       <p class="eyebrow">Sunday, 20 December</p>
       <h2 class="page-title">Good evening, Roy</h2>
-      <div class="home-cols" id="homeCols">
+      <div class="home-cols main-cal" id="homeCols">
         <div class="home-main" id="homeMain">
-          <section id="homeMainCal" hidden>
+          <section id="homeMainCal">
             <h3 class="h">December <a href="#cal">Open calendar</a></h3>
             <div id="homeWide"></div>
             <div class="dayp" id="homeWideDay" style="margin-top:12px"></div>
@@ -225,7 +225,7 @@ h3.h a { font: 400 .85rem var(--font-text); text-transform: none; letter-spacing
           <section><h3 class="h">Previously</h3><p class="ghost">… beze změny</p></section>
         </div>
         <aside class="home-side" id="homeSide">
-          <section id="homeSideCal">
+          <section id="homeSideCal" hidden>
             <h3 class="h">December <a href="#cal">Open calendar</a></h3>
             <div id="homeCompact"></div>
             <div class="dayp" id="homeCompactDay" style="margin-top:12px"></div>
@@ -239,8 +239,8 @@ h3.h a { font: 400 .85rem var(--font-text); text-transform: none; letter-spacing
     </div>
   </div>
   <ul class="notes">
-    <li><b>A: boční sloupec</b> nahrazuje „Coming up“. Měsíc se do 340 px vejde jen jako proužky (buňka asi 46 px), časy a zkratky jsou až v seznamu pod ním. Na mobilu je boční sloupec až pod hlavním, takže by byl měsíc hodně dole.</li>
-    <li><b>B: hlavní sloupec</b> dává kalendáři první místo a buňky unesou čas a zkratku hry. Home se tím ale hodně mění: „Next session“ a „Waiting for your reply“ se posunou pod mřížku. Na mobilu by B bylo první, co člověk uvidí.</li>
+    <li><b>A: boční sloupec</b> (zamítnuto) by nahradil „Coming up“. Měsíc se do 340 px vejde jen jako proužky (buňka asi 46 px), časy a zkratky jsou až v seznamu pod ním. Na mobilu je boční sloupec až pod hlavním, takže by byl měsíc hodně dole.</li>
+    <li><b>B: hlavní sloupec (zvoleno)</b> dává kalendáři první místo a buňky unesou čas a zkratku hry. Home se tím ale hodně mění: „Next session“ a „Waiting for your reply“ se posunou pod mřížku. Na mobilu by B bylo první, co člověk uvidí.</li>
     <li>Pod mřížkou se ukazuje vybraný den. Bez kliknutí je vybrán dnešek, nebo nejbližší den, kde se něco děje (stejně jako dnes tlačítko Calendar skáče na první nezodpovězený měsíc). Odpovědět na poll jde přímo tady, bez odchodu z Home.</li>
     <li><b>Barvy her:</b> mock-up schválně bere stávající <code>--dye-1…8</code> (barvy avatarů). Přepni na Dark: v Bordeaux jsou to tmavé látkové tóny, které na tmavém pozadí skoro zmizí, a i ve světlém režimu jsou si podobné. Kalendář bude potřebovat vlastní sadu barev her (třeba 6 tónů, světlý a tmavý blok v každé paletě), které se nekříží s rubrikou („ty“), okrem (kolize) a verdigrisem (Yes). <span class="tag">k rozhodnutí</span></li>
     <li>Šipky měsíců na Home nejsou: Home ukazuje jen tento měsíc, posledních pár dní prosince si „půjčí“ první týden ledna. Listovat se dá na stránce Calendar. <span class="tag">k rozhodnutí</span></li>
@@ -253,7 +253,7 @@ h3.h a { font: 400 .85rem var(--font-text); text-transform: none; letter-spacing
     <span>Čipy her přepínají, co se ukazuje. V režimu DM klikni na dny, ať vidíš kolize navrhovaného času.</span>
   </div>
   <div class="stage" data-stage>
-    <div class="hdr"><span class="logo">Waystone</span><nav><span>Home</span><span>Games</span><span class="on">Calendar</span><span>Codices</span></nav><span class="me">Roy</span></div>
+    <div class="hdr"><span class="logo">Waystone</span><nav><span>Home</span><span class="on">Calendar</span><span>Games</span><span>Codices</span></nav><span class="me">Roy</span></div>
     <div class="pg">
       <p class="eyebrow">All your games</p>
       <h2 class="page-title">Calendar</h2>
@@ -287,7 +287,7 @@ h3.h a { font: 400 .85rem var(--font-text); text-transform: none; letter-spacing
     </div>
   </div>
   <ul class="notes">
-    <li><b>Nová položka v navigaci „Calendar“</b> mezi Games a Codices. Odkazy z notifikací a Discordu zůstávají v kalendáři hry (ten má kontext pollu), Calendar je „můj přehled“. <span class="tag">k rozhodnutí</span></li>
+    <li><b>Nová položka v navigaci „Calendar“</b> hned vpravo od Home (Home, Calendar, Games, Codices). Odkazy z notifikací a Discordu zůstávají v kalendáři hry (ten má kontext pollu), Calendar je „můj přehled“. <span class="tag">k rozhodnutí</span></li>
     <li><b>Buňka</b> ukazuje až tři položky (čas, zkratka hry, tvoje odpověď ✓ ? ✗), pak „+1 more“. Tři tlačítka Yes/Maybe/No jako v kalendáři hry se sem nevejdou, protože jeden den může mít polly ze dvou her. Odpovídá se v panelu dne vpravo.</li>
     <li><b>Kolize</b> se počítají jen mezi věcmi, kde opravdu sedíš u stolu: hry, kde jsi hráč nebo DM, ne zrušené sessions a ne followované hry. Session trvá podle hry, jinak 4 h. Poll proti potvrzené session je kolize, poll proti pollu taky (jen měkčí, obojí se ještě může změnit).</li>
     <li><b>DM navrhuje termíny</b> přímo tady: vybere hru a čas, klikne na dny a hned vidí, kde má sám něco jiného (okrová buňka). Ve fázi 2 by šlo přidat „2 ze 4 hráčů mají ten den něco“, jen pokud to hráči povolí.</li>
