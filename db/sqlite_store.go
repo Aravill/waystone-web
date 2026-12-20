@@ -1579,15 +1579,11 @@ func (s *SQLiteStore) GetSessionsByMonth(campaignID string, year int, month int)
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
 
-	// Format month range: YYYY-MM-01 to YYYY-MM-31
-	startDate := fmt.Sprintf("%04d-%02d-01", year, month)
-	nextMonth := month + 1
-	nextYear := year
-	if nextMonth > 12 {
-		nextMonth = 1
-		nextYear++
-	}
-	endDate := fmt.Sprintf("%04d-%02d-01", nextYear, nextMonth)
+	// The month padded by a day on each side: in the viewer's time zone a session can fall on the
+	// neighbouring day (and month), so the calendar needs the stored days around it too.
+	first := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.UTC)
+	startDate := first.AddDate(0, 0, -1).Format("2006-01-02")
+	endDate := first.AddDate(0, 1, 1).Format("2006-01-02")
 
 	query := `
 		SELECT id, campaign_id, date, time, duration, status, timezone, manual, guests, dm_absent, created_at, updated_at, poll_id
@@ -1679,6 +1675,7 @@ func scanSession(row interface {
 	if guests != "" && guests != "[]" {
 		_ = json.Unmarshal([]byte(guests), &session.Guests)
 	}
+	session.FillInstants()
 	return session, nil
 }
 

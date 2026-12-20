@@ -1,5 +1,7 @@
 package models
 
+import "time"
+
 type SessionStatus string
 
 const (
@@ -32,6 +34,38 @@ type CampaignSession struct {
 	Guests                   []string            `json:"guests,omitempty"`    // names of non-members who attended a manual session
 	DMAbsent                 bool                `json:"dm_absent,omitempty"` // the DM missed a manual session
 	CurrentUserParticipation ParticipationStatus `json:"current_user_participation,omitempty"`
+	StartAt                  string              `json:"start_at,omitempty"` // RFC3339 UTC instant of a zoned, non-manual session (FillInstants)
+	EndAt                    string              `json:"end_at,omitempty"`
 	CreatedAt                string              `json:"created_at"`
 	UpdatedAt                string              `json:"updated_at"`
+}
+
+// StartTime returns when the session begins; legacy sessions without a timezone are read as UTC.
+func (s CampaignSession) StartTime() (time.Time, bool) {
+	loc := time.UTC
+	if s.Timezone != "" {
+		l, err := time.LoadLocation(s.Timezone)
+		if err != nil {
+			return time.Time{}, false
+		}
+		loc = l
+	}
+	start, err := time.ParseInLocation("2006-01-02 15:04", s.Date+" "+s.Time, loc)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return start, true
+}
+
+// FillInstants sets StartAt and EndAt so the browser shows the session in the viewer's zone without converting
+// wall-clock times itself. Manual and legacy (no timezone) sessions get none: they are shown as stored.
+func (s *CampaignSession) FillInstants() {
+	s.StartAt, s.EndAt = "", ""
+	if s.Manual || s.Timezone == "" {
+		return
+	}
+	if start, ok := s.StartTime(); ok {
+		s.StartAt = start.UTC().Format(time.RFC3339)
+		s.EndAt = start.Add(time.Duration(s.Duration) * time.Minute).UTC().Format(time.RFC3339)
+	}
 }
