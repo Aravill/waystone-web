@@ -98,6 +98,9 @@ window.dashboardPage = function () {
                     open_to_join: data.open_to_join || [],
                     consent: data.consent || null
                 };
+                // Session times are the viewer's, not the game's.
+                const a = this.agenda;
+                [a.in_progress, a.ahead, a.previously, ...a.awaiting.map((p) => p.sessions)].forEach(localizeSessions);
                 this.now = Date.now();
                 this.loaded = true;
                 this.loadError = '';
@@ -240,10 +243,7 @@ window.dashboardPage = function () {
         },
 
         get zoneNote() {
-            const zones = [...new Set(this.comingUp.map((s) => zoneAbbr(s.timezone, s.date)).filter(Boolean))];
-            if (zones.length === 1) return `Times are shown in ${zones[0]}.`;
-            if (zones.length > 1) return "Times are shown in each game's own zone.";
-            return '';
+            return this.comingUp.some((s) => s.timezone) ? 'Times are shown in your time zone.' : '';
         },
 
         gameUrl(s) {
@@ -478,7 +478,7 @@ window.dashboardPage = function () {
 
         // "Began 18:00 CET, ends 22:00, 1h 20m left"
         nowWhen(s) {
-            return `Began ${timeWithZone(s.time, s)}, ends ${s.end_time}, ${this.timeLeft(s)}`;
+            return `Began ${timeWithZone(s.time, s)}, ends ${getSessionEndTime(s)}, ${this.timeLeft(s)}`;
         },
         timeLeft(s) {
             const minutes = Math.max(0, Math.ceil((new Date(s.end_at).getTime() - this.now) / 60000));

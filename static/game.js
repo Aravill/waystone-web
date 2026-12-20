@@ -180,6 +180,10 @@ window.gamePage = function () {
                     this.loadError = data.error || 'Failed to load game';
                     return;
                 }
+                // Session times are the viewer's, not the game's.
+                localizeSessions(data.upcoming_sessions);
+                localizeSessions(data.played_sessions);
+                localizeSession(data.next_session);
                 this.campaign = data;
                 if (!this.panelOpened) {
                     // Like the calendar: open on the first session awaiting a reply, otherwise on the company.
@@ -552,7 +556,7 @@ window.gamePage = function () {
             const d = this.entryDlg;
             if (!d.session || !this.campaign) return '';
             const name = d.name.trim().replace(/[[\]|]/g, '').replace(/\s+/g, ' ');
-            return this.campaign.title + ': ' + d.session.date + (name ? ' – ' + name : '');
+            return this.campaign.title + ': ' + gameSlot(d.session).date + (name ? ' – ' + name : '');
         },
         entryLabel(s) {
             return `Session ${s.number}, ${this.formatHeading(s.date, true)}, ${s.attendees.length} there` + (this.rowKind(s) === 'write' ? ', no entry yet. Write the entry' : '');
