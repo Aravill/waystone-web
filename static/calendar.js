@@ -56,6 +56,13 @@ window.calendarPage = function () {
         ...confirmDialogMixin(),
         sessionsMonth: '',
         sessionsLoadSeq: 0,
+        // The viewer's other games, faint in the cells (GET /api/calendar?exclude=this game), and the clashes with them.
+        othRaw: [],
+        othGames: [],
+        othByDay: {}, // YYYY-MM-DD -> the other games' entries, by start
+        othClash: {}, // entry id (this game's or another's) -> the entries of the other side that overlap it
+        othClashDays: {}, // YYYY-MM-DD -> true
+        othSeq: 0,
         showPending: localStorage.getItem('waystone-cal-pending') !== '0', // the "no reply yet" column of the day tallies
         cellVoting: {}, // session id -> true while a reply sent from a cell is in flight
 
@@ -238,6 +245,7 @@ window.calendarPage = function () {
             const year = this.currentCalendarDate.getFullYear();
             const month = String(this.currentCalendarDate.getMonth() + 1).padStart(2, '0');
             const seq = ++this.sessionsLoadSeq;
+            this.loadOtherGames(`${year}-${month}`);
             try {
                 const response = await fetch(`/api/campaigns/${this.currentCampaignId}/sessions?month=${year}-${month}`);
                 if (!response.ok) {
@@ -249,13 +257,127 @@ window.calendarPage = function () {
                 this.buildSessionMap();
                 this.sessionsMonth = `${year}-${month}`;
                 this.buildPollInfo();
+                this.buildOthers();
             } catch (error) {
                 if (seq !== this.sessionsLoadSeq) return;
                 this.showMessage('Error loading sessions: ' + error.message, 'error');
                 this.sessions = [];
                 this.sessionMap = {};
                 this.sessionsMonth = '';
+                this.buildOthers();
             }
+        },
+
+        // ---- The viewer's other games (faint in the cells, listed in the day panel) ----
+
+        // Fails quietly: the other games are context, the calendar works without them. A stale response is dropped.
+        async loadOtherGames(month) {
+            const seq = ++this.othSeq;
+            try {
+                const response = await fetch(`/api/calendar?month=${month}&exclude=${encodeURIComponent(this.currentCampaignId)}`);
+                if (!response.ok) throw new Error('request failed');
+                const data = await response.json();
+                if (seq !== this.othSeq) return;
+                this.othGames = data.games || [];
+                this.othRaw = data.sessions || [];
+            } catch (error) {
+                if (seq !== this.othSeq) return;
+                console.error('Other games not loaded:', error);
+                this.othGames = [];
+                this.othRaw = [];
+            }
+            this.buildOthers();
+        },
+
+        // Stored date and time (this calendar still shows stored times); no duration takes UCAL_FALLBACK_MIN.
+        othRange(s, extra = {}) {
+            const start = sessionStartDate({ date: s.date, time: s.time });
+            return { id: s.id, start, end: new Date(start.getTime() + (s.duration || UCAL_FALLBACK_MIN) * 60000), s, ...extra };
+        },
+
+        buildOthers() {
+            const byId = {};
+            for (const g of this.othGames) byId[g.id] = g;
+            const entries = this.othRaw
+                .filter((s) => ['dm', 'player'].includes(byId[s.campaign_id]?.role) && !s.manual)
+                .map((s) => {
+                    const range = this.othRange(s, { game: byId[s.campaign_id], short: gameShortName(byId[s.campaign_id], this.othGames), own: false });
+                    range.key = dateKey(range.start);
+                    return range;
+                })
+                .sort((a, b) => a.start - b.start);
+            const byDay = {};
+            for (const e of entries) (byDay[e.key] = byDay[e.key] || []).push(e);
+            this.othByDay = byDay;
+
+            // Clashes between this game's entries and the others', counted as on /calendar: not Cancelled, not your No.
+            const counts = (s) => s.status !== 'Cancelled' && s.current_user_participation !== 'Declined';
+            const ranges = [
+                ...this.sessions.filter(counts).map((s) => this.othRange(s, { own: true })),
+                ...entries.filter((e) => counts(e.s))
+            ];
+            const sideOf = {};
+            for (const r of ranges) sideOf[r.id] = r;
+            const clash = {};
+            const days = {};
+            for (const [id, list] of Object.entries(ucalClashes(ranges))) {
+                const across = list.filter((r) => r.own !== sideOf[id].own);
+                if (!across.length) continue;
+                clash[id] = across;
+                days[dateKey(sideOf[id].start)] = true;
+            }
+            this.othClash = clash;
+            this.othClashDays = days;
+        },
+
+        othOf(date) {
+            return this.othByDay[this.formatDateLocal(date)] || [];
+        },
+
+        // Cell: not cancelled, the first two, then "+N".
+        othCell(date) {
+            return this.othOf(date).filter((e) => e.s.status !== 'Cancelled');
+        },
+
+        othShown(date) {
+            return this.othCell(date).slice(0, 2);
+        },
+
+        othMore(date) {
+            return Math.max(0, this.othCell(date).length - 2);
+        },
+
+        othHasClash(date) {
+            return !!this.othClashDays[this.formatDateLocal(date)];
+        },
+
+        othTime(e) {
+            return e.s.duration > 0 ? `${clockTime(e.start)}–${clockTime(e.end)}` : clockTime(e.start);
+        },
+
+        othStatus(e) {
+            return e.s.status === 'Suggested' ? 'Poll' : e.s.status;
+        },
+
+        // "Clashes with Age of Sojourn, 18:00 (Confirmed)": for an entry of this game or of another one.
+        othClashLines(e) {
+            return (this.othClash[e.id] || []).map((r) => {
+                const game = r.own ? this.currentCampaignTitle : r.game.title;
+                return `Clashes with ${game}, ${clockTime(r.start)} (${r.s.status === 'Suggested' ? 'poll date' : r.s.status})`;
+            });
+        },
+
+        othReply(e) {
+            return { Accepted: 'You said Yes', Tentative: 'You said Maybe', Declined: 'You said No' }[e.s.current_user_participation] || '';
+        },
+
+        othColour(id) {
+            return gameColour(id);
+        },
+
+        othUrl(e) {
+            const base = '/games/' + encodeURIComponent(e.s.campaign_id) + '/calendar';
+            return e.s.status === 'Suggested' && e.s.poll_id ? `${base}?poll=${encodeURIComponent(e.s.poll_id)}` : `${base}?session=${encodeURIComponent(e.s.id)}`;
         },
 
         // The game's own data holds every open poll across months, with replies; the month view holds only one month.
