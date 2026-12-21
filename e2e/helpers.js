@@ -124,4 +124,10 @@ const test = base.test.extend({
   },
 });
 
-module.exports = { test, expect, loginAs, apiAs, sojournId, createSession, reply, deleteSession, dateFromToday, openCalendar, goToMonth };
+/** "25.12.2026", "Fri 25.12.2026" and "Friday 25.12.2026" for a YYYY-MM-DD day, as the site writes dates. */
+const plainDay = (ymd) => ymd.split('-').reverse().join('.');
+const weekday = (ymd, length) => new Date(ymd + 'T12:00:00').toLocaleDateString('en-US', { weekday: length });
+const shortDay = (ymd) => `${weekday(ymd, 'short')} ${plainDay(ymd)}`;
+const longDay = (ymd) => `${weekday(ymd, 'long')} ${plainDay(ymd)}`;
+
+module.exports = { plainDay, shortDay, longDay, test, expect, loginAs, apiAs, sojournId, createSession, reply, deleteSession, dateFromToday, openCalendar, goToMonth };

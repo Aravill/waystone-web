@@ -587,7 +587,7 @@ window.calendarPage = function () {
         },
 
         cellVoteLabel(session, kind, date) {
-            const day = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            const day = fmtDay(date);
             return `Reply ${CELL_VOTES[kind].word} to ${day}` + (this.isMyCellVote(session, kind) ? ' (your current reply)' : '');
         },
 
@@ -883,7 +883,7 @@ window.calendarPage = function () {
             this.pollRows = this.pickedDates.map((date) => kept[date] || { date, time: first.time, duration: first.duration });
             this.pollError = '';
             this.showPollDialog = true;
-            this.$nextTick(() => document.querySelector('#pollDialog .poll-row input[type="time"]')?.focus());
+            this.$nextTick(() => document.querySelector('#pollDialog .poll-row input')?.focus());
         },
 
         // Closes the dialog and keeps the picks.
@@ -932,9 +932,9 @@ window.calendarPage = function () {
 
         async submitPoll() {
             if (this.pollSubmitting || !this.picking || this.pollRows.length === 0) return;
-            const missing = this.pollRows.find((r) => !r.time);
+            const missing = this.pollRows.find((r) => !isClock(r.time));
             if (missing) {
-                this.pollError = `Set a start time for ${formatShortDate(missing.date)}.`;
+                this.pollError = `Set a start time for ${formatShortDate(missing.date)} as HH:MM, like 19:00.`;
                 return;
             }
             const add = this.picking.mode === 'add';
@@ -1016,9 +1016,9 @@ window.calendarPage = function () {
             return parseDateLocal(dateStr);
         },
 
-        // "Friday, Nov 20": dates are set in the text face, never the display face
+        // "Friday 20.11.2026": dates are set in the text face, never the display face
         formatDayHeading(date) {
-            return date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+            return fmtDay(date, 'long');
         },
 
         formatAgendaDate(session) {

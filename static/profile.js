@@ -195,7 +195,7 @@ window.profilePage = function() {
         get memberSince() {
             const ms = this.profile && this.profile.stats && this.profile.stats.member_since;
             if (!ms) return '\u2014';
-            return new Date(ms).toLocaleDateString('default', { month: 'short', year: 'numeric' });
+            return fmtDate(ms);
         },
 
         statusClass(status) {

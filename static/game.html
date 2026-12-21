@@ -8,9 +8,9 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EEEB">
-    <script src="/static/theme.js?v=28"></script>
+    <script src="/static/theme.js?v=29"></script>
     <link rel="stylesheet" href="/static/palettes.css?v=7">
-    <link rel="stylesheet" href="/static/styles.css?v=133">
+    <link rel="stylesheet" href="/static/styles.css?v=134">
     <link rel="stylesheet" href="/static/notifications.css?v=18">
     <link rel="stylesheet" href="/static/codex-books.css?v=2" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
@@ -18,11 +18,11 @@
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=26"></script>
-    <script defer src="/static/campaigns.js?v=88"></script>
+    <script defer src="/static/notifications.js?v=27"></script>
+    <script defer src="/static/campaigns.js?v=89"></script>
     <script defer src="/static/characters.js?v=7"></script>
     <script defer src="/static/codex-books.js?v=2"></script>
-    <script defer src="/static/game.js?v=29"></script>
+    <script defer src="/static/game.js?v=30"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="page-game" x-data="gamePage()">
@@ -324,16 +324,20 @@
                                         <p class="form-hint" x-show="!editingManual" x-text="formatDate(form.date)"></p>
                                         <div class="form-group" x-show="editingManual">
                                             <label for="recDate">Date</label>
-                                            <input id="recDate" type="date" :max="today" x-model="form.date">
+                                            <div class="date-field">
+                                                <input id="recDate" type="text" inputmode="numeric" autocomplete="off" placeholder="DD.MM.YYYY" :value="fmtDate(form.date)" @change="form.date = takeDay($el)">
+                                                <input class="date-field-native" type="date" tabindex="-1" aria-hidden="true" :max="today" x-model="form.date" x-ref="recDatePick">
+                                                <button type="button" class="date-field-btn" aria-label="Pick a date" @click="$refs.recDatePick.showPicker()"><svg viewBox="0 0 24 24" width="1.125rem" height="1.125rem" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg></button>
+                                            </div>
                                         </div>
                                         <div class="game-field-row" x-show="editingManual">
                                             <div class="form-group">
                                                 <label for="recStart">Start (optional)</label>
-                                                <input id="recStart" type="time" x-model="form.start">
+                                                <input id="recStart" type="text" inputmode="numeric" autocomplete="off" placeholder="HH:MM" :value="form.start" @change="form.start = takeClock($el)">
                                             </div>
                                             <div class="form-group">
                                                 <label for="recEnd">End (optional)</label>
-                                                <input id="recEnd" type="time" x-model="form.end">
+                                                <input id="recEnd" type="text" inputmode="numeric" autocomplete="off" placeholder="HH:MM" :value="form.end" @change="form.end = takeClock($el)">
                                             </div>
                                         </div>
                                         <div class="form-group">

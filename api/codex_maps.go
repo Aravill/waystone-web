@@ -577,7 +577,7 @@ func pinPage(w http.ResponseWriter, mapID string, pin models.MapPin) (models.Pag
 		return models.Page{}, "", nil, false
 	}
 	b := builtinTemplateByID("builtin:place", lang)
-	body := fillTemplate(b.Body, pin.Name, codexToday(lang))
+	body := fillTemplate(b.Body, pin.Name, codexToday())
 	if pin.Description != "" {
 		text, ok := linkUserMentions(w, pin.Description)
 		if !ok {

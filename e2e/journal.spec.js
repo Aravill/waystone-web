@@ -6,12 +6,6 @@ const env = require('./env');
 const PEOPLE = ['testy', 'roy', 'adam', 'simon', env.ADMIN_USERNAME];
 const CODEX = '5b7e9d21-8c3a-4f6e-a1d4-7c2e9b0f3a61'; // the demo codex, "The Karrow Marches"
 
-/** "Jan 2, 2026" for a YYYY-MM-DD date, the way the Session template writes {{date}}. */
-function templateDate(ymd) {
-  const [y, m, d] = ymd.split('-').map(Number);
-  return `${new Date(Date.UTC(y, m - 1, d)).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })} ${d}, ${y}`;
-}
-
 /**
  * Every test gets its own game, so none of them touches the seeded ones. testy is the DM (Edit on the
  * demo codex), roy a player with Edit, adam a player who can only See the codex, simon a logged-in
@@ -116,7 +110,7 @@ test.describe('the seeded journal', () => {
     await page.goto(`/codices/p/${three.journal.page_id}/journal`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Dark Waystone');
     await expect(page.locator('.cx-kicker', { hasText: 'Campaign journal' })).toContainText(`Campaign journal, Age of Sojourn, Session ${three.number}`);
-    await expect(page.locator('.cx-jmeta')).toContainText(new Date(three.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })); // shown like the game page
+    await expect(page.locator('.cx-jmeta')).toContainText(base.shortDay(three.date)); // shown like the game page
     await expect(page.locator('.codex-folder').filter({ hasText: 'Age of Sojourn: Campaign Journal' }).getByRole('link', { name: `${three.date} – The Dark Waystone` })).toBeVisible();
   });
 });
@@ -136,7 +130,7 @@ test.describe('writing an entry', () => {
     const journal = game.played_sessions[0].journal;
     expect(journal).toMatchObject({ title: `${world.title}: ${s.date}`, codex_id: CODEX, revisions: 1 });
     const payload = await world.pageOf('roy', journal.page_id);
-    expect(payload.page.body).toContain(`**Date:** ${templateDate(s.date)}`);
+    expect(payload.page.body).toContain(`**Date:** ${base.plainDay(s.date)}`);
     expect(payload.page.folder_path.map((f) => f.name)).toEqual([`${world.title}: Campaign Journal`]);
     expect(payload.session).toMatchObject({ number: 1, date: s.date, played: true, session_id: s.id });
     expect(payload.tags.map((t) => t.name)).toContain('session');
@@ -272,4 +266,22 @@ test.describe('after the entry exists', () => {
       data: { title: world.title, summary: 'A game for the journal tests', description: 'Test game', type: 'Campaign' },
     });
   });
+});
+
+test('a past session is recorded with a typed day-first date and 24-hour times', async ({ page, world }) => {
+  const day = dateFromToday(-20);
+  await loginAs(page, 'testy');
+  await page.goto('/games/' + world.id);
+  await page.getByRole('button', { name: '+ Record a past session' }).click();
+  await page.getByLabel('Date', { exact: true }).fill('31.02.2026');
+  await page.getByLabel('Start (optional)').fill('1930');
+  await page.getByLabel('End (optional)').fill('23');
+  await page.locator('.game-check input').first().check();
+  const save = page.locator('form.game-panel-state button[type=submit]');
+  await save.click();
+  await expect(page.getByText('Write the date as DD.MM.YYYY')).toBeVisible();
+  await expect(page.getByLabel('Start (optional)')).toHaveValue('19:30');
+  await page.getByLabel('Date', { exact: true }).fill(base.plainDay(day).replaceAll('.', ''));
+  await save.click();
+  await expect(page.locator('.game-entry-date', { hasText: base.shortDay(day) })).toBeVisible();
 });

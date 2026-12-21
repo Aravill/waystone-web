@@ -1,9 +1,8 @@
 // Recurring polls: the DM turns Repeat on for an open poll. With 21 days of lead time the next
 // cycle is already due, so it is posted at once with every date a week later.
-const { test, expect, loginAs, apiAs, sojournId, dateFromToday } = require('./helpers');
+const { test, expect, loginAs, apiAs, sojournId, dateFromToday, shortDay } = require('./helpers');
 const env = require('./env');
 
-const shortDay = (ymd) => new Date(ymd + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 test('repeat a poll: the next cycle is posted at once, and Stop ends it', async ({ page }) => {
     const admin = await apiAs(env.ADMIN_USERNAME);

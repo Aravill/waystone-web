@@ -8,9 +8,9 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EEEB">
-    <script src="/static/theme.js?v=28"></script>
+    <script src="/static/theme.js?v=29"></script>
     <link rel="stylesheet" href="/static/palettes.css?v=7">
-    <link rel="stylesheet" href="/static/styles.css?v=133">
+    <link rel="stylesheet" href="/static/styles.css?v=134">
     <link rel="stylesheet" href="/static/notifications.css?v=18">
     <link rel="stylesheet" href="/static/codex-books.css?v=2" data-turbo-track="dynamic">
     <link rel="stylesheet" href="/static/codex.css?v=75" data-turbo-track="dynamic">
@@ -19,16 +19,16 @@
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=26"></script>
-    <script defer src="/static/campaigns.js?v=88"></script>
+    <script defer src="/static/notifications.js?v=27"></script>
+    <script defer src="/static/campaigns.js?v=89"></script>
     <script defer src="/static/codex-editor.js?v=11"></script>
     <script defer src="/static/codex-graph.js?v=7"></script>
-    <script defer src="/static/codex-help.js?v=13"></script>
+    <script defer src="/static/codex-help.js?v=14"></script>
     <script defer src="/static/codex-books.js?v=2"></script>
     <script defer src="/static/codex-pins.js?v=1"></script>
     <script defer src="/static/codex-map.js?v=2"></script>
-    <script defer src="/static/codex-map-page.js?v=6"></script>
-    <script defer src="/static/codex.js?v=66"></script>
+    <script defer src="/static/codex-map-page.js?v=7"></script>
+    <script defer src="/static/codex.js?v=67"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -502,7 +502,7 @@
                         </header>
                         <p class="cx-sub" x-show="screen === 'page'" x-text="isTimeline ? tlSummary : isMap ? mapSummary : 'Revision ' + page.current_revision + ' · last edited by ' + page.updated_by_user.display_name + ' ' + formatStamp(page.updated_at)"></p>
                         <dl class="cx-jmeta" x-show="journal && screen === 'page'">
-                            <div><dt>Played</dt><dd x-text="journal ? parseDateLocal(journal.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : ''"></dd></div>
+                            <div><dt>Played</dt><dd x-text="journal ? fmtDay(journal.date) : ''"></dd></div>
                             <div><dt>At the table</dt><dd x-text="journalWho"></dd></div>
                             <div><dd><a :href="'/games/' + encodeURIComponent(journal ? journal.campaign_id : '')">Session in the game</a></dd></div>
                         </dl>

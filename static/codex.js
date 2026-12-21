@@ -570,12 +570,6 @@ function codexTemplateOutline(body) {
 // (docs/design/codex-language.md). The interface stays English.
 const CODEX_LANGUAGES = [{ id: 'en', name: 'English' }, { id: 'cs', name: 'Czech' }];
 
-// A day as the codex's language writes it (the server's codexDate, no-break spaces included).
-function codexDay(date, lang) {
-    if (lang === 'cs') return `${date.getDate()}.\u00a0${date.getMonth() + 1}.\u00a0${date.getFullYear()}`;
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
 // The / menu in the page editor: snippets, then each template's headings (templates with none are left out).
 // Labels and search words are English in every codex; cs is what is inserted in a Czech one.
 const CODEX_SNIPPETS = [
@@ -1901,10 +1895,10 @@ window.codexPage = function () {
             });
         },
         shortDate(iso) {
-            return new Date(iso).toLocaleDateString('default', { day: 'numeric', month: 'short' });
+            return fmtDate(iso);
         },
         formatStamp(iso) {
-            return new Date(iso).toLocaleString('default', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            return fmtStamp(iso);
         },
         sentence(text) {
             const t = String(text || '');
@@ -2791,7 +2785,7 @@ window.codexPage = function () {
         get addNotePreview() {
             const d = this.dlg;
             if (d.type !== 'addToPage') return '';
-            const day = codexDay(new Date(), this.codex ? this.codex.codex.language : 'en');
+            const day = fmtDate(new Date());
             return `_${day} · ${this.displayName}_\n${d.note.body}`;
         },
         async submitAddToPage(d) {
@@ -4931,7 +4925,7 @@ window.codexPage = function () {
             this.draftStatus = '';
             const stored = codexDraftFind(p.id);
             this.draftOffer = stored && (stored.body !== p.body || stored.note !== '')
-                ? { ...stored, time: new Date(stored.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }
+                ? { ...stored, time: fmtStamp(stored.at) }
                 : null;
             await this.navPromise;
             if (!window.createCodexEditor) return;
@@ -4979,7 +4973,7 @@ window.codexPage = function () {
             }
             const at = new Date();
             if (codexDraftWrite(this.page.id, d.base, { body: d.body, note: d.note, initial: d.initial.body, at: at.toISOString() })) {
-                this.draftStatus = 'Draft kept on this device at ' + at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                this.draftStatus = 'Draft kept on this device at ' + fmtTime(at);
             }
         },
         clearDraft() {

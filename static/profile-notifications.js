@@ -81,8 +81,7 @@ window.notificationSettingsPage = function() {
         },
 
         pushDeviceMeta(d) {
-            const day = (s) => new Date(s).toLocaleDateString([], { dateStyle: 'medium' });
-            return 'Added ' + day(d.created_at) + ', ' + (d.last_ok_at ? 'last reached ' + day(d.last_ok_at) : 'not reached yet');
+            return 'Added ' + fmtDate(d.created_at) + ', ' + (d.last_ok_at ? 'last reached ' + fmtDate(d.last_ok_at) : 'not reached yet');
         },
 
         async loadPush() {
@@ -201,7 +200,7 @@ window.notificationSettingsPage = function() {
 
         get discordErrorTime() {
             const t = this.discord && this.discord.dm_error_at ? new Date(this.discord.dm_error_at) : null;
-            return t && !isNaN(t) ? t.toLocaleString() : '';
+            return t && !isNaN(t) ? fmtStamp(t) : '';
         },
 
         async loadDiscord() {

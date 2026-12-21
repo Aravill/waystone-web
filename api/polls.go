@@ -100,7 +100,7 @@ func buildPollSessions(campaignID, pollID string, req pollRequest, now time.Time
 		if d.Duration < 1 || d.Duration > 1440 {
 			return nil, http.StatusBadRequest, "duration must be between 1 and 1440 minutes"
 		}
-		label := day.Format("Mon, Jan 2")
+		label := day.Format(dayLayout)
 		if seen[date] {
 			return nil, http.StatusBadRequest, label + " is picked twice"
 		}
@@ -138,11 +138,7 @@ func insertPollSessions(w http.ResponseWriter, campaignID string, sessions []mod
 	if err := db.CreatePollSessions(sessions); err != nil {
 		var taken *db.DayTakenError
 		if errors.As(err, &taken) {
-			label := taken.Date
-			if day, perr := time.Parse("2006-01-02", taken.Date); perr == nil {
-				label = day.Format("Mon, Jan 2")
-			}
-			writeJSONError(w, http.StatusConflict, label+" already has a session")
+			writeJSONError(w, http.StatusConflict, dayDate(taken.Date)+" already has a session")
 			return false
 		}
 		writeJSONError(w, http.StatusInternalServerError, "failed to create poll")

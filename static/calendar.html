@@ -8,19 +8,19 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EEEB">
-    <script src="/static/theme.js?v=28"></script>
+    <script src="/static/theme.js?v=29"></script>
     <link rel="stylesheet" href="/static/palettes.css?v=7">
-    <link rel="stylesheet" href="/static/styles.css?v=133">
+    <link rel="stylesheet" href="/static/styles.css?v=134">
     <link rel="stylesheet" href="/static/notifications.css?v=18">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
-    <script defer src="/static/notifications.js?v=26"></script>
-    <script defer src="/static/campaigns.js?v=88"></script>
-    <script defer src="/static/user-calendar.js?v=2"></script>
-    <script defer src="/static/calendar.js?v=14"></script>
+    <script defer src="/static/notifications.js?v=27"></script>
+    <script defer src="/static/campaigns.js?v=89"></script>
+    <script defer src="/static/user-calendar.js?v=3"></script>
+    <script defer src="/static/calendar.js?v=15"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="calendarPage()">
@@ -322,8 +322,8 @@
                     <div class="poll-rows-head" aria-hidden="true"><span>Date</span><span>Start</span><span>Length</span><span></span></div>
                     <template x-for="(r, i) in pollRows" :key="r.date">
                         <div class="poll-row">
-                            <span class="poll-row-date"><span x-text="formatShortDate(r.date)"></span><small x-text="r.date.slice(0, 4)"></small></span>
-                            <input type="time" required x-model="r.time" :aria-label="'Start on ' + formatShortDate(r.date)">
+                            <span class="poll-row-date"><span x-text="formatShortDate(r.date)"></span></span>
+                            <input type="text" inputmode="numeric" autocomplete="off" placeholder="HH:MM" required pattern="([01]\d|2[0-3]):[0-5]\d" title="24-hour time as HH:MM, like 19:00" :value="r.time" @change="r.time = takeClock($el)" :aria-label="'Start on ' + formatShortDate(r.date)">
                             <select :aria-label="'Length on ' + formatShortDate(r.date)" @change="r.duration = Number($event.target.value)">
                                 <template x-for="m in lengthOptions(r)" :key="m">
                                     <option :value="m" :selected="m === r.duration" x-text="lengthLabel(m)"></option>

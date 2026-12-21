@@ -83,17 +83,8 @@ func codexLanguage(w http.ResponseWriter, codexID string) (string, bool) {
 	return codex.Language, true
 }
 
-// codexDate writes a date in a codex's language. The Czech one has no-break spaces: it stays on one line,
-// and at the start of a line "23. 11. 2026" isn't taken for a numbered list by the editor.
-func codexDate(t time.Time, lang string) string {
-	if lang == models.LangCzech {
-		return t.Format("2.\u00a01.\u00a02006")
-	}
-	return t.Format("Jan 2, 2006")
-}
-
 // codexToday is the day {{date}} stands for.
-func codexToday(lang string) string { return codexDate(time.Now().UTC(), lang) }
+func codexToday() string { return time.Now().UTC().Format(dateLayout) }
 
 // fillTemplate applies the two placeholders in one pass, so a title that contains "{{date}}" stays as typed.
 func fillTemplate(body, title, date string) string {
@@ -140,7 +131,7 @@ func handleBuiltinTemplates(w http.ResponseWriter, r *http.Request) {
 			"id": builtinTemplatePrefix + t.ID, "name": t.Name, "description": t.Description, "tags": t.Tags, "body": t.Body,
 		})
 	}
-	writeJSON(w, http.StatusOK, map[string]interface{}{"language": lang, "templates": out, "today": codexToday(lang)})
+	writeJSON(w, http.StatusOK, map[string]interface{}{"language": lang, "templates": out, "today": codexToday()})
 }
 
 func codexTemplateObject(users map[string]*models.User, t models.CodexTemplate) map[string]interface{} {
@@ -316,7 +307,7 @@ func pageStart(w http.ResponseWriter, templateID, codexID, title, body string) (
 	if !ok {
 		return "", nil, false
 	}
-	return pageStartOn(w, templateID, codexID, lang, title, body, codexToday(lang))
+	return pageStartOn(w, templateID, codexID, lang, title, body, codexToday())
 }
 
 // pageStartOn is pageStart with the codex's language and the date {{date}} stands for (a journal page

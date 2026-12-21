@@ -96,8 +96,8 @@ const CODEX_HELP = [
     {
         id: 'templates',
         title: 'Templates',
-        intro: '<p>A new page can start from a template: eight built-in ones (Session, Character, Place and so on) and any your codex has saved. Choose one in the New page dialog. Two placeholders are filled in once, when the page is made: <code>{{title}}</code> becomes the page\'s title and <code>{{date}}</code> the day, written like "Nov 22, 2026". Nothing else in braces changes.</p>' +
-            '<p>The codex\'s language (Edit codex) decides the language of the built-in templates and how dates are written: a Czech codex gets "Sezení" and "22. 11. 2026". It changes new text only.</p>' +
+        intro: '<p>A new page can start from a template: eight built-in ones (Session, Character, Place and so on) and any your codex has saved. Choose one in the New page dialog. Two placeholders are filled in once, when the page is made: <code>{{title}}</code> becomes the page\'s title and <code>{{date}}</code> the day, written like "22.11.2026". Nothing else in braces changes.</p>' +
+            '<p>The codex\'s language (Edit codex) decides the language of the built-in templates: a Czech codex gets "Sezení", an English one "Session". It changes new text only.</p>' +
             '<ul><li>To make a template, use "Save as template" in a page\'s More menu, or Templates in the codex\'s left nav (people with Edit only).</li>' +
             '<li>A folder can start its new pages from a template: open the folder\'s menu and choose "New pages start from…". Pages made inside it, or in its sub-folders, preselect that template.</li></ul>',
         examples: [
@@ -159,7 +159,7 @@ const CODEX_HELP_UI = {
 // The Czech guide, by section id. It replaces a section's title, intro and examples; demos keep their GIF
 // (which shows the English interface) and take the alt text and caption by position. The interface is
 // English only, so the buttons and boxes it names stay English, in quotes. Examples link the Czech
-// made-up pages of codexHelpHtml and write dates as a Czech codex does (no-break spaces).
+// made-up pages of codexHelpHtml.
 const CODEX_HELP_CS = {
     text: {
         title: 'Text',
@@ -246,8 +246,8 @@ const CODEX_HELP_CS = {
     },
     templates: {
         title: 'Šablony',
-        intro: '<p>Nová stránka může začít ze šablony: z osmi vestavěných (Sezení, Postava, Místo a další) nebo z těch, které si uložil tvůj kodex. Vybereš ji v dialogu „New page“. Dva zástupné texty se vyplní jednou, při založení stránky: <code>{{title}}</code> se změní na název stránky a <code>{{date}}</code> na dnešní den, v českém kodexu ve tvaru „22.&nbsp;11.&nbsp;2026“. Nic jiného ve složených závorkách se nemění.</p>' +
-            '<p>Jazyk kodexu (v „Edit codex“) určuje jazyk vestavěných šablon a zápis dat: český kodex dostane šablonu „Sezení“ a datum „22.&nbsp;11.&nbsp;2026“, anglický „Session“ a „Nov 22, 2026“. Týká se jen nového textu; co už je napsané, se nezmění.</p>' +
+        intro: '<p>Nová stránka může začít ze šablony: z osmi vestavěných (Sezení, Postava, Místo a další) nebo z těch, které si uložil tvůj kodex. Vybereš ji v dialogu „New page“. Dva zástupné texty se vyplní jednou, při založení stránky: <code>{{title}}</code> se změní na název stránky a <code>{{date}}</code> na dnešní den ve tvaru „22.11.2026“. Nic jiného ve složených závorkách se nemění.</p>' +
+            '<p>Jazyk kodexu (v „Edit codex“) určuje jazyk vestavěných šablon: český kodex dostane šablonu „Sezení“, anglický „Session“. Týká se jen nového textu; co už je napsané, se nezmění.</p>' +
             '<ul><li>Šablonu vytvoříš přes „Save as template“ v menu „More“ na stránce, nebo v „Templates“ v levém panelu kodexu (jen s právem Edit).</li>' +
             '<li>Složka může zakládat nové stránky ze šablony: otevři menu složky a zvol „New pages start from…“. Stránky založené v ní nebo v jejích podsložkách pak mají tu šablonu předvybranou.</li></ul>',
         examples: [

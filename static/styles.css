@@ -3448,13 +3448,6 @@ select option {
     font-weight: 600;
 }
 
-.poll-row-date small {
-    display: block;
-    color: var(--muted);
-    font-size: 0.875rem;
-    font-weight: 400;
-}
-
 .modal-form .poll-row :is(input, select) {
     min-height: 2.5rem;
     padding: 0.5rem 0.625rem;
@@ -3477,6 +3470,42 @@ select option {
 .poll-row-x:hover {
     color: var(--rubric);
     border-color: var(--rubric);
+}
+
+/* A date is typed as DD.MM.YYYY; the button opens the browser's calendar on the unseen native field behind it. */
+.date-field {
+    position: relative;
+}
+
+.date-field-native {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.date-field-btn {
+    position: absolute;
+    inset: 1px 1px 1px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.date-field-btn:hover {
+    color: var(--rubric);
+}
+
+.date-field-btn:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
 }
 
 .poll-rows-under {
@@ -4122,7 +4151,7 @@ select option {
 
 .ahead-row {
     display: grid;
-    grid-template-columns: 7rem 7.75rem 7rem minmax(0, 1fr) auto;
+    grid-template-columns: 8.5rem 7.25rem 6.5rem minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.875rem;
     width: 100%;
@@ -4455,7 +4484,7 @@ select option {
     }
 
     .ahead-row {
-        grid-template-columns: 6.5rem 7rem 6.5rem minmax(0, 1fr) auto;
+        grid-template-columns: 8.25rem 6.75rem 6.25rem minmax(0, 1fr) auto;
         gap: 0.625rem;
     }
 }

@@ -413,10 +413,10 @@ const CONSENT_SCALE = [
     { value: 4, label: "I'm okay with it", short: 'Okay', glyph: '✓' }
 ];
 
-// "15 Dec" for a stored timestamp, '' when there is none.
+// "15.12.2026" for a stored timestamp, '' when there is none.
 function consentDay(iso) {
     const d = iso ? new Date(iso) : null;
-    return d && !isNaN(d) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+    return d && !isNaN(d) ? fmtDate(d) : '';
 }
 
 // An answer as a chip: glyph and number, never colour alone. 0 or undefined is "not answered".
@@ -570,9 +570,37 @@ function sessionZoneNote(session, start) {
     return `(${sessionRangeWithZone(session)})`;
 }
 
-// "Fri, Nov 13" from a YYYY-MM-DD date.
+// "Fri 13.11.2026" from a YYYY-MM-DD date.
 function formatShortDate(dateStr) {
-    return parseDateLocal(dateStr).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    return fmtDay(dateStr);
+}
+
+// Date and time fields are text fields: the browser's own ones follow its language, not the site's DD.MM.YYYY and
+// 24-hour clock. takeDay and takeClock read what was typed, tidy the field and return the stored form (YYYY-MM-DD,
+// HH:MM); text they can't read is returned as typed, which isDay and isClock refuse.
+function isDay(v) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(v) && dateKey(parseDateLocal(v)) === v;
+}
+function isClock(v) {
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+}
+// "25.12.2026", "25/12/2026", "5. 1. 2026" or "25122026"
+function takeDay(el) {
+    const text = el.value.trim();
+    const m = /^(\d{1,2})\s*[./-]\s*(\d{1,2})\s*[./-]\s*(\d{4})$/.exec(text) || /^(\d{2})(\d{2})(\d{4})$/.exec(text);
+    const day = m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : '';
+    if (!isDay(day)) return text;
+    el.value = fmtDate(day);
+    return day;
+}
+// "19:30", "19.30", "1930" or "19"
+function takeClock(el) {
+    const text = el.value.trim();
+    const m = /^(\d{1,2})(?:[:.]?(\d{2}))?$/.exec(text);
+    const clock = m ? `${m[1].padStart(2, '0')}:${m[2] || '00'}` : '';
+    if (!isClock(clock)) return text;
+    el.value = clock;
+    return clock;
 }
 
 // Session polls: a poll is the Suggested dates sharing a poll_id. These helpers take session objects and are shared by the calendar, game and Home pages.
@@ -587,15 +615,12 @@ function groupPolls(sessions) {
     return polls;
 }
 
-// "Dec 11–16" (en dash), or "Dec 28 – Jan 3" across months, from dates sorted by start.
+// "11.12.2026 – 16.12.2026", from dates sorted by start.
 function pollRangeLabel(dates) {
     if (!dates || dates.length === 0) return '';
     const first = dates[0];
     const last = dates[dates.length - 1];
-    const fmt = (d) => parseDateLocal(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    if (first.date === last.date) return fmt(first);
-    if (first.date.slice(0, 7) === last.date.slice(0, 7)) return `${fmt(first)}–${parseDateLocal(last.date).getDate()}`;
-    return `${fmt(first)} – ${fmt(last)}`;
+    return fmtDate(first.date) + (first.date === last.date ? '' : ' – ' + fmtDate(last.date));
 }
 
 // "A", "A and B", "A, B and C"
@@ -650,10 +675,10 @@ function repeatPatternLabel(slots, timezone, full) {
     return parts.join(', ') + (zone ? ' ' + zone : '');
 }
 
-// "New poll every week: Fri 19:00, Sat 14:00. Next posted Mon, Dec 1."
+// "New poll every week: Fri 19:00, Sat 14:00. Next posted Mon 01.12.2026."
 function repeatLine(schedule) {
     if (schedule.paused) return 'Repeating poll paused.';
-    const next = schedule.next_post_at ? new Date(schedule.next_post_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+    const next = schedule.next_post_at ? fmtDay(schedule.next_post_at) : '';
     return `New poll ${repeatEveryLabel(schedule.every_weeks)}: ${repeatPatternLabel(schedule.slots, schedule.timezone)}.` + (next ? ` Next posted ${next}.` : '');
 }
 
@@ -1000,7 +1025,7 @@ function signupsDialogMixin() {
         },
 
         formatSignupTime(ts) {
-            return ts ? new Date(ts).toLocaleString() : '—';
+            return ts ? fmtStamp(ts) : '—';
         },
 
         async setSignupStatus(userId, status) {

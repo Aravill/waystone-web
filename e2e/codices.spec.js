@@ -369,7 +369,7 @@ test.describe('Codices language', () => {
       await page.waitForURL(/\/edit$/);
       pageId = page.url().match(/\/p\/([^/]+)\//)[1];
       const { page: made } = await (await editor.get(`/api/codices/pages/${pageId}`)).json();
-      expect(made.body).toMatch(/^\*\*Datum:\*\* \d{1,2}\.\u00a0\d{1,2}\.\u00a0\d{4}\n/);
+      expect(made.body).toMatch(/^\*\*Datum:\*\* \d{2}\.\d{2}\.\d{4}\n/);
 
       // Built-in names are taken in both languages.
       for (const taken of ['Postava', 'Character']) {
@@ -1099,7 +1099,7 @@ test.describe('Codices quick notes and the Inbox', () => {
 
     const after = await (await editor.get(`/api/codices/pages/${id}`)).json();
     expect(after.page.current_revision).toBe(2);
-    expect(after.page.body).toMatch(/^Hello there\.\n\n_[A-Z][a-z]{2} \d{1,2}, \d{4} · .+_\nE2E appended thought$/);
+    expect(after.page.body).toMatch(/^Hello there\.\n\n_\d{2}\.\d{2}\.\d{4} · .+_\nE2E appended thought$/);
     const revs = await (await editor.get(`/api/codices/pages/${id}/revisions`)).json();
     expect(revs.revisions[0].note).toBe('Added a quick note');
     // Filing it again is a 404: the note is gone.

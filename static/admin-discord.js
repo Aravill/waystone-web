@@ -227,7 +227,7 @@ window.adminDiscordPage = function () {
 
         formatTime(s) {
             const t = new Date(s);
-            return isNaN(t) ? s : t.toLocaleString();
+            return isNaN(t) ? s : fmtStamp(t);
         },
 
         askConfirm({ title, message, confirmLabel }) {

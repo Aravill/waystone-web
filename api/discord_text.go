@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"strconv"
 	"strings"
-	"time"
 	"waystone-web/models"
 )
 
@@ -25,20 +24,20 @@ func discordWhen(d map[string]string) string {
 		u := strconv.FormatInt(start.Unix(), 10)
 		return "<t:" + u + ":F> (<t:" + u + ":R>)"
 	}
-	return mdEscape(strings.TrimSpace(d["date"] + " " + d["time"]))
+	return mdEscape(strings.TrimSpace(dayDate(d["date"]) + " " + d["time"]))
 }
 
-// plainWhen renders a session start as "Fri, Dec 11, 19:00 CET" in the session's own time zone
+// plainWhen renders a session start as "Fri 11.12.2026, 19:00 CET" in the session's own time zone
 // (no zone name when the session has none); without a parseable start it falls back to the text.
 func plainWhen(d map[string]string) string {
 	s := models.CampaignSession{Date: d["date"], Time: d["time"], Timezone: d["timezone"]}
 	if start, ok := sessionStart(s); ok {
 		if s.Timezone == "" {
-			return start.Format("Mon, Jan 2, 15:04")
+			return start.Format(dayTimeLayout)
 		}
-		return start.Format("Mon, Jan 2, 15:04 MST")
+		return start.Format(dayTimeLayout + " MST")
 	}
-	return strings.TrimSpace(d["date"] + " " + d["time"])
+	return strings.TrimSpace(dayDate(d["date"]) + " " + d["time"])
 }
 
 // textStyle is how notificationText escapes user text and writes a session's start.
@@ -52,22 +51,13 @@ var (
 	plainStyle   = textStyle{esc: func(s string) string { return s }, when: plainWhen}
 )
 
-// fmtDay is "Fri, Dec 11" from YYYY-MM-DD, like fmtDay in static/notifications.js.
-func fmtDay(ymd string, esc func(string) string) string {
-	t, err := time.Parse("2006-01-02", ymd)
-	if err != nil {
-		return esc(ymd)
-	}
-	return t.Format("Mon, Jan 2")
-}
-
 func dayList(dates string, esc func(string) string) string {
 	if dates == "" {
 		return ""
 	}
 	parts := strings.Split(dates, ",")
 	for i, p := range parts {
-		parts[i] = fmtDay(p, esc)
+		parts[i] = esc(dayDate(p))
 	}
 	return strings.Join(parts, ", ")
 }
@@ -131,7 +121,7 @@ func notificationText(n models.Notification, actor string, st textStyle) string 
 		return actor + " cancelled the session for " + title + " on " + when
 	case "poll_reminder":
 		if count > 1 {
-			return "The poll for " + title + " still needs your reply. First date: " + fmtDay(d["date"], mdEscape)
+			return "The poll for " + title + " still needs your reply. First date: " + mdEscape(dayDate(d["date"]))
 		}
 		return "The session suggested for " + title + " on " + when + " still needs your reply"
 	case "poll_complete":
