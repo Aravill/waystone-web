@@ -1430,7 +1430,8 @@ test.describe('Codices in-app navigation', () => {
     await page.evaluate(() => window.scrollTo(0, 500));
     const tabC = tabs(page).filter({ hasText: 'E2E nav C' }).locator('a');
     await expect(tabC).toBeInViewport();
-    await tabC.click();
+    const box = await tabC.boundingBox(); // a real mouse click: in Firefox, Playwright's click() scrolls the page first
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await expect(page.locator('h1.cx-title')).toHaveText('E2E nav C');
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await tabs(page).filter({ hasText: 'E2E nav A' }).locator('a').click();

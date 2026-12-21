@@ -59,18 +59,21 @@ Async work that outlives a click is bound to the page it started on (`uploadBatc
 
 ## Leaving with unsaved work
 
-`leaveBlocked` = not `saved` and (a dirty editor, an upload, an attachment or a map image upload under
-way). `navigate` asks `confirm('Leave this page? Changes you made may not be saved.')` before it
-touches history. Back/Forward cannot be stopped, so a refused one is undone with `history.go(delta)`
+Since `codex-tab-edits.md` unsaved text stays in its tab, so moving inside Codices asks only for what can't
+be kept: `leaveBusy` (an upload, an attachment or a map image upload under way) or a draft the browser
+refuses to store. `navigate` calls `confirmLeave` (`confirm('Leave this page? Changes you made may not be
+saved.')`) before it touches history. `leaveBlocked` is wider, for leaving Codices: it also counts any page with
+a draft (`dirtyPages`). Back/Forward cannot be stopped, so a refused one is undone with `history.go(delta)`
 (`undoPop`, using the entries' indexes) and the follow-up popstate is swallowed (`_ignorePop`). The
-`beforeunload` listener (a real unload) uses the same getter. Leaving for another area by Back asks
-too; by link the existing `turbo:before-visit` confirm does. The draft is written before leaving, so
-Leave keeps it (`codex-draft:` in localStorage, unchanged).
+`beforeunload` listener (a real unload) uses `leaveBlocked`. Leaving for another area by Back asks
+too; by link the existing `turbo:before-visit` confirm does, with the text from `leaveText()`. The draft is
+written before leaving, so Leave keeps it.
 
 ## Scroll and focus
 
 Scroll is remembered per history entry (`codexScrollMemo`, entry key = Turbo's restoration id, mirrored
-to sessionStorage `codex-scroll`, 100 entries) and per page tab (`codexTabScroll`, this visit only). The
+to sessionStorage `codex-scroll`, 100 entries) and per page, apart for reading and editing (`codexTabScroll`, sessionStorage `codex-tab-scroll`; an
+editor's position is the line at the top of the window). The
 memo follows the window's scroll (rAF-throttled) and is also written when a navigation starts; while a
 swap is being committed (`_scrollHold`) it is not written, or the restored position would be
 overwritten by the clamped one. After the commit, in a `requestAnimationFrame` (the new content needs
@@ -90,15 +93,17 @@ tabs (`applyTab`, `intent.tab`):
 
 | Gesture | Effect |
 | --- | --- |
-| Left click on a page link (body, tree, search result, graph card, crumb) | the tab of the page being left is **replaced**; with none (codex screen) a tab is added |
-| Page is already open in another tab | switch to that tab (no new one) |
+| Left click on a page link (body, tree, search result, graph card, crumb) | the tab of the page being left is **replaced**; with none (codex screen), or when that page has unsaved changes, a tab is added |
+| Page is already open in another tab | switch to that tab (no new one), and to its scroll |
+| Any of these to a page with unsaved changes | its editor opens with the unsaved text (`draftUrl`) |
 | Left click on a tab | switch (that tab's scroll comes back) |
 | Middle click on a link to a page of this codex | an **additional** tab in the background, no navigation (a brief highlight); a link elsewhere keeps the browser's behaviour |
-| Middle click on a tab, or its x | close it |
+| Middle click on a tab, or its x | close it; with unsaved changes ask "Discard your changes?" first |
 | Back/Forward | switch if the page is a tab, else replace the page left, else add |
 | Created, copied, moved, programmatic | add (or update the title if it is open) |
 
-At 6 tabs the oldest that is neither the current page nor the one just added is dropped. Closing the
+At 6 tabs the oldest that is neither the current page nor the one just added is dropped, but never one with
+unsaved changes. Closing the
 active tab navigates (history **replaced**) to its neighbour at once, not after the animation.
 
 ### Animations (none delays the swap; all off under `prefers-reduced-motion`; none on the first load)
@@ -135,6 +140,6 @@ active tab navigates (history **replaced**) to its neighbour at once, not after 
 
 The e2e suite, a new spec (`Codices in-app navigation`: a `window.__m` marker survives tree, tab,
 crumb, search, Back and Forward; left click replaces, middle click adds a background tab; Back
-restores the scroll; a dirty editor asks, Stay stays, Leave keeps the draft), and a browser run
+restores the scroll; an unsaved edit stays in its tab, see `codex-tab-edits.md`), and a browser run
 in Chromium and Firefox: no document load while navigating, Back/Forward into and out of the area, no
 console errors, global listeners flat over 20 navigations.

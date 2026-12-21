@@ -55,9 +55,14 @@ reload.
 
 ## Scroll per tab
 
+- **The tab strip stays on screen** (sticky under the top bar, on phones too). It used to scroll away with the page, so
+  switching a tab meant going to the top first, and the top is then what was remembered. What lands under a jump (headings,
+  timeline years, boxes, the editor's caret) keeps clear of both bars through `--cx-stick` and CodeMirror's `scrollMargins`.
 - Each tab remembers its position separately for reading and for editing, also over a reload (sessionStorage
   `codex-tab-scroll`). Before, it was only reading, only through a click on the tab, and lost on a reload.
 - A click in the tree, on a link or in search on a page that is open in another tab switches to that tab, so it
   brings its position back too. A link with a `#heading` still goes to the heading, and a page that is not open starts at the top.
 - The editor draws long text only around the visible part, so its position is kept as the line at the top of the
-  window, not as pixels alone.
+  window, not as pixels alone. While the editor isn't in yet the page is too short for the remembered position, and the
+  restore waits at the top: scrolling to the end of a short page that then grows leaves Firefox with the visible area
+  shifted from the page (`visualViewport.offsetTop` not 0) and both bars out of sight.
