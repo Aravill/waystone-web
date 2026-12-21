@@ -4151,7 +4151,7 @@ select option {
 
 .ahead-row {
     display: grid;
-    grid-template-columns: 7rem 7.75rem 7rem minmax(0, 1fr) auto;
+    grid-template-columns: 8.5rem 7.25rem 6.5rem minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.875rem;
     width: 100%;
@@ -4484,7 +4484,7 @@ select option {
     }
 
     .ahead-row {
-        grid-template-columns: 6.5rem 7rem 6.5rem minmax(0, 1fr) auto;
+        grid-template-columns: 8.25rem 6.75rem 6.25rem minmax(0, 1fr) auto;
         gap: 0.625rem;
     }
 }

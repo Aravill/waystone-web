@@ -52,7 +52,7 @@ test('a confirmed session reaches a subscribed player, and a bad endpoint is ref
     await expect.poll(async () => (await pushesOf(dev.fakeId)).some((p) => /confirmed the session/.test(p.payload.body)), { timeout: 15_000 }).toBe(true);
     const push = (await pushesOf(dev.fakeId)).find((p) => /confirmed the session/.test(p.payload.body));
     expect(push.payload.title).toBe('Age of Sojourn');
-    expect(push.payload.body).toMatch(/confirmed the session for "Age of Sojourn" on \w{3}, \w{3} \d+, 19:00 CES?T/);
+    expect(push.payload.body).toMatch(/confirmed the session for "Age of Sojourn" on \w{3} \d{2}\.\d{2}\.\d{4}, 19:00 CES?T/);
     expect(push.ttl).toBe('86400');
     expect(push.authorization).toMatch(/^vapid /);
 
