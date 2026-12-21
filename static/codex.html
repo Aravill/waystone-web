@@ -18,10 +18,10 @@
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
-    <script defer src="/static/turbo-glue.js?v=6"></script>
+    <script defer src="/static/turbo-glue.js?v=7"></script>
     <script defer src="/static/notifications.js?v=27"></script>
     <script defer src="/static/campaigns.js?v=89"></script>
-    <script defer src="/static/codex-editor.js?v=11"></script>
+    <script defer src="/static/codex-editor.js?v=12"></script>
     <script defer src="/static/codex-graph.js?v=7"></script>
     <script defer src="/static/codex-help.js?v=14"></script>
     <script defer src="/static/codex-books.js?v=2"></script>
@@ -152,7 +152,7 @@
                     </span>
                     <template x-for="t in tabRows" :key="t.k">
                         <span class="cx-tab" :data-k="t.k" :class="{ on: tabOn(t), closing: t.closing, 'cx-tab--in': tabAnim.k === t.k && tabAnim.kind === 'in', 'cx-tab--bg': tabAnim.k === t.k && tabAnim.kind === 'bg' }" :aria-hidden="t.closing ? 'true' : null">
-                            <a :href="pageUrl(t)" :aria-current="t.id === currentPageId ? 'page' : null" :tabindex="t.closing ? -1 : null"><span class="lbl" x-text="t.title"></span></a>
+                            <a :href="tabUrl(t)" :aria-current="t.id === currentPageId ? 'page' : null" :tabindex="t.closing ? -1 : null"><span class="lbl" x-text="t.title"></span><span class="cx-tab-star" title="Unsaved changes" x-show="!t.closing && tabDirty(t)"><span aria-hidden="true">*</span><span class="visually-hidden"> unsaved changes</span></span></a>
                             <button type="button" class="cx-tab-x" :aria-label="'Close the tab ' + t.title" :tabindex="t.closing ? -1 : null" @click="closeTab(t)">&times;</button>
                         </span>
                     </template>
@@ -166,7 +166,7 @@
                 <button type="button" class="cx-tabs-btn" x-show="canEdit" @click="openCreatePage()" aria-label="New page" title="New page">+</button>
                 <ul class="cx-tabs-list" x-show="tabsListOpen" x-cloak aria-label="All tabs">
                     <li><button type="button" :aria-current="screen === 'codex' ? 'page' : null" @click="tabsListOpen = false; navigate('/codices/c/' + encodeURIComponent(currentCodexId), { tab: 'switch' })">&#8962; Codex</button></li>
-                    <template x-for="t in tabs" :key="'l' + t.k"><li><button type="button" :aria-current="t.id === currentPageId ? 'page' : null" @click="tabsListOpen = false; navigate(pageUrl(t), { tab: 'switch' })" x-text="t.title"></button></li></template>
+                    <template x-for="t in tabs" :key="'l' + t.k"><li><button type="button" :aria-current="t.id === currentPageId ? 'page' : null" @click="tabsListOpen = false; navigate(tabUrl(t), { tab: 'switch' })"><span x-text="t.title"></span><span class="cx-tab-star" x-show="tabDirty(t)"><span aria-hidden="true">*</span><span class="visually-hidden"> unsaved changes</span></span></button></li></template>
                 </ul>
             </nav>
 
@@ -185,6 +185,16 @@
                 </div>
                 <template x-if="notFound">
                     <p>That page or codex could not be found. It may have been deleted. <a href="/codices">Back to the codices</a></p>
+                </template>
+                <template x-if="lostDraft">
+                    <section class="notice cx-lost" aria-label="Unsaved changes">
+                        <p x-text="notFound ? 'You had unsaved changes on this page. Your text is still here, so copy it somewhere safe.' : 'You have unsaved changes on this page, but you can no longer edit it. Copy your text somewhere safe.'"></p>
+                        <textarea rows="10" readonly aria-label="Your unsaved text" :value="lostDraft ? lostDraft.body : ''"></textarea>
+                        <div class="form-foot">
+                            <button type="button" class="btn btn--danger btn--sm" @click="askDiscardLost()">Discard</button>
+                            <button type="button" class="btn btn--action btn--sm" @click="copyLost()">Copy text</button>
+                        </div>
+                    </section>
                 </template>
 
                 <div class="message journal-message" :class="messageType" x-show="messageVisible" role="status"><span x-text="messageText"></span><button type="button" class="message-undo" x-show="messageAction" @click="runMessageAction()" x-text="messageAction && messageAction.label"></button></div>
@@ -652,11 +662,6 @@
                                 <button type="button" class="btn btn--action" :disabled="busy" @click="saveOnTop()">Save mine on top</button>
                                 <a class="text-link" target="_blank" rel="noopener" :href="pageUrl(page, '/history') + '?r=' + (conflict ? conflict.latest.number : '')" x-text="'Open revision ' + (conflict ? conflict.latest.number : '') + ' in a new tab'"></a>
                             </div>
-                        </div>
-                        <div class="restore" role="status" x-show="draftOffer">
-                            <p>You have unsaved changes from <span x-text="draftOffer ? draftOffer.time : ''"></span>, kept on this device.</p>
-                            <button type="button" class="btn btn--danger btn--sm" @click="askDiscardDraftOffer()">Discard</button>
-                            <button type="button" class="btn btn--action btn--sm" @click="restoreDraft()">Restore them</button>
                         </div>
                         <form class="edit-form" @submit.prevent="save()" novalidate>
                             <div class="field">

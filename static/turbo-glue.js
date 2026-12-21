@@ -25,11 +25,12 @@
     });
 
     // Pages guard unsaved work with beforeunload, which a Turbo visit never fires: ask them the same
-    // question first (their handlers call preventDefault when something would be lost).
+    // question first (their handlers call preventDefault when something would be lost, and may put their own
+    // question into detail.text).
     document.addEventListener('turbo:before-visit', (event) => {
-        const probe = new Event('beforeunload', { cancelable: true });
+        const probe = new CustomEvent('beforeunload', { cancelable: true, detail: { text: 'Leave this page? Changes you made may not be saved.' } });
         window.dispatchEvent(probe);
-        if (probe.defaultPrevented && !window.confirm('Leave this page? Changes you made may not be saved.')) {
+        if (probe.defaultPrevented && !window.confirm(probe.detail.text)) {
             event.preventDefault();
         }
     });

@@ -1478,6 +1478,16 @@ button.wikilink {
     text-overflow: ellipsis;
 }
 
+/* Unsaved changes in this tab's page */
+.cx-tab-star {
+    flex: none;
+    margin-left: 0.25rem;
+    color: var(--rubric);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
 /* The old label while a replaced tab swaps to the new one (codex.js cueRelabel). */
 .cx-tab .ghost {
     position: absolute;
@@ -4459,31 +4469,6 @@ a.tl-title:hover {
     }
 }
 
-/* Restore banner: a local draft differs from the page */
-.restore {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
-    margin: 1rem 0;
-    padding: 0.625rem 0.875rem;
-    border: 1px solid var(--ochre);
-    border-left: 4px solid var(--ochre);
-    background: color-mix(in srgb, var(--ochre) 10%, var(--bg));
-    font-size: 0.9rem;
-}
-
-.restore p {
-    margin: 0;
-    flex: 1 1 16rem;
-}
-
-.restore button {
-    flex: none;
-    width: auto;
-    margin: 0;
-}
-
 /* Live lists: {{list ...}} in a page body, drawn from the codex payload */
 .cx-live {
     margin: 0.25rem 0 1.25rem;
@@ -4595,6 +4580,15 @@ a.tl-title:hover {
     padding-bottom: 0.5rem;
 }
 
+/* Unsaved text of a page that is gone, or that the reader may no longer edit */
+.cx-lost textarea {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin: 0.75rem 0;
+    font-size: 0.875rem;
+}
+
 /* Create the missing pages after a save */
 .cx-cm-list {
     list-style: none;
@@ -4689,6 +4683,7 @@ a.tl-title:hover {
     .cx-cm-list li > select,
     .cx-cm-off {
         grid-column: 1;
+        width: calc(100% - 2.125rem);
         margin-left: 2.125rem;
     }
 

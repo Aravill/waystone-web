@@ -706,22 +706,22 @@ test.describe('Codices local drafts', () => {
     await expect(page.getByText('Draft kept on this device')).toBeVisible();
   }
 
-  test('a draft is restored after a reload and gone after saving', async ({ page }) => {
+  test('unsaved text is back after a reload and its draft is gone after saving', async ({ page }) => {
     await loginAs(page, 'roy');
     await page.goto(editUrl);
     await typeAndWait(page, 'Half written thought');
 
     await page.reload();
-    await expect(page.getByText('You have unsaved changes from')).toBeVisible();
-    await page.getByRole('button', { name: 'Restore them' }).click();
     await expect(page.locator('.cm-content')).toContainText('Half written thought');
-    await expect(page.getByText('You have unsaved changes from')).toBeHidden();
+    await expect(page.getByText('Unsaved changes from')).toBeVisible();
+    await expect(page.locator('.cx-tab[data-k] .cx-tab-star')).toBeVisible();
 
     await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.waitForURL(/saved=/);
+    await expect(page.locator('.codex-text')).toContainText('Half written thought');
+    await expect(page.locator('.cx-tab[data-k] .cx-tab-star')).toBeHidden();
     await page.goto(editUrl);
     await expect(page.locator('.cm-content')).toContainText('Half written thought');
-    await expect(page.getByText('You have unsaved changes from')).toBeHidden();
+    await expect(page.getByText('Unsaved changes from')).toBeHidden();
   });
 
   test('a draft on an older revision opens the conflict panel on save', async ({ page }) => {
@@ -734,7 +734,6 @@ test.describe('Codices local drafts', () => {
     expect(saved.status(), 'other save').toBe(201);
 
     await page.reload();
-    await page.getByRole('button', { name: 'Restore them' }).click();
     await expect(page.locator('.cm-content')).toContainText('My side of the story');
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.locator('.conflict')).toBeVisible();
@@ -750,7 +749,9 @@ test.describe('Codices local drafts', () => {
     await page.getByRole('button', { name: 'Yes' }).click();
     await page.waitForURL(new RegExp(`/codices/p/${pageId}/e2e-drafts-page$`));
     await page.goto(editUrl);
-    await expect(page.getByText('You have unsaved changes from')).toBeHidden();
+    await expect(page.locator('.cm-content')).toBeVisible();
+    await expect(page.locator('.cm-content')).not.toContainText('Not wanted');
+    await expect(page.getByText('Unsaved changes from')).toBeHidden();
   });
 });
 
@@ -1421,25 +1422,108 @@ test.describe('Codices in-app navigation', () => {
     expect(await marker(), 'no document load happened').toBe(1);
   });
 
-  test('leaving an unsaved edit asks first; Stay keeps it, Leave keeps the draft', async ({ page }) => {
+  test('an unsaved edit stays in its tab while another page is read, and saves later', async ({ page }) => {
+    const asked = [];
+    let accept = true;
+    page.on('dialog', (d) => { asked.push(d.message()); return accept ? d.accept() : d.dismiss(); });
     await loginAs(page, 'roy');
-    await page.goto(urlOf('b', 'e2e-nav-b', '/edit'));
+    await page.goto(urlOf('a', 'e2e-nav-a', '/edit'));
     await page.evaluate(() => { window.__m = 1; });
+    const star = (title) => tabs(page).filter({ hasText: title }).locator('.cx-tab-star');
+    const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
+    await expect(star('E2E nav A')).toBeHidden();
     await page.locator('.cm-content').click();
-    await page.keyboard.type('Unsaved words');
-    await expect(page.getByText('Draft kept on this device')).toBeVisible();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(' Unsaved words');
+    await expect(star('E2E nav A')).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 700));
+    await expect.poll(scrollY).toBeGreaterThan(500);
+    const at = await scrollY();
 
-    page.once('dialog', (d) => d.dismiss());
-    await treeLink(page, 'E2E nav C').click();
-    await expect(page).toHaveURL(new RegExp(`/codices/p/${ids.b}/e2e-nav-b/edit`));
-    await expect(page.locator('.cm-content')).toContainText('Unsaved words');
-
-    page.once('dialog', (d) => d.accept());
+    // Straight on to another page, with the last keystrokes not yet written: a tab next to it, nothing asked.
     await treeLink(page, 'E2E nav C').click();
     await expect(page.locator('h1.cx-title')).toHaveText('E2E nav C');
-    expect(await page.evaluate(() => window.__m)).toBe(1);
+    await expect(tabs(page)).toHaveCount(2);
+    await expect(star('E2E nav A')).toBeVisible();
+    await expect(star('E2E nav C')).toBeHidden();
+    expect(asked, 'nothing is asked inside Codices').toEqual([]);
 
+    // Its tab goes back to the text, the place, the cursor and the undo history.
+    await tabs(page).filter({ hasText: 'E2E nav A' }).locator('a').click();
+    await expect(page).toHaveURL(new RegExp(`/codices/p/${ids.a}/e2e-nav-a/edit$`));
+    await expect.poll(scrollY).toBeGreaterThan(at - 30);
+    expect(await scrollY()).toBeLessThan(at + 30);
+    await expect(page.locator('.cm-editor')).toHaveClass(/cm-focused/);
+    await page.keyboard.type(' and more');
+    await expect(page.locator('.cm-content')).toContainText('Unsaved words and more');
+
+    // Read shows the saved page; from another page the tree leads back to the unsaved text.
+    await page.getByRole('link', { name: 'Read', exact: true }).click();
+    await expect(page.locator('.codex-text')).toContainText('Paragraph 0');
+    await expect(page.locator('.codex-text')).not.toContainText('Unsaved words');
+    await expect(star('E2E nav A')).toBeVisible();
+    await treeLink(page, 'E2E nav C').click();
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav C');
+    await treeLink(page, 'E2E nav A').click();
+    await expect(page.locator('.cm-content')).toBeVisible();
+    await expect(tabs(page)).toHaveCount(2);
+
+    // Leaving Codices asks, and says where the unsaved text is.
+    expect(await page.evaluate(() => window.__m), 'no document load happened').toBe(1);
+    expect(asked).toEqual([]);
+    accept = false;
+    await page.locator('.nav-bar a', { hasText: 'Games' }).click();
+    await expect.poll(() => asked.length).toBe(1);
+    expect(asked[0]).toContain('unsaved changes in “E2E nav A”');
+    await expect(page.locator('.cm-content')).toBeVisible();
+    accept = true;
+
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.locator('.codex-text')).toContainText('Unsaved words and more');
+    await expect(star('E2E nav A')).toBeHidden();
+  });
+
+  test('closing a tab with unsaved changes asks, and Yes throws them away', async ({ page }) => {
+    await loginAs(page, 'roy');
     await page.goto(urlOf('b', 'e2e-nav-b', '/edit'));
-    await expect(page.getByText('You have unsaved changes from')).toBeVisible();
+    await page.locator('.cm-content').click();
+    await page.keyboard.type('Not for long');
+    await treeLink(page, 'E2E nav C').click();
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav C');
+    const close = page.getByRole('button', { name: 'Close the tab E2E nav B' });
+
+    await close.click();
+    await expect(page.getByText('Discard your changes?')).toBeVisible();
+    await page.getByRole('button', { name: 'No', exact: true }).click();
+    await expect(tabs(page)).toHaveCount(2);
+    await close.click();
+    await page.getByRole('button', { name: 'Yes', exact: true }).click();
+    await expect(tabs(page)).toHaveCount(1);
+
+    await treeLink(page, 'E2E nav B').click();
+    await expect(page.locator('.codex-text')).toContainText('Page B.'); // the page, not an editor
+    await expect(tabs(page).locator('.cx-tab-star')).toBeHidden();
+  });
+
+  test('the side panels change width, hide to a strip and stay so after a reload', async ({ page }) => {
+    await loginAs(page, 'roy');
+    await page.goto(urlOf('b', 'e2e-nav-b'));
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav B');
+    const width = (sel) => page.locator(sel).evaluate((el) => Math.round(el.getBoundingClientRect().width));
+    const before = await width('.cx-nav');
+    const grip = await page.locator('.cx-edge--nav .cx-edge-grip').boundingBox();
+    await page.mouse.move(grip.x + 4, 400);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + 104, 400, { steps: 4 });
+    await page.mouse.up();
+    expect(Math.abs((await width('.cx-nav')) - before - 100)).toBeLessThan(3);
+
+    await page.getByRole('button', { name: 'Hide the side panel' }).click();
+    await expect(page.getByRole('button', { name: 'Show the side panel' })).toBeVisible();
+    await page.reload();
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav B');
+    expect(Math.abs((await width('.cx-nav')) - before - 100)).toBeLessThan(3);
+    await page.getByRole('button', { name: 'Show the side panel' }).click();
+    await expect(page.getByRole('heading', { name: 'Linked from' })).toBeVisible();
   });
 });
