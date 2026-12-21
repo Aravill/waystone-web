@@ -1214,7 +1214,8 @@ test.describe('Codices link from selection', () => {
     await expect(dlg.getByLabel('Create E2E Born Here')).toBeChecked();
     await dlg.getByLabel('Create E2E Not Born').uncheck();
     await dlg.getByLabel('Template for E2E Born Here').selectOption({ label: 'Character' });
-    await dlg.getByRole('button', { name: 'Save and create' }).click();
+    await expect(dlg.getByText('Stays a wanted page').filter({ visible: true })).toHaveCount(1);
+    await dlg.getByRole('button', { name: 'Save and create 1', exact: true }).click();
     await page.waitForURL(/created=1/);
 
     const list = await (await editor.get(`/api/codices/c/${codex.id}`)).json();
@@ -1520,6 +1521,24 @@ test.describe('Codices in-app navigation', () => {
     await treeLink(page, 'E2E nav B').click();
     await expect(page.locator('.codex-text')).toContainText('Page B.'); // the page, not an editor
     await expect(tabs(page).locator('.cx-tab-star')).toBeHidden();
+  });
+
+  test('unsaved text survives another window cancelling the same page', async ({ page, context }) => {
+    await loginAs(page, 'roy');
+    const other = await context.newPage();
+    await other.goto(urlOf('b', 'e2e-nav-b', '/edit'));
+    await expect(other.locator('.cm-content')).toBeVisible();
+    await page.goto(urlOf('b', 'e2e-nav-b', '/edit'));
+    await page.locator('.cm-content').click();
+    await page.keyboard.type('Precious words');
+    await expect(page.getByText('Draft kept on this device')).toBeVisible();
+    await other.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(other.locator('.codex-text')).toContainText('Page B.');
+    await other.close();
+    await treeLink(page, 'E2E nav C').click();
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav C');
+    await treeLink(page, 'E2E nav B').click();
+    await expect(page.locator('.cm-content')).toContainText('Precious words');
   });
 
   test('the side panels change width, hide to a strip and stay so after a reload', async ({ page }) => {

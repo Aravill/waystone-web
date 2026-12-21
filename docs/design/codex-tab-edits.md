@@ -49,6 +49,11 @@ reload.
 - **What still asks inside Codices:** a running upload, and unsaved text when the browser refuses to store the draft.
 - **Someone else saved meanwhile:** as before, Save answers with the conflict panel.
 - **Save, then leave before it is finished:** the save still counts for the page it started on; a toast says how it ended.
+  Text typed while a save runs stays in the editor as unsaved.
+- **The same page in two windows:** they share one draft. Saving or cancelling in one window drops only the draft that
+  window wrote or loaded, and leaving the editor writes the draft again if it is gone. When the other window wrote a newer
+  text, that one is shown and Undo brings back this window's.
+- **A codex that is gone:** its tabs are no longer asked about; the text stays at the page's address for its 30 days.
 - **The page was deleted, or the right to edit it lost:** the unsaved text is shown read-only with Copy text and Discard, and
   its tab stays until then.
 - **Lifetime:** as before, 30 days and the 20 newest drafts, per browser.

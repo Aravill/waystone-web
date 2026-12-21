@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="/static/styles.css?v=134">
     <link rel="stylesheet" href="/static/notifications.css?v=18">
     <link rel="stylesheet" href="/static/codex-books.css?v=2" data-turbo-track="dynamic">
-    <link rel="stylesheet" href="/static/codex.css?v=77" data-turbo-track="dynamic">
+    <link rel="stylesheet" href="/static/codex.css?v=78" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
     <!-- Turbo Drive: scripts live in <head> (deferred) so a page change never runs one twice; see turbo-glue.js -->
@@ -28,7 +28,7 @@
     <script defer src="/static/codex-pins.js?v=1"></script>
     <script defer src="/static/codex-map.js?v=2"></script>
     <script defer src="/static/codex-map-page.js?v=7"></script>
-    <script defer src="/static/codex.js?v=69"></script>
+    <script defer src="/static/codex.js?v=70"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="journal-page codex-page" x-data="codexPage()">
@@ -1156,7 +1156,7 @@
                                         <template x-for="t in dlg.templates" :key="t.id"><option :value="t.id" x-text="t.name" :selected="t.id === r.tplId"></option></template>
                                     </select>
                                     <p class="cx-cm-note" x-show="r.done">Created.</p>
-                                    <p class="cx-cm-note cx-cm-note--error" role="alert" x-show="r.error" x-text="r.error"></p>
+                                    <p class="cx-cm-note cx-cm-note--error" role="alert" x-show="r.on && r.error" x-text="r.error"></p>
                                 </li>
                             </template>
                         </ul>

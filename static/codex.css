@@ -503,14 +503,17 @@ button.wikilink {
 /* Shell: left nav, main column, right rail. The two panels can be dragged (--nav-w, --rail-w, set by codex.js) and
    hidden (.nav-off, .rail-off: a strip with an arrow stays). */
 .cx-shell {
-    --nav-col: min(var(--nav-w, 17rem), 40vw);
-    --rail-col: min(var(--rail-w, 17.5rem), 40vw);
+    /* The panels get narrower (to 11 and 13rem, as in CODEX_PANELS) before the text gets under 24rem */
+    --nav-col: var(--nav-w, 17rem);
+    --rail-col: var(--rail-w, 17.5rem);
+    --nav-track: minmax(min(11rem, var(--nav-col)), var(--nav-col));
+    --main-track: minmax(min(24rem, 100vw - 30rem), 1fr);
     --strip-w: 1.75rem;
     --cx-tabs-h: 2.75rem;
     --cx-stick: calc(var(--cx-top-h) + var(--cx-tabs-h)); /* what stays on screen above the text: the top bar and the tabs */
     flex: 1;
     display: grid;
-    grid-template-columns: var(--nav-col) minmax(0, 1fr) var(--rail-col);
+    grid-template-columns: var(--nav-track) var(--main-track) minmax(min(13rem, var(--rail-col)), var(--rail-col));
     grid-template-areas: "nav main rail";
     width: 100%;
     min-width: 0;
@@ -528,7 +531,7 @@ button.wikilink {
 .cx-shell--inbox,
 .cx-shell--attachments,
 .cx-shell--graph {
-    grid-template-columns: var(--nav-col) minmax(0, 1fr);
+    grid-template-columns: var(--nav-track) var(--main-track);
     grid-template-areas: "nav main";
 }
 
@@ -562,6 +565,11 @@ button.wikilink {
     touch-action: none;
 }
 
+.cx-edge--nav .cx-edge-grip {
+    left: 0; /* the page list's scrollbar is on the other side */
+    right: -0.5rem;
+}
+
 .cx-edge-grip::after {
     content: '';
     position: absolute;
@@ -569,6 +577,10 @@ button.wikilink {
     background: var(--rubric);
     opacity: 0;
     transition: opacity 0.12s;
+}
+
+.cx-edge--nav .cx-edge-grip::after {
+    inset: 0 calc(100% - 2px) 0 0;
 }
 
 .cx-edge-grip:hover::after,
@@ -2812,12 +2824,12 @@ h4:hover > .cx-sec-copy,
     }
 
     .cx-shell:not(.nav-off) {
-        --nav-col: min(var(--nav-w, 15.5rem), 40vw);
+        --nav-col: var(--nav-w, 15.5rem);
     }
 
     .cx-shell--page,
     .cx-shell--codex {
-        grid-template-columns: var(--nav-col) minmax(0, 1fr);
+        grid-template-columns: var(--nav-track) var(--main-track);
         grid-template-areas: "nav main" "nav rail";
     }
 
@@ -4586,6 +4598,11 @@ a.tl-title:hover {
 
 .cx-box--files .cx-box-actions {
     padding-bottom: 0.5rem;
+}
+
+/* Scrolled to from code: clear of the top bar and the tabs */
+.codex-page :is(.conflict, .detail, #tags) {
+    scroll-margin-top: calc(var(--cx-stick) + 1rem);
 }
 
 /* Unsaved text of a page that is gone, or that the reader may no longer edit */
