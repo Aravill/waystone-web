@@ -111,6 +111,8 @@ test.describe('Codices maps', () => {
     await page.goto(`/codices/p/${map}/x`);
     await page.getByRole('button', { name: 'Add pin' }).click();
     await clickMap(page, 0.4, 0.5);
+    // The dialog puts focus on Name a frame after it opens; typing in the picker before then races it.
+    await expect(page.locator('#dPinName')).toBeFocused();
     await page.locator('#dPinPick').fill('E2E Harb');
     await page.keyboard.press('Enter');
     await page.locator('.modal-open .btn--action').click();
