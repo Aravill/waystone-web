@@ -2910,6 +2910,11 @@ select option {
 
 .paste-note.error { color: var(--rubric); }
 
+.pick-zone {
+    margin: 0;
+    font-size: 14px;
+}
+
 .pick-list {
     display: grid;
     margin: 0;
@@ -3170,9 +3175,8 @@ select option {
     overflow: hidden;
     pointer-events: none;
 }
-.calendar-day.has-other .day-frame { bottom: calc(4cqw + 1.0625rem); }
 /* The strip takes a row of the cell, so the number and the start time share one line */
-.calendar-day.has-other .day-frame { flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: space-between; column-gap: 4cqw; row-gap: 1px; }
+.calendar-day.has-other .day-frame { bottom: calc(4cqw + 1.0625rem); flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: space-between; column-gap: 4cqw; row-gap: 1px; }
 .calendar-day.has-other .day-frame-head { display: contents; }
 .calendar-day.has-other .day-tally { flex: 1 0 100%; margin-top: 0; }
 .day-other {
@@ -5541,7 +5545,7 @@ select option {
     }
 }
 
-/* ---------- User calendar (/calendar, later Home) ----------
+/* ---------- User calendar (/calendar and Home) ----------
    Reuses .calendar-layout/.calendar-main/.calendar-panel/.calendar-nav/.calendar-grid; the cells are .ucal-day, not
    .calendar-day (those are square frames for one game). A game's colour is --g, set inline from gameColour(id). */
 .ucal-eyebrow { margin: 1.5rem 0 0; }
@@ -5710,14 +5714,11 @@ select option {
 .ucal-mark--declined { color: var(--rubric); }
 
 /* A poll date: dashed, no fill */
-.ucal-entry.is-poll,
-.ucal-card.is-poll {
+.ucal-entry.is-poll {
     background: var(--bg);
-    border-style: dashed;
-    border-color: var(--g);
+    border: 1px dashed var(--g);
+    border-left-width: 4px;
 }
-
-.ucal-entry.is-poll { border-width: 1px 1px 1px 4px; }
 
 .ucal-entry.is-cancelled {
     background: none;
@@ -5750,7 +5751,7 @@ select option {
     border-left: 4px solid var(--g);
 }
 
-.ucal-card.is-poll { border-width: 1px 1px 1px 4px; border-color: var(--line); border-left-color: var(--g); border-left-style: dashed; }
+.ucal-card.is-poll { background: var(--bg); border: 1px dashed var(--line); border-left: 4px dashed var(--g); }
 .ucal-card.is-cancelled { border-left-color: var(--muted); }
 
 .ucal-clash-line {

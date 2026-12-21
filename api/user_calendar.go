@@ -10,13 +10,11 @@ import (
 )
 
 // calendarEntry is one session in the user calendar: the session as the game calendar sends it,
-// plus the instant it starts and ends and, for a poll date, its place among the poll's upcoming dates.
+// plus, for a poll date, its place among the poll's upcoming dates.
 type calendarEntry struct {
 	models.CampaignSession
-	StartAt   string `json:"start_at"` // RFC3339 UTC
-	EndAt     string `json:"end_at"`
-	PollIndex int    `json:"poll_index"` // 1-based among the poll's upcoming dates; 0 when not a poll date
-	PollCount int    `json:"poll_count"`
+	PollIndex int `json:"poll_index"` // 1-based among the poll's upcoming dates; 0 when not a poll date
+	PollCount int `json:"poll_count"`
 }
 
 // calendarGame is a game the viewer has a role in (DM, player, or follower of a live game).
@@ -108,6 +106,7 @@ func HandleUserCalendar(w http.ResponseWriter, r *http.Request) {
 		if yesterday := now.AddDate(0, 0, -1).Format("2006-01-02"); yesterday < fromDate {
 			fromDate = yesterday
 		}
+		// No end: a poll date knows its place among all of the poll's upcoming dates, later months included.
 		sessions, err := db.GetSessionsByCampaignIDs(ids, fromDate)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "failed to retrieve sessions")
@@ -115,38 +114,21 @@ func HandleUserCalendar(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Upcoming dates of each open poll, in order, so a date knows "date 2 of 3".
-		type pollDate struct {
-			id    string
-			start time.Time
-		}
-		polls := map[string][]pollDate{}
-		for _, s := range sessions {
-			role := roles[s.CampaignID]
-			if s.Manual || s.Status != models.SessionSuggested || (role != "dm" && role != "player") {
-				continue
-			}
-			start, ok := sessionStart(s)
-			if !ok || !start.After(now) {
-				continue
-			}
+		polls := map[string][]models.CampaignSession{}
+		for _, s := range upcomingDates(sessions, now) {
 			key := s.CampaignID + "/" + s.PollID
-			polls[key] = append(polls[key], pollDate{s.ID, start})
+			polls[key] = append(polls[key], s)
 		}
 		pollPos := map[string][2]int{}
 		for _, dates := range polls {
-			sort.Slice(dates, func(a, b int) bool {
-				if !dates[a].start.Equal(dates[b].start) {
-					return dates[a].start.Before(dates[b].start)
-				}
-				return dates[a].id < dates[b].id
-			})
 			for i, d := range dates {
-				pollPos[d.id] = [2]int{i + 1, len(dates)}
+				pollPos[d.ID] = [2]int{i + 1, len(dates)}
 			}
 		}
 
 		kept := []models.CampaignSession{}
 		keptIDs := []string{}
+		starts := map[string]time.Time{}
 		for _, s := range sessions {
 			if s.Manual || s.Date < from || s.Date > to {
 				continue
@@ -159,9 +141,11 @@ func HandleUserCalendar(w http.ResponseWriter, r *http.Request) {
 			if s.Status == models.SessionSuggested && (c.Status == models.Finished || c.Status == models.Cancelled) {
 				continue
 			}
-			if _, ok := sessionStart(s); !ok {
+			start, ok := sessionStart(s)
+			if !ok {
 				continue
 			}
+			starts[s.ID] = start
 			kept = append(kept, s)
 			if role != "follower" {
 				keptIDs = append(keptIDs, s.ID)
@@ -185,22 +169,12 @@ func HandleUserCalendar(w http.ResponseWriter, r *http.Request) {
 					s.AcceptedCount, s.DeclinedCount, s.TentativeCount, s.PendingCount = 0, 0, 0, 0
 				}
 			}
-			start, _ := sessionStart(s)
-			e := calendarEntry{
-				CampaignSession: s,
-				StartAt:         start.UTC().Format(time.RFC3339),
-				EndAt:           start.Add(time.Duration(s.Duration) * time.Minute).UTC().Format(time.RFC3339),
-			}
-			if s.Status == models.SessionSuggested {
-				if pos, ok := pollPos[s.ID]; ok {
-					e.PollIndex, e.PollCount = pos[0], pos[1]
-				}
-			}
-			entries = append(entries, e)
+			pos := pollPos[s.ID] // zero when it is no open poll date
+			entries = append(entries, calendarEntry{CampaignSession: s, PollIndex: pos[0], PollCount: pos[1]})
 		}
 		sort.SliceStable(entries, func(a, b int) bool {
-			if entries[a].StartAt != entries[b].StartAt {
-				return entries[a].StartAt < entries[b].StartAt
+			if x, y := starts[entries[a].ID], starts[entries[b].ID]; !x.Equal(y) {
+				return x.Before(y)
 			}
 			return entries[a].ID < entries[b].ID
 		})

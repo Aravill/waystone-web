@@ -17,7 +17,6 @@ type agendaItem struct {
 	Role     string                 `json:"role"`     // dm, player or follower
 	StartAt  string                 `json:"start_at"` // RFC3339 instant
 	EndAt    string                 `json:"end_at"`
-	EndTime  string                 `json:"end_time"` // HH:MM in the session's own timezone
 	Number   int                    `json:"number,omitempty"` // the session's number in its game, counting the played ones
 }
 
@@ -128,7 +127,6 @@ func HandleAgenda(w http.ResponseWriter, r *http.Request) {
 				Role:            role,
 				StartAt:         start.UTC().Format(time.RFC3339),
 				EndAt:           end.UTC().Format(time.RFC3339),
-				EndTime:         end.In(start.Location()).Format("15:04"),
 			}
 			if session.Status == models.SessionConfirmed {
 				confirmed++
