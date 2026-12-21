@@ -1,5 +1,5 @@
 // The user calendar (docs/design/user-calendar.md): one month of every session of every game the viewer
-// is in, from GET /api/calendar. The /calendar page and, later, Home both spread userCalendarMixin into
+// is in, from GET /api/calendar. The /calendar page and Home both spread userCalendarMixin into
 // their Alpine component. Turbo never unloads scripts, so every top-level name here is unique across the
 // app's scripts, and every member of the mixin starts with "cal" so it can't meet a page's own.
 // Needs campaigns.js: gameColour, gameShortName, sessionStartDate, dateKey, clockTime, sessionZoneNote,
@@ -25,7 +25,7 @@ function ucalClashes(ranges) {
     return out;
 }
 
-function userCalendarMixin(opts = {}) {
+function userCalendarMixin() {
     return {
         calMonth: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
         calDays: [],
@@ -37,17 +37,22 @@ function userCalendarMixin(opts = {}) {
         calClash: {},
         calPollLetter: {},
         calSelected: '',
+        calSelectDefault: false, // the next month to arrive selects its default day
         calLoading: true,
         calLoaded: false,
         calSeq: 0,
-        calReplying: {},
+        calReplying: {}, // session id -> the reply being sent
         calHidden: {},
         calShowFollowed: true,
-        calExclude: opts.exclude || '',
         calRaw: [],
 
         calMonthKey() {
             return `${this.calMonth.getFullYear()}-${String(this.calMonth.getMonth() + 1).padStart(2, '0')}`;
+        },
+
+        calIsThisMonth() {
+            const now = new Date();
+            return this.calMonth.getFullYear() === now.getFullYear() && this.calMonth.getMonth() === now.getMonth();
         },
 
         calMonthLabel() {
@@ -88,12 +93,13 @@ function userCalendarMixin(opts = {}) {
             return this.calLoad({ select: true });
         },
 
-        async calLoad({ select = false } = {}) {
+        // select: choose the month's default day once it is in. quiet: a background refresh, which fails silently.
+        async calLoad({ select = false, quiet = false } = {}) {
             const seq = ++this.calSeq; // an older response must not overwrite a newer one
+            if (select) this.calSelectDefault = true; // kept if a refresh overtakes this load
             this.calLoading = true;
             try {
-                const exclude = this.calExclude ? `&exclude=${encodeURIComponent(this.calExclude)}` : '';
-                const response = await fetch(`/api/calendar?month=${this.calMonthKey()}${exclude}`);
+                const response = await fetch(`/api/calendar?month=${this.calMonthKey()}`);
                 if (response.redirected || !response.headers.get('Content-Type')?.includes('application/json')) {
                     window.location.href = '/login.html';
                     return;
@@ -103,11 +109,15 @@ function userCalendarMixin(opts = {}) {
                 if (!response.ok) throw new Error(data.error || 'request failed');
                 this.calGames = data.games || [];
                 this.calRaw = data.sessions || [];
+                // A reply still on its way is not in this payload
+                for (const s of this.calRaw) if (this.calReplying[s.id]) s.current_user_participation = this.calReplying[s.id];
                 this.calLoaded = true;
+                this.calBuildDays(); // "today" moves on while the page stays open
                 this.calRebuild();
-                if (select) this.calSelected = this.calDefaultKey();
+                if (this.calSelectDefault) this.calSelected = this.calDefaultKey();
+                this.calSelectDefault = false;
             } catch (error) {
-                if (seq === this.calSeq) this.showMessage('Could not load the calendar: ' + error.message, 'error');
+                if (seq === this.calSeq && !quiet) this.showMessage('Could not load the calendar: ' + error.message, 'error');
             } finally {
                 if (seq === this.calSeq) this.calLoading = false;
             }
@@ -234,14 +244,6 @@ function userCalendarMixin(opts = {}) {
             return e.role === 'player' && kind ? 'ucal-mark--' + kind : '';
         },
 
-        calColour(e) {
-            return gameColour(e.campaign_id);
-        },
-
-        calGameColour(id) {
-            return gameColour(id);
-        },
-
         calSelect(day) {
             this.calSelected = day.key;
         },
@@ -299,7 +301,7 @@ function userCalendarMixin(opts = {}) {
         async calReply(e, participation) {
             if (this.calReplying[e.id] || e.current_user_participation === participation) return;
             const before = e.current_user_participation;
-            this.calReplying = { ...this.calReplying, [e.id]: true };
+            this.calReplying = { ...this.calReplying, [e.id]: participation };
             e.current_user_participation = participation;
             this.calRebuild();
             try {
@@ -313,7 +315,8 @@ function userCalendarMixin(opts = {}) {
                     throw new Error(data.error || 'Failed to submit response');
                 }
             } catch (error) {
-                e.current_user_participation = before;
+                // A refresh may have replaced the entry meanwhile
+                for (const s of this.calRaw) if (s.id === e.id) s.current_user_participation = before;
                 this.calRebuild();
                 this.showMessage('Could not save your reply: ' + error.message, 'error');
             } finally {
@@ -321,6 +324,8 @@ function userCalendarMixin(opts = {}) {
                 delete next[e.id];
                 this.calReplying = next;
             }
+            this.calLoad({ quiet: true });
+            this.calAfterReply?.(e.id, e.current_user_participation); // Home refreshes its other blocks
         },
 
         calDmLine(e) {
@@ -337,7 +342,8 @@ function userCalendarMixin(opts = {}) {
 
         // Filter chips: a member game that is live or has an entry in the month shown.
         calChips() {
-            const withEntry = new Set(this.calRaw.map((s) => s.campaign_id));
+            const shown = new Set(this.calDays.map((d) => d.key));
+            const withEntry = new Set(this.calEntries.filter((e) => shown.has(e.key)).map((e) => e.campaign_id));
             return this.calGames
                 .filter((g) => g.role !== 'follower' && (!['Finished', 'Cancelled'].includes(g.status) || withEntry.has(g.id)))
                 .sort((a, b) => a.title.localeCompare(b.title));
