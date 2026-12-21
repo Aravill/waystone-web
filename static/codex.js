@@ -675,6 +675,37 @@ function codexDraftClear(pageId) {
     }
 }
 
+// The ids of the pages with unsaved changes. A page has them exactly when it has a draft here; there is no other flag.
+function codexDraftIds() {
+    const ids = new Set();
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith(CODEX_DRAFT_PREFIX)) ids.add(k.slice(CODEX_DRAFT_PREFIX.length, k.lastIndexOf(':')));
+        }
+    } catch (error) {
+        // no storage
+    }
+    return ids;
+}
+
+// The titles of the tabs whose pages have unsaved changes, in every codex or only in the ones in `known` (a Set of ids).
+function codexDirtyTabs(known) {
+    const ids = codexDraftIds();
+    const titles = new Map();
+    if (!ids.size) return [];
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k || !k.startsWith('codex-tabs:') || (known && !known.has(k.slice('codex-tabs:'.length)))) continue;
+            for (const t of JSON.parse(localStorage.getItem(k)) || []) if (t && ids.has(t.id)) titles.set(t.id, t.title);
+        }
+    } catch (error) {
+        // no storage, or a broken entry
+    }
+    return [...titles.values()];
+}
+
 // Drops drafts older than 30 days and keeps the 20 newest.
 function codexDraftPrune() {
     try {
@@ -1005,21 +1036,34 @@ function codexTurboFollow() {
     } catch (e) { /* see codexHistory */ }
 }
 
-// Scroll position per history entry (survives a reload of the tab) and per page tab (this visit only).
-const codexScrollMemo = (() => {
+// Scroll position per history entry, and per page tab as '{page|edit}:{pageId}' -> {y, pos, off} (pos, off: the
+// editor's line at the top of the window and where it stood). Both survive a reload of the browser tab.
+function codexReadScroll(key) {
     try {
-        return JSON.parse(sessionStorage.getItem('codex-scroll')) || {};
+        return JSON.parse(sessionStorage.getItem(key)) || {};
     } catch (e) {
         return {};
     }
-})();
-const codexTabScroll = {};
+}
+const codexScrollMemo = codexReadScroll('codex-scroll');
+const codexTabScroll = codexReadScroll('codex-tab-scroll');
+
+// The editors of pages left with unsaved changes, pageId -> {state, tab, at}: cursor and undo history for coming back.
+// The text itself is in the draft; at says which draft the editor last read or wrote. Kept outside Alpine, which would wrap the states in proxies.
+const codexParked = new Map();
+// The two side panels, widths in rem: the default at full width, and how far they can be dragged.
+// (the least widths are in codex.css too, for a window that gets narrower).
+const CODEX_PANELS = { nav: { def: 17, min: 11, max: 32 }, rail: { def: 17.5, min: 13, max: 34 } };
+const CODEX_MAIN_MIN = 24; // the text never gets narrower than this by dragging a panel
+
 function codexSaveScrollMemo() {
-    const keys = Object.keys(codexScrollMemo);
-    keys.slice(0, Math.max(0, keys.length - 100)).forEach((k) => delete codexScrollMemo[k]);
-    try {
-        sessionStorage.setItem('codex-scroll', JSON.stringify(codexScrollMemo));
-    } catch (e) { /* not kept */ }
+    for (const [key, memo] of [['codex-scroll', codexScrollMemo], ['codex-tab-scroll', codexTabScroll]]) {
+        const keys = Object.keys(memo);
+        keys.slice(0, Math.max(0, keys.length - 100)).forEach((k) => delete memo[k]);
+        try {
+            sessionStorage.setItem(key, JSON.stringify(memo));
+        } catch (e) { /* not kept */ }
+    }
 }
 
 window.codexPage = function () {
@@ -1082,9 +1126,10 @@ window.codexPage = function () {
         dragOver: false,
         // Editor
         draft: null,
-        draftStart: '', // the body as the page loaded, to tell whether a draft is worth keeping
         draftTimer: null,
-        draftOffer: null, // a stored draft waiting for Restore or Discard
+        draftFailed: false, // the browser refused to store the draft (storage blocked or full)
+        dirtyPages: {}, // pageId -> true for every page with a draft on this device (the asterisk on its tab)
+        lostDraft: null, // the draft of a page that is gone or that can't be edited any more, shown to copy
         draftStatus: '',
         conflict: null,
         editor: null,
@@ -1120,6 +1165,7 @@ window.codexPage = function () {
         localSeq: 0,
         navOpen: false,
         widthAnim: false, // true while the page width changes (the transition in codex.css)
+        panels: { nav: 0, rail: 0, navOff: false, railOff: false }, // side panels: width in rem (0 = default), hidden (localStorage)
         navAnim: false, // the drawer only animates after the first open, so it never slides shut on load
         hashScrolled: false,
         allCodices: null,
@@ -1170,6 +1216,7 @@ window.codexPage = function () {
                 const w = localStorage.getItem('codex-page-width');
                 if (w === 'medium' || w === 'wide') this.pageWidth = w;
             } catch (e) { /* storage blocked: stay thin */ }
+            this.readPanels();
             this.helpLang = codexHelpLangStart();
             const first = this.parseRoute();
             this.route = first;
@@ -1227,15 +1274,24 @@ window.codexPage = function () {
             this.listen(window, 'beforeunload', (event) => {
                 if (this.leaveBlocked) {
                     event.preventDefault();
-                    event.returnValue = '';
+                    if (event.detail) event.detail.text = this.leaveText(); // Turbo's question (turbo-glue.js)
+                    else event.returnValue = '';
                 }
             });
+            // Another window saved or dropped a draft: the asterisks follow.
+            this.listen(window, 'storage', (event) => {
+                if (event.key === null || event.key.startsWith(CODEX_DRAFT_PREFIX)) this.refreshDirty();
+            });
+            this.$watch('isDirty', () => this.trackInk(60)); // the asterisk changes the tab's width
+            codexParked.clear(); // they belong to the component of an earlier visit
             // A tab closed within the 800 ms wait still keeps the last keystrokes.
             this.listen(window, 'pagehide', () => {
                 if (this.draftTimer) this.writeDraft();
                 codexSaveScrollMemo();
             });
             codexDraftPrune();
+            this.refreshDirty();
+            if (first.screen === 'edit') this._editAt = this.editScrollFor(first);
             await this.load(first);
             this.showArrivalMessage();
             this.syncShown();
@@ -1254,6 +1310,8 @@ window.codexPage = function () {
             (this._unlisten || []).forEach((off) => off());
             this._unlisten = [];
             this.unmountMap?.();
+            this._panelDrag?.abort();
+            document.documentElement.classList.remove('cx-dragging');
             window.unmountCodexGraph?.(document.getElementById('gvRoot'));
             clearTimeout(this._widthTimer);
             clearTimeout(this._flashTimer);
@@ -1394,6 +1452,107 @@ window.codexPage = function () {
             }, ms);
         },
 
+        // ---- Side panels: their width and whether they are hidden, one setting for every codex ----
+        readPanels() {
+            try {
+                const v = JSON.parse(localStorage.getItem('codex-panels')) || {};
+                const w = (k) => (v[k] >= CODEX_PANELS[k].min && v[k] <= CODEX_PANELS[k].max ? v[k] : 0);
+                this.panels = { nav: w('nav'), rail: w('rail'), navOff: v.navOff === true, railOff: v.railOff === true };
+            } catch (e) { /* storage blocked or broken: the defaults */ }
+        },
+        // The layout changed for good: keep it, and let the graph refit (the map watches its own size).
+        panelsDone() {
+            try { localStorage.setItem('codex-panels', JSON.stringify(this.panels)); } catch (e) { /* not saved */ }
+            this.$nextTick(() => {
+                this.placeInk(true);
+                document.dispatchEvent(new Event('codex-width'));
+            });
+        },
+        get panelStyle() {
+            return (this.panels.nav ? `--nav-w:${this.panels.nav}rem;` : '') + (this.panels.rail ? `--rail-w:${this.panels.rail}rem;` : '');
+        },
+        panelNow(key) {
+            return Math.round(this.panels[key] || (key === 'nav' && !matchMedia('(min-width: 1181px)').matches ? 15.5 : CODEX_PANELS[key].def));
+        },
+        // The width on screen, in rem: a narrow window shows a panel narrower than it was set to.
+        panelWidth(key) {
+            return this.panelEl(key).offsetWidth / this.panelRem();
+        },
+        panelRem() {
+            return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        },
+        panelEl(key) {
+            return this.$refs.shell.querySelector(key === 'nav' ? '.cx-nav' : '.cx-rail');
+        },
+        // The widest a panel may get now: its own limit, or what leaves the text its least width.
+        panelMax(key) {
+            const other = this.panelEl(key === 'nav' ? 'rail' : 'nav');
+            const beside = key === 'rail' || matchMedia('(min-width: 1181px)').matches; // below that the side panel is under the text
+            const free = (this.$refs.shell.clientWidth - (beside ? other.offsetWidth : 0)) / this.panelRem() - CODEX_MAIN_MIN;
+            return Math.max(CODEX_PANELS[key].min, Math.min(CODEX_PANELS[key].max, free));
+        },
+        setPanelWidth(key, rem) {
+            this.panels[key] = Math.round(Math.max(CODEX_PANELS[key].min, Math.min(this.panelMax(key), rem)) * 100) / 100;
+        },
+        resetPanel(key) {
+            this.panels[key] = 0;
+            this.panelsDone();
+        },
+        setPanelOff(key, off) {
+            this.panels[key + 'Off'] = off;
+            this.panelsDone();
+            this.$nextTick(() => {
+                this.$refs[key + (off ? 'Strip' : 'Fold')]?.focus({ preventScroll: true });
+                if (key === 'nav' && !off) this.revealCurrentPage();
+            });
+        },
+        // Dragging an edge: well under the narrowest width hides the panel (dragging back shows it again). Two clicks
+        // without a move bring the default width back. The markup cancels mousedown, so no text gets selected.
+        startPanelDrag(event, key) {
+            if (event.button !== 0) return;
+            event.currentTarget.focus({ preventScroll: true });
+            const rect = this.panelEl(key).getBoundingClientRect();
+            const before = { ...this.panels };
+            const rem = this.panelRem();
+            const from = event.clientX;
+            let moved = false;
+            const off = new AbortController();
+            this._panelDrag = off;
+            const move = (e) => {
+                if (!moved && Math.abs(e.clientX - from) < 3) return; // a click or a double click moves nothing
+                moved = true;
+                const w = (rect.width + (key === 'nav' ? e.clientX - from : from - e.clientX)) / rem;
+                this.panels[key + 'Off'] = w < CODEX_PANELS[key].min * 0.6;
+                if (!this.panels[key + 'Off']) this.setPanelWidth(key, w);
+            };
+            const end = (keep) => {
+                off.abort();
+                document.documentElement.classList.remove('cx-dragging');
+                if (!keep) this.panels = before;
+                else if (this.panels[key + 'Off']) this.panels[key] = before[key]; // back at the width it had
+                if (moved) this.panelsDone();
+                else if (keep && performance.now() - (this._edgeTap || 0) < 450) this.resetPanel(key);
+                this._edgeTap = moved ? 0 : performance.now();
+            };
+            document.documentElement.classList.add('cx-dragging');
+            window.addEventListener('pointermove', move, { signal: off.signal });
+            window.addEventListener('pointerup', () => end(true), { signal: off.signal });
+            window.addEventListener('pointercancel', () => end(false), { signal: off.signal });
+        },
+        onPanelKey(event, key) {
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+            if (step) this.setPanelWidth(key, this.panelWidth(key) + (key === 'nav' ? step : -step));
+            else if (event.key === 'Home') this.setPanelWidth(key, CODEX_PANELS[key].min);
+            else if (event.key === 'End') this.setPanelWidth(key, CODEX_PANELS[key].max);
+            else if (event.key === 'Enter') {
+                event.preventDefault();
+                this.setPanelOff(key, true);
+                return;
+            } else return;
+            event.preventDefault();
+            this.panelsDone();
+        },
+
         // Short lists on the homes and in the side panel show CODEX_LIST_PAGE rows at a time.
         pageLast(list) {
             return Math.max(0, Math.ceil(list.length / CODEX_LIST_PAGE) - 1);
@@ -1458,6 +1617,7 @@ window.codexPage = function () {
                     if (switching && codexRoute && this.codex && this.codex.codex.id !== r.id) this.codex = null;
                     this.notFound = response.status === 404;
                     this.loadError = response.status === 404 ? '' : data.error || 'Failed to load the codices';
+                    this.lostDraft = this.notFound && pageRoute ? codexDraftFind(r.id) : null;
                     return true;
                 }
                 this.notFound = false;
@@ -1486,6 +1646,7 @@ window.codexPage = function () {
                     }
                     if (this.codex && this.codex.codex.id !== data.page.codex.id) this.codex = null; // loadNav brings the other codex's tree
                     this.pageData = data;
+                    this.lostDraft = data.can_edit ? null : codexDraftFind(data.page.id);
                     const intent = this._appliedIntent;
                     this._appliedIntent = null;
                     this.applyTab(data.page, intent);
@@ -1525,12 +1686,29 @@ window.codexPage = function () {
         },
 
         // ---- In-app navigation (docs/design/codex-in-app-nav.md) ----
-        // Work that would be lost by leaving: unsaved text, a running upload.
-        get leaveBlocked() {
-            return !this.saved && (this.isDirty || !!this.uploading || this.attach.busy || this.mapUp.busy);
+        // Work that leaving the page would lose: a running upload.
+        get leaveBusy() {
+            return !this.saved && (!!this.uploading || this.attach.busy || this.mapUp.busy);
         },
+        // Leaving Codices (another area, a reload, closing the browser) asks as long as any tab has unsaved changes.
+        get leaveBlocked() {
+            return this.leaveBusy || this.isDirty || codexDirtyTabs(this.knownCodices()).length > 0;
+        },
+        // The codices whose tabs can still be opened: nothing is asked for the sake of one that is gone. Null until the list is in.
+        knownCodices() {
+            return this.allCodices ? new Set([...this.allCodices.map((c) => c.id), this.currentCodexId]) : null;
+        },
+        leaveText() {
+            const lost = this.leaveBusy || !this.keepDraft();
+            const titles = codexDirtyTabs(this.knownCodices());
+            if (lost || !titles.length) return 'Leave this page? Changes you made may not be saved.';
+            const names = titles.slice(0, 3).map((t) => `“${t}”`).join(', ') + (titles.length > 3 ? ` and ${titles.length - 3} more` : '');
+            return `Leave Codices? You have unsaved changes in ${names}. They stay in this browser until you come back.`;
+        },
+        // Another page in Codices: unsaved text stays in its tab, so only what can't be kept is asked about.
         confirmLeave() {
-            return !this.leaveBlocked || window.confirm('Leave this page? Changes you made may not be saved.');
+            if (!this.leaveBusy && this.keepDraft()) return true;
+            return window.confirm('Leave this page? Changes you made may not be saved.');
         },
         syncShown() {
             this.shownUrl = location.pathname + location.search;
@@ -1552,8 +1730,47 @@ window.codexPage = function () {
                 this._scrollRaf = 0;
                 if (this._scrollHold) return;
                 codexScrollMemo[this.entryKey] = window.scrollY;
-                if (this.screen === 'page' && this.page) codexTabScroll[this.page.id] = window.scrollY;
+                this.noteTabScroll();
             });
+        },
+        noteTabScroll() {
+            if (!this.page || (this.screen !== 'page' && this.screen !== 'edit')) return;
+            const at = { y: window.scrollY };
+            const v = this.screen === 'edit' ? this.editorView() : null;
+            if (v && v.documentTop < 0 && v.dom.offsetParent) {
+                const line = v.lineBlockAtHeight(-v.documentTop);
+                at.pos = line.from;
+                at.off = this.editorLineTop(v, line.from);
+            }
+            codexTabScroll[this.screen + ':' + this.page.id] = at;
+        },
+        // Where the line at pos stands in the window: measured if it is drawn, else CodeMirror's guess.
+        editorLineTop(v, pos) {
+            const drawn = v.coordsAtPos(pos, 1);
+            return drawn ? drawn.top : v.lineBlockAt(pos).top + v.documentTop;
+        },
+        editorView() {
+            return this.editorReady ? window.Alpine.raw(this.editor).view : null;
+        },
+        // Where the editor of route r was left, if there is unsaved text to come back to.
+        editScrollFor(r) {
+            return (this.dirtyPages[r.id] && codexTabScroll['edit:' + r.id]) || null;
+        },
+        // The editor is up: back to the line that was at the top. CodeMirror only guesses the height of text it
+        // hasn't drawn, so this takes a few frames.
+        async settleEditScroll() {
+            const at = this._editAt;
+            const d = this.draft;
+            this._editAt = null;
+            if (!at) return;
+            for (let i = 0; i < 5; i++) {
+                await new Promise((resolve) => requestAnimationFrame(resolve));
+                if (this.draft !== d) return; // left again; the new screen has its own scroll
+                const v = this.editorView();
+                if (!i || !v || at.pos === undefined || at.pos > v.state.doc.length) window.scrollTo(0, at.y);
+                else window.scrollBy(0, this.editorLineTop(v, at.pos) - at.off);
+            }
+            this._scrollHold = false;
         },
         // What is open and transient goes at once when a navigation starts.
         closeTransient() {
@@ -1576,6 +1793,9 @@ window.codexPage = function () {
                 return;
             }
             const to = new URL(url, location.href);
+            // A link to a page that is open in another tab goes to that tab, and to where it was read.
+            const toId = codexPageIdOf(to.pathname);
+            if (tab === 'replace' && !to.hash && !to.search && toId !== this.currentPageId && this.tabs.some((t) => t.id === toId)) tab = 'switch';
             if (!pop && to.href === location.href && !this.navPending) { // the page we are on
                 this.followHash(false);
                 return;
@@ -1589,15 +1809,17 @@ window.codexPage = function () {
                 this.followHash(pop);
                 return;
             }
+            // First of all: storing the draft adds a status line that moves the text. Held: this screen never got
+            // to its own position.
+            if (!pop && !this._scrollHold) {
+                codexScrollMemo[this.entryKey] = window.scrollY;
+                this.noteTabScroll();
+            }
             if (guard && !this.confirmLeave()) {
                 if (pop) this.undoPop(history.state);
                 return;
             }
-            if (!pop) {
-                codexScrollMemo[this.entryKey] = window.scrollY;
-                if (this.screen === 'page' && this.page) codexTabScroll[this.page.id] = window.scrollY;
-                codexSaveScrollMemo();
-            }
+            codexSaveScrollMemo();
             if (this.draftTimer) this.writeDraft();
             try { history.scrollRestoration = 'manual'; } catch (e) { /* not supported */ }
             const fromPageId = this.currentPageId;
@@ -1639,6 +1861,7 @@ window.codexPage = function () {
             this._navIntent = null;
             this._appliedIntent = intent;
             this.resetScreen(r);
+            this._editAt = r.screen === 'edit' ? this.editScrollFor(r) : null;
             this.route = r;
             this._scrollHold = true;
             this.syncEntry();
@@ -1649,9 +1872,16 @@ window.codexPage = function () {
             this.$nextTick(() => requestAnimationFrame(() => this.restoreScroll(intent, r))); // once the new content has its height
         },
         restoreScroll(intent, r) {
+            if (this._editAt) {
+                // Not to the end of a page the editor isn't in yet: when it then grows, Firefox is left with the view
+                // shifted from the page, and the top bar and the tabs out of sight.
+                const fits = document.documentElement.scrollHeight - window.innerHeight >= this._editAt.y;
+                window.scrollTo(0, fits ? this._editAt.y : 0);
+                return; // settleEditScroll finishes it, and releases the hold
+            }
             let y = null;
             if (intent && intent.pop) y = codexScrollMemo[intent.key] ?? 0;
-            else if (intent && intent.tab === 'switch' && r.screen === 'page') y = codexTabScroll[r.id] ?? 0;
+            else if (intent && intent.tab === 'switch' && r.screen === 'page') y = codexTabScroll['page:' + r.id]?.y ?? 0;
             else if (intent && !location.hash) y = 0;
             if (y !== null) window.scrollTo(0, y);
             requestAnimationFrame(() => { this._scrollHold = false; });
@@ -1660,7 +1890,9 @@ window.codexPage = function () {
             this.showArrivalMessage();
             this.syncShown();
             this.$nextTick(() => requestAnimationFrame(() => {
-                document.querySelector('.cx-main h1.cx-title')?.focus({ preventScroll: true });
+                // Back in unsaved text: on with writing. Not on touch screens, where it would raise the keyboard.
+                if (this._resumed && this.editorView() && matchMedia('(pointer: fine)').matches) this.editorView().focus();
+                else document.querySelector('.cx-main h1.cx-title')?.focus({ preventScroll: true });
                 this.drawTitle();
                 this.placeInk();
             }));
@@ -1673,7 +1905,7 @@ window.codexPage = function () {
                 return;
             }
             if (!location.hash) {
-                window.scrollTo(0, 0);
+                if (this.screen !== 'edit') window.scrollTo(0, 0); // a click on the tab of the text being written leaves it alone
                 return;
             }
             if (this.screen === 'page' && this.page) {
@@ -1719,7 +1951,14 @@ window.codexPage = function () {
             const to = this.linkUrl(a);
             if (!to || !codexInApp(to.href)) return;
             event.preventDefault();
-            this.navigate(to.href, { tab: a.closest('.cx-tabs') ? 'switch' : 'replace' });
+            this.navigate(this.draftUrl(to), { tab: a.closest('.cx-tabs') ? 'switch' : 'replace' });
+        },
+        // A link to another page that has unsaved changes opens its editor, like its tab does.
+        draftUrl(to) {
+            const m = to.pathname.match(/^\/codices\/p\/([^/]+)(\/[^/]+)?\/?$/);
+            const id = m ? codexPageIdOf(to.pathname) : '';
+            if (!id || id === this.currentPageId || !this.dirtyPages[id]) return to.href;
+            return `/codices/p/${m[1]}${m[2] || '/page'}/edit`;
         },
         // A middle click on a link to a page of this codex opens it as one more tab in the background; on a
         // tab it closes it. Anything else keeps the browser's own behaviour.
@@ -1754,7 +1993,7 @@ window.codexPage = function () {
                 return;
             }
             if (!inApp) { // Turbo restores the other area, unless there is unsaved work
-                if (this.leaveBlocked && !window.confirm('Leave this page? Changes you made may not be saved.')) {
+                if (this.leaveBlocked && !window.confirm(this.leaveText())) {
                     event.stopImmediatePropagation();
                     this.undoPop(event.state);
                     return;
@@ -1774,15 +2013,20 @@ window.codexPage = function () {
             const pageScreen = next.screen === 'page' || next.screen === 'edit' || next.screen === 'history';
             this.tagField = { input: '', open: false, idx: -1, busy: false };
             this.newTagName = '';
-            // Editor
-            if (this.draftTimer) this.writeDraft();
+            // Editor: unsaved text stays in the draft, its cursor and undo history in codexParked
+            this.keepDraft();
+            if (this.draft && this.page) {
+                const v = this.editorView();
+                if (v && this.isDirty) codexParked.set(this.page.id, { state: v.state, tab: this.draft.tab, at: this.draft.at });
+                else codexParked.delete(this.page.id);
+            }
+            this._resumed = false;
             try { this.editor?.view?.destroy(); } catch (e) { /* already gone */ }
             this.editor = null;
             this.editorReady = false;
             this.draft = null;
-            this.draftStart = '';
-            this.draftOffer = null;
             this.draftStatus = '';
+            this.lostDraft = null;
             this.conflict = null;
             this.saved = false;
             // History
@@ -1972,7 +2216,7 @@ window.codexPage = function () {
         scrollToFolder() {
             if (!this.hashScrolled && ['#wanted', '#recent', '#tags'].includes(location.hash)) {
                 this.hashScrolled = true;
-                document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' });
+                this.showInPanel(document.getElementById(location.hash.slice(1)));
                 return;
             }
             if (!this.folderTarget) return;
@@ -1980,7 +2224,17 @@ window.codexPage = function () {
             this.folderTarget = '';
             if (!el) return;
             el.classList.add('codex-folder--target');
-            el.scrollIntoView({ block: 'start' });
+            this.showInPanel(el);
+        },
+        // Scrolls to el, showing the side panel it is in if that one is hidden.
+        showInPanel(el) {
+            if (!el) return;
+            const key = el.closest('.cx-nav') ? 'nav' : el.closest('.cx-rail') ? 'rail' : '';
+            if (key && this.panels[key + 'Off'] && this.$refs[key + 'Strip'].offsetWidth) {
+                this.panels[key + 'Off'] = false;
+                this.panelsDone();
+            }
+            this.$nextTick(() => el.scrollIntoView({ block: 'start' }));
         },
         // After a reload, put keyboard focus back on a folder's row (or the New folder button).
         focusFolder(id) {
@@ -2337,9 +2591,10 @@ window.codexPage = function () {
         },
         updateToc() {
             let active = this.toc.length ? this.toc[0].id : '';
+            const line = 8.75 * this.panelRem(); // under the top bar and the tabs, where a jump leaves its heading
             for (const t of this.toc) {
                 const el = document.getElementById(t.id);
-                if (el && el.getBoundingClientRect().top <= 140) active = t.id;
+                if (el && el.getBoundingClientRect().top <= line) active = t.id;
             }
             // At the very bottom the last heading may never reach the top: use the last one in view.
             if (this.toc.length && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
@@ -2874,7 +3129,7 @@ window.codexPage = function () {
                 this.searchIdx = (n + list.length) % list.length;
             } else if (event.key === 'Enter') {
                 const r = list[this.searchIdx >= 0 ? this.searchIdx : 0];
-                if (r) this.navigate(this.pageUrl(r), { tab: 'replace' });
+                if (r) this.navigate(this.draftUrl(new URL(this.pageUrl(r), location.href)), { tab: 'replace' });
             } else return;
             event.preventDefault();
         },
@@ -2882,7 +3137,7 @@ window.codexPage = function () {
         readTabs(codexId) {
             try {
                 const v = JSON.parse(localStorage.getItem('codex-tabs:' + codexId));
-                return Array.isArray(v) ? v.filter((t) => t && typeof t.id === 'string' && typeof t.title === 'string').slice(-6) : [];
+                return Array.isArray(v) ? v.filter((t) => t && typeof t.id === 'string' && typeof t.title === 'string') : [];
             } catch (error) {
                 return [];
             }
@@ -2894,10 +3149,11 @@ window.codexPage = function () {
                 // storage may be blocked; the tabs just don't persist
             }
         },
-        // Drops tabs for pages that are gone or moved away, and refreshes titles from the codex payload.
+        // Drops tabs for pages that are gone or moved away (not while they hold unsaved changes: the tab is the
+        // way to that text), and refreshes titles from the codex payload.
         syncTabs(data) {
             const byId = new Map(data.pages.map((p) => [p.id, p]));
-            const list = this.readTabs(data.codex.id).filter((t) => byId.has(t.id)).map((t) => ({ id: t.id, title: byId.get(t.id).title }));
+            const list = this.readTabs(data.codex.id).filter((t) => byId.has(t.id) || codexDraftKeys(t.id).length).map((t) => ({ id: t.id, title: (byId.get(t.id) || t).title }));
             this.writeTabs(data.codex.id, list);
             this.tabs = this.keyTabs(list);
         },
@@ -2917,12 +3173,32 @@ window.codexPage = function () {
             if (this.tabHi !== null) return t.k === this.tabHi;
             return t.closing ? t.wasOn : t.id === this.currentPageId;
         },
+        // Unsaved changes: live in the open editor, from the draft anywhere else.
+        tabDirty(t) {
+            if (this.screen === 'edit' && this.draft && t.id === this.currentPageId) return this.isDirty;
+            return !!this.dirtyPages[t.id];
+        },
+        tabUrl(t) {
+            return this.pageUrl(t, this.tabDirty(t) ? '/edit' : '');
+        },
+        refreshDirty() {
+            const now = [...codexDraftIds()];
+            const was = Object.keys(this.dirtyPages);
+            if (now.length !== was.length || now.some((id) => !this.dirtyPages[id])) this.dirtyPages = Object.fromEntries(now.map((id) => [id, true]));
+        },
+        // Forgets the page's unsaved changes.
+        dropDraft(pageId) {
+            codexDraftClear(pageId);
+            codexParked.delete(pageId);
+            this.refreshDirty();
+        },
         tabEl(k) {
             return this.$refs.tabsNav ? this.$refs.tabsNav.querySelector(`.cx-tab[data-k="${k}"]`) : null;
         },
         // Where the page being shown goes in the tabs, by how it was reached (intent.tab): a tab already open is
-        // switched to, a left click replaces the tab of the page it leaves, anything else adds one. The
-        // 6-tab limit drops the oldest that is neither this page nor (for a background tab) the one just added.
+        // switched to, a left click replaces the tab of the page it leaves (one with unsaved changes stays, and the
+        // new tab goes next to it), anything else adds one. The 6-tab limit drops the oldest that is neither
+        // this page nor (for a background tab) the one just added, and never one with unsaved changes.
         applyTab(page, intent) {
             const cid = page.codex.id;
             const list = this.readTabs(cid);
@@ -2938,7 +3214,10 @@ window.codexPage = function () {
                 list[at].title = page.title;
             } else {
                 const j = mode === 'replace' ? list.findIndex((t) => t.id === from) : -1;
-                if (j >= 0) {
+                if (j >= 0 && codexDraftKeys(from).length) {
+                    list.splice(j + 1, 0, { id: page.id, title: page.title });
+                    opened = true;
+                } else if (j >= 0) {
                     relabel = { old: list[j].title };
                     if (keys[list[j].id]) keys[page.id] = keys[list[j].id];
                     delete keys[list[j].id];
@@ -2965,7 +3244,7 @@ window.codexPage = function () {
         trimTabs(list, keep) {
             const dropped = [];
             while (list.length > 6) {
-                const i = list.findIndex((t) => !keep.includes(t.id));
+                const i = list.findIndex((t) => !keep.includes(t.id) && !codexDraftKeys(t.id).length);
                 if (i < 0) break;
                 dropped.push(list.splice(i, 1)[0]);
             }
@@ -3036,18 +3315,28 @@ window.codexPage = function () {
         },
         async closeTab(t) {
             if (t.closing) return;
+            const cid = this.currentCodexId || (this.codex ? this.codex.codex.id : ''); // a page not found has no codex
+            if (t.id === this.currentPageId && this.leaveBusy && !this.confirmLeave()) return;
+            if (this.tabDirty(t)) {
+                const ok = await this.askConfirm({
+                    eyebrow: 'Page', title: 'Discard your changes?', message: `“${t.title}” has changes that are not saved. Closing its tab throws them away.`, confirmLabel: 'Discard changes'
+                });
+                if (!ok) return;
+                if (t.id === this.currentPageId && this.draft) this.saved = true;
+                this.dropDraft(t.id);
+                if (this.route.id === t.id) this.lostDraft = null;
+            }
             const i = this.tabs.findIndex((x) => x.id === t.id);
             if (i < 0) return;
             const active = t.id === this.currentPageId;
-            if (active && !this.confirmLeave()) return;
             const left = this.tabs.filter((x) => x.id !== t.id);
             this.closeAnim([{ ...this.tabs[i], index: i }]);
             this.tabs = left;
-            this.writeTabs(this.currentCodexId, left);
+            this.writeTabs(cid, left);
             this.trackInk(260);
             if (!active) return;
             const next = left[Math.min(i, left.length - 1)];
-            this.navigate(next ? this.pageUrl(next) : '/codices/c/' + encodeURIComponent(this.currentCodexId), { replace: true, tab: 'switch', guard: false });
+            this.navigate(next ? this.tabUrl(next) : '/codices/c/' + encodeURIComponent(this.currentCodexId), { replace: true, tab: 'switch', guard: false });
         },
         // The sliding bar under the active tab (it moves with CSS transitions; trackInk follows tabs that resize).
         placeInk(snap = false) {
@@ -3263,8 +3552,9 @@ window.codexPage = function () {
             const rows = document.querySelectorAll('.tl-year');
             if (!rows.length) return;
             let cur = rows[0];
+            const line = 8.75 * this.panelRem();
             for (const r of rows) {
-                if (r.parentElement.getBoundingClientRect().top <= 140) cur = r;
+                if (r.parentElement.getBoundingClientRect().top <= line) cur = r;
             }
             const y = Number(cur.id.slice(1));
             if (y !== this.tlActiveYear) this.tlActiveYear = y;
@@ -3492,7 +3782,7 @@ window.codexPage = function () {
             if (d.type === 'quickNote') return d.busy ? 'Saving...' : d.noteId ? 'Save' : 'Save to inbox';
             if (d.type === 'addToPage') return d.busy ? 'Adding...' : 'Add to page';
             if (d.type === 'importMd') return d.busy ? 'Importing...' : 'Import' + (this.importSendRows.length ? ' ' + this.importSendRows.length : '');
-            if (d.type === 'createMissing') return d.busy ? 'Creating...' : 'Save and create';
+            if (d.type === 'createMissing') return d.busy ? 'Creating...' : 'Save and create' + (this.createCount ? ' ' + this.createCount : '');
             if (d.type === 'copyPage') return d.busy ? 'Copying...' : 'Copy page';
             if (d.type === 'event') return d.busy ? 'Saving...' : d.eventId ? 'Save event' : 'Add event';
             if (d.type === 'calendar') return d.busy ? 'Saving...' : 'Save calendar';
@@ -3827,8 +4117,7 @@ window.codexPage = function () {
             const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(this.page.id)}/copy`, 'POST',
                 { title, codex_id: d.codexId, folder_id: d.folderId || '', copy_tags: d.copyTags, copy_images: d.copyImages, copy_attachments: d.copyAttachments });
             if (response.status === 201) {
-                this.saved = true;
-                window.waystoneGo(codexPageUrl({ id: data.page.id, title }) + '?copied=1');
+                this.navigate(codexPageUrl({ id: data.page.id, title }) + '?copied=1', { guard: false });
                 return;
             }
             this.failDlg(d, response, data);
@@ -4003,7 +4292,7 @@ window.codexPage = function () {
                 d.error = 'Give the page a title.';
                 return;
             }
-            if (this.isDirty) {
+            if (!this.keepDraft()) { // the browser refuses to store the text being written
                 d.error = 'Save or cancel your changes first.';
                 return;
             }
@@ -4019,21 +4308,22 @@ window.codexPage = function () {
                         // storage may be blocked; the template just isn't remembered
                     }
                 }
-                this.saved = true;
-                window.waystoneGo(codexPageUrl({ id: data.page.id, title }, special ? '' : '/edit'));
+                this.navigate(codexPageUrl({ id: data.page.id, title }, special ? '' : '/edit'), { guard: false });
                 return;
             }
             this.failDlg(d, response, data);
         },
         // After a save that added links to missing pages: one row each (folder and template default to
         // the saved page's folder and its default). The page is already saved, so Just save only leaves.
-        // opts (an import): {codexId, folderId, done}; done runs instead of leaving for `after`.
-        async openCreateMissing(titles, after, opts) {
+        // opts (an import): {codexId, folderId, done}; done runs instead of leaving for `after`. left() says that the page
+        // was left while the lists loaded: no dialog then.
+        async openCreateMissing(titles, after, opts, left) {
             const codexId = opts ? opts.codexId : this.page.codex.id;
             try {
                 const templates = await this.loadTemplates(codexId);
                 const folders = this.codex && this.codex.codex.id === codexId ? this.codex.folders || [] : await this.fetchFolders(codexId);
                 if (!folders) return false;
+                if (left && left()) return false;
                 const wanted = opts ? opts.folderId : this.page.folder_id;
                 const folderId = folders.some((f) => f.id === wanted) ? wanted : '';
                 const tplId = this.cmTemplate(templates, folders, folderId);
@@ -4207,6 +4497,10 @@ window.codexPage = function () {
                 return;
             }
             window.waystoneGo(d.after + (d.created ? (d.after.includes('?') ? '&' : '?') + 'created=' + d.created : ''));
+        },
+        // The ticked rows of the missing pages dialog that aren't created yet.
+        get createCount() {
+            return this.dlg.type === 'createMissing' ? this.dlg.rows.filter((r) => r.on && !r.done).length : 0;
         },
         async submitCreateMissing(d) {
             let failed = 0;
@@ -4647,7 +4941,7 @@ window.codexPage = function () {
         },
         // text at the cursor (replacing a selection). block puts it on a paragraph of its own.
         insertEmbed(text, block) {
-            const v = this.editorReady ? this.editor.view : null;
+            const v = this.editorView();
             const ta = this.$refs.bodyArea;
             const doc = v ? v.state.doc.toString() : this.draft.body;
             const from = v ? v.state.selection.main.from : ta.selectionStart || 0;
@@ -4661,6 +4955,7 @@ window.codexPage = function () {
                 v.focus();
             } else {
                 this.draft.body = before + insert + after;
+                this.queueDraft();
                 this.$nextTick(() => {
                     ta.focus();
                     ta.setSelectionRange(from + insert.length, from + insert.length);
@@ -4867,6 +5162,7 @@ window.codexPage = function () {
             try {
                 const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(p.id)}`, 'DELETE');
                 if (response.ok || response.status === 404) {
+                    this.dropDraft(p.id);
                     this.writeTabs(p.codex.id, this.tabs.filter((t) => t.id !== p.id));
                     window.waystoneGo('/codices/c/' + encodeURIComponent(p.codex.id) + '?page_deleted=1');
                     return;
@@ -4918,24 +5214,51 @@ window.codexPage = function () {
         get conflictWho() {
             return this.conflict ? this.conflict.latest.author_user.display_name : '';
         },
+        // The editor starts from the page's unsaved changes when there are any. A draft on an older base keeps that
+        // base, so Save gets 409 and the conflict panel shows the diff.
         async initDraft() {
             const p = this.page;
-            this.draft = { body: p.body, note: '', base: p.current_revision, tab: 'write', error: '', locked: false, initial: { body: p.body } };
-            this.draftStart = p.body;
-            this.draftStatus = '';
-            const stored = codexDraftFind(p.id);
-            this.draftOffer = stored && (stored.body !== p.body || stored.note !== '')
-                ? { ...stored, time: fmtStamp(stored.at) }
-                : null;
-            await this.navPromise;
-            if (!window.createCodexEditor) return;
+            let stored = codexDraftFind(p.id);
+            if (stored && stored.body === p.body && stored.note === '') {
+                this.dropDraft(p.id); // nothing in it that isn't saved
+                stored = null;
+            }
+            const parked = stored ? codexParked.get(p.id) : null;
+            const mine = parked && parked.at === stored.at; // no other window changed the draft since
+            this.draft = {
+                body: mine ? parked.state.doc.toString() : stored ? stored.body : p.body, note: stored ? stored.note : '', base: stored ? stored.base : p.current_revision,
+                at: stored ? stored.at : '', tab: parked ? parked.tab : 'write', error: '', locked: false,
+                initial: { body: stored && stored.base !== p.current_revision ? stored.initial : p.body }
+            };
+            const d = this.draft;
+            this.draftFailed = false;
+            this.draftStatus = stored ? `Unsaved changes from ${fmtStamp(stored.at)}, kept on this device` : '';
+            this._resumed = !!parked;
+            await this.mountEditor(d, parked ? parked.state : null);
+            if (this.draft !== d) return;
+            const v = this.editorView();
+            if (mine && d.body !== stored.body) this.queueDraft(); // the browser refused the last text
+            else if (parked && v && v.state.doc.toString() !== d.body) {
+                // Another window wrote a newer text: it is shown, and Undo has the one of this window.
+                v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: d.body } });
+                this.showMessage('This page was also being edited in another window, so its newer text is shown. Undo brings back yours.', 'info');
+            }
+            this.settleEditScroll();
+        },
+        async mountEditor(d, state) {
+            if (!state) await this.navPromise; // a parked editor has its page list and menus already
+            if (!window.createCodexEditor || this.draft !== d) return;
             await this.$nextTick();
             // The / menu's template headings; if they can't load, the snippets still work.
             let templates = [];
-            try { templates = await this.loadTemplates(this.currentCodexId); } catch (error) { console.error('Templates for the / menu:', error); }
+            if (!state) {
+                try { templates = await this.loadTemplates(this.currentCodexId); } catch (error) { console.error('Templates for the / menu:', error); }
+            }
+            if (this.draft !== d) return; // left meanwhile
             const { today, language } = this.tplBuiltin || { today: '', language: 'en' };
             try {
-                this.editor = await window.createCodexEditor(this.$refs.editorHost, {
+                const editor = await window.createCodexEditor(this.$refs.editorHost, {
+                    state,
                     doc: () => this.draft.body,
                     titles: () => this.titles,
                     users: () => this.users || [],
@@ -4949,61 +5272,70 @@ window.codexPage = function () {
                     onNotice: (text) => this.showMessage(text, 'info'),
                     slash: () => codexSlashItems(templates, today, language)
                 });
-                this.editorReady = !!this.editor;
+                if (this.draft !== d) {
+                    editor.view.destroy();
+                    return;
+                }
+                this.editor = editor;
+                this.editorReady = true;
             } catch (error) {
                 console.error('Editor failed to load, using the plain text box:', error);
             }
         },
-        // Keeps the text on this device 800 ms after the last change (not while a stored draft awaits an answer).
+        // Keeps the text on this device 800 ms after the last change, and at once when the page is left.
         queueDraft() {
             clearTimeout(this.draftTimer);
             this.draftTimer = null;
-            if (this.saved || !this.draft || this.draftOffer) return;
+            if (this.saved || !this.draft) return;
             this.draftTimer = setTimeout(() => this.writeDraft(), 800);
         },
         writeDraft() {
             clearTimeout(this.draftTimer);
             this.draftTimer = null;
             const d = this.draft;
-            if (this.saved || !d || this.draftOffer) return;
-            if (d.body === this.draftStart && d.note === '') {
-                codexDraftClear(this.page.id);
-                this.draftStatus = '';
+            if (this.saved || !d) return;
+            this.draftFailed = false;
+            if (!this.isDirty) {
+                this.clearDraft();
                 return;
             }
             const at = new Date();
             if (codexDraftWrite(this.page.id, d.base, { body: d.body, note: d.note, initial: d.initial.body, at: at.toISOString() })) {
+                d.at = at.toISOString();
                 this.draftStatus = 'Draft kept on this device at ' + fmtTime(at);
+                this.refreshDirty();
+            } else {
+                this.draftFailed = true;
+                this.draftStatus = "This browser can't keep a draft, so save before you leave";
             }
         },
+        // Stores what is being written now, also when the draft is gone (another window saved or cancelled the page).
+        // False when there is unsaved text and the browser won't store it.
+        keepDraft() {
+            if (this.draftTimer || (this.isDirty && !codexDraftKeys(this.page.id).length)) this.writeDraft();
+            return !this.isDirty || !this.draftFailed;
+        },
+        // Drops the draft of this editor. One that another window wrote stays: it is that window's text.
         clearDraft() {
             clearTimeout(this.draftTimer);
             this.draftTimer = null;
-            codexDraftClear(this.page.id);
+            const stored = codexDraftFind(this.page.id);
+            if (!stored || stored.at === this.draft.at) this.dropDraft(this.page.id);
             this.draftStatus = '';
         },
-        // A draft on an older base is restored onto that base, so Save gets 409 and the conflict panel shows the diff.
-        restoreDraft() {
-            const o = this.draftOffer;
-            if (!o) return;
-            const d = this.draft;
-            d.body = o.body;
-            d.note = o.note;
-            if (o.base !== d.base) {
-                d.base = o.base;
-                d.initial.body = o.initial;
+        async copyLost() {
+            try {
+                await navigator.clipboard.writeText(this.lostDraft.body);
+                this.showMessage('Copied.', 'success');
+            } catch (error) {
+                this.showMessage('Could not copy it. Select the text and copy it yourself.', 'error');
             }
-            const v = this.editorReady ? this.editor.view : null;
-            if (v) v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: o.body } });
-            this.draftOffer = null;
-            this.queueDraft();
         },
-        discardDraftOffer() {
-            this.draftOffer = null;
-            this.clearDraft();
-        },
-        async askDiscardDraftOffer() {
-            if (await this.askConfirm({ eyebrow: 'Page', title: 'Discard the unsaved changes?', message: 'The changes kept on this device are deleted.' })) this.discardDraftOffer();
+        async askDiscardLost() {
+            const id = this.route.id;
+            if (!(await this.askConfirm({ eyebrow: 'Page', title: 'Discard your changes?', message: 'Your unsaved text is deleted.', confirmLabel: 'Discard changes' }))) return;
+            this.dropDraft(id);
+            this.lostDraft = null;
         },
         async cancelEdit() {
             if (this.isDirty) {
@@ -5019,22 +5351,34 @@ window.codexPage = function () {
         async save() {
             if (this.busy || this.uploading || !this.draft || this.draft.locked) return;
             const d = this.draft;
+            const page = this.page;
+            const sent = d.body;
+            const note = d.note.trim();
+            const left = () => this.draft !== d || this.navPending; // the page was left, or another one is on its way
             d.error = '';
             this.busy = true;
             try {
-                const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(this.page.id)}`, 'PUT', { base_revision: d.base, body: d.body, note: d.note.trim() });
+                const { response, data } = await this.send(`/api/codices/pages/${encodeURIComponent(page.id)}`, 'PUT', { base_revision: d.base, body: sent, note });
+                if (left() || (response.ok && (d.body !== sent || d.note.trim() !== note))) { // or more was typed meanwhile
+                    this.savedAway(page, sent, note, response, data);
+                    return;
+                }
                 if (response.ok) {
                     this.saved = true;
                     delete codexPeekCache[this.page.id]; // the preview card would show the old text
                     this.clearDraft();
                     const after = this.pageUrl(this.page) + (response.status === 201 ? `?saved=${data.revision.number}` : '?unchanged=1');
                     const missing = response.status === 201 ? codexNewMissing(d.initial.body, d.body, this.titleLookup) : [];
-                    if (missing.length && this.canEdit && await this.openCreateMissing(missing, after)) return;
+                    if (missing.length && this.canEdit && await this.openCreateMissing(missing, after, null, left)) return;
+                    if (left()) {
+                        this.savedAway(page, sent, note, response, data);
+                        return;
+                    }
                     window.waystoneGo(after);
                 } else if (response.status === 409 && data.code === 'stale_base') {
                     const diff = diffWords(d.initial.body, data.latest.body);
                     this.conflict = { latest: data.latest, html: diff.added || diff.removed ? diffHtml(diff.segs) : '' };
-                    this.$nextTick(() => document.querySelector('.conflict')?.scrollIntoView({ block: 'start' }));
+                    this.$nextTick(() => requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('.conflict')?.scrollIntoView({ block: 'start' })))); // once x-show has shown it
                 } else if (response.status === 404) {
                     d.locked = true;
                     d.error = 'This page was deleted while you were editing. Your text is still here, so copy it somewhere safe.';
@@ -5044,10 +5388,39 @@ window.codexPage = function () {
                     d.error = this.sentence(data.error || 'Failed to save the page');
                 }
             } catch (error) {
-                d.error = 'Error saving the page: ' + error.message;
+                if (!left()) d.error = 'Error saving the page: ' + error.message;
+                else this.showMessage(`Error saving ${page.title}: ${error.message}. The text is still in its tab.`, 'error');
             } finally {
                 this.busy = false;
             }
+        },
+        // A save that ended after its page was left (or is being left), or after more was typed. The draft goes, unless it
+        // already says more.
+        savedAway(page, sent, note, response, data) {
+            if (!response.ok) {
+                this.showMessage(`${page.title} was not saved. The text is still in its tab.`, 'error');
+                return;
+            }
+            delete codexPeekCache[page.id];
+            const rev = data.revision ? data.revision.number : page.current_revision;
+            const back = this.draft && this.page && this.page.id === page.id; // its editor is open again
+            const stored = codexDraftFind(page.id);
+            if (back) {
+                this.draft.base = rev;
+                this.draft.initial.body = sent;
+                if (this.draft.note.trim() === note) this.draft.note = '';
+                this.writeDraft();
+                if (this.isDirty) {
+                    this.showMessage('Saved. What you typed since is not saved yet.', 'success');
+                    return;
+                }
+            } else if (stored && stored.body !== sent) {
+                codexDraftClear(page.id);
+                codexDraftWrite(page.id, rev, { body: stored.body, note: '', initial: sent, at: stored.at });
+                this.refreshDirty();
+            } else this.dropDraft(page.id);
+            this.showMessage(`Saved ${page.title}.`, 'success');
+            if (this.screen === 'page' && this.page && this.page.id === page.id) this.load(); // it may show the text from before
         },
         async saveOnTop() {
             if (!this.conflict) return;

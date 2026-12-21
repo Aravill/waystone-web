@@ -37,7 +37,8 @@ on Home, Games and Characters (2026-12-17), then extended to all nav pages.
 - **History:** pages tidy the address with `history.replaceState(null, ...)`; the glue keeps Turbo's
   entry state when the new state is null, or Back would change the address but not the page.
 - **Unsaved work:** a Turbo visit fires no `beforeunload`, so `turbo:before-visit` dispatches one and
-  asks "Leave this page?" when a handler called `preventDefault` (the codex editor, consent topics).
+  asks "Leave this page?" when a handler called `preventDefault` (the codex editor, consent topics). A page may
+  set its own question in the event's `detail.text` (the codex does, for unsaved text kept in tabs).
 - `<meta name="turbo-cache-control" content="no-cache">`: no snapshot previews (they would show stale
   Alpine state); Back fetches the page again.
 

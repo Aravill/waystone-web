@@ -23,14 +23,15 @@
     const USER_RE = /(@\[[^\[\]\n]{1,100}\])(\([\w-]{1,64}\))/g;
     const norm = (s) => String(s || '').trim().split(/\s+/).join(' ').toLowerCase();
 
-    // createCodexEditor(el, { doc, titles, users, headings, onChange, onNotice, slash }) mounts the editor in el and resolves to
+    // createCodexEditor(el, { doc, titles, users, headings, onChange, onNotice, slash, state }) mounts the editor in el and resolves to
     // { view, linkSelection }. doc is the text, or a function returning it (read after the library has loaded, so
-    // text typed meanwhile in the fallback box is kept). titles() returns [{ title, aliases }] for this codex;
+    // text typed meanwhile in the fallback box is kept). state, instead of doc, is the EditorState of an earlier view of
+    // the same page to go on from: text, cursor and undo history; it brings its own extensions. titles() returns [{ title, aliases }] for this codex;
     // users() returns [{ id, username, display_name, label }] for the @ list; headings(page, doc) resolves to the
     // heading texts offered after "[[page#" (page '' is this page, whose text is doc); onChange(text) gets every edit;
     // onNotice(text) hears why Ctrl+K did nothing. slash() returns the / menu items
     // [{ label, detail, section, keys, text, cursor }]; text replaces the "/word", cursor is the caret offset in it (default: its end).
-    window.createCodexEditor = async function (el, { doc, titles, users, headings, onChange, onNotice, slash }) {
+    window.createCodexEditor = async function (el, { doc, titles, users, headings, onChange, onNotice, slash, state }) {
         await loadScriptOnce('/static/vendor/codemirror.bundle.js?v=1');
         const { EditorView, EditorState, keymap, Decoration, ViewPlugin, MatchDecorator, placeholder, drawSelection,
             history, defaultKeymap, historyKeymap, markdown, autocompletion, completionKeymap,
@@ -204,7 +205,7 @@
 
         const view = new EditorView({
             parent: el,
-            state: EditorState.create({
+            state: state || EditorState.create({
                 doc: typeof doc === 'function' ? doc() : doc,
                 extensions: [
                     history(),
@@ -216,6 +217,10 @@
                     autocompletion({ override: [complete, slashMenu, userMenu], icons: false }),
                     placeholder('Write about it. Link other pages with [[Title]], mention people with @.'),
                     EditorView.lineWrapping,
+                    EditorView.scrollMargins.of(() => { // the caret stays clear of the top bar and the tabs
+                        const tabs = document.querySelector('.cx-tabs');
+                        return tabs && { top: (parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight + 8 };
+                    }),
                     EditorView.contentAttributes.of({ 'aria-label': 'The page', 'aria-multiline': 'true' }),
                     keymap.of([{ key: 'Mod-k', run: (v) => linkSelection(v) }, { key: 'Tab', run: (v) => indentList(v, false), shift: (v) => indentList(v, true) }, ...completionKeymap, ...historyKeymap, ...defaultKeymap]),
                     EditorView.updateListener.of((u) => { if (u.docChanged) onChange(u.state.doc.toString()); })
