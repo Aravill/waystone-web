@@ -77,17 +77,19 @@ test('a reply under the month shows in the month too', async ({ page, game }) =>
 test('the month agenda lists only the month on show', async ({ page, game }) => {
   const now = new Date();
   const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const before = ymd(new Date(now.getFullYear(), now.getMonth() + 3, 1));
+  const before = ymd(new Date(now.getFullYear(), now.getMonth() + 3, 27));
   const first = ymd(new Date(now.getFullYear(), now.getMonth() + 4, 1));
-  await game.confirm(await game.create({ date: first, time: '18:00' }));
+  await game.create({ date: before, time: '11:15' });
+  await game.create({ date: first, time: '11:15' });
   await loginAs(page, 'adam');
   await openCalendar(page);
-  const agenda = page.locator('.agenda-row').filter({ hasText: shortDay(first) });
+  const row = (day) => page.locator('.agenda-row').filter({ hasText: shortDay(day) }).filter({ hasText: '11:15' });
   await goToMonth(page, before);
-  await expect(page.getByText('No sessions this month.')).toBeVisible();
-  await expect(agenda).toHaveCount(0);
+  await expect(row(before)).toHaveCount(1);
+  await expect(row(first)).toHaveCount(0);
   await goToMonth(page, first);
-  await expect(agenda).toHaveCount(1);
+  await expect(row(first)).toHaveCount(1);
+  await expect(row(before)).toHaveCount(0);
 });
 
 test('the game calendar shows your other game and the clash', async ({ page }) => {
