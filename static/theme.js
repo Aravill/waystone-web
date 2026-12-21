@@ -513,3 +513,31 @@
         for (const s of [...states]) if (!s.el.isConnected) closed(s);
     }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
 })();
+
+// Dates and times as the whole site writes them, whatever the browser's language: DD.MM.YYYY and the 24-hour clock
+// (STYLE_GUIDE.md, Dates and times). v is a Date, a timestamp or a YYYY-MM-DD day; text that is no date comes back as it is.
+// fmtDay's Go mirror is dayDate in api/dates.go.
+function toDate(v) {
+    const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    return day ? new Date(+day[1], day[2] - 1, +day[3]) : new Date(v);
+}
+// "25.12.2026"
+function fmtDate(v) {
+    const d = toDate(v);
+    if (isNaN(d)) return String(v ?? '');
+    return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+}
+// "19:00"
+function fmtTime(v) {
+    const d = toDate(v);
+    return isNaN(d) ? String(v ?? '') : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+// "25.12.2026 19:00"
+function fmtStamp(v) {
+    return isNaN(toDate(v)) ? String(v ?? '') : `${fmtDate(v)} ${fmtTime(v)}`;
+}
+// "Fri 25.12.2026", or "Friday 25.12.2026" with weekday 'long'
+function fmtDay(v, weekday = 'short') {
+    const d = toDate(v);
+    return isNaN(d) ? String(v ?? '') : `${d.toLocaleDateString('en-US', { weekday })} ${fmtDate(d)}`;
+}

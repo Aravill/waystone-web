@@ -1,12 +1,10 @@
 // @ts-check
-const { test, expect, loginAs, apiAs, deleteSession, openCalendar, goToMonth, dateFromToday } = require('./helpers');
+const { test, expect, loginAs, apiAs, deleteSession, openCalendar, goToMonth, dateFromToday, longDay, shortDay } = require('./helpers');
 const env = require('./env');
 
 // The demo seed has a Lantern Road poll date an hour into next week's Age of Sojourn for Adam (config.go).
 const DAY = '.home-cal .ucal-day.has-clash.has-need:not(.out)';
 
-const longDay = (ymd) => new Date(ymd + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-const shortDay = (ymd) => new Date(ymd + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 /** Wait for the user calendar's month (Home or /calendar) and page on when `ymd` is in the next one. */
 async function showMonthOf(page, ymd) {

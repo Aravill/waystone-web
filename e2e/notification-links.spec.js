@@ -43,7 +43,7 @@ const test = base.test.extend({
   },
 });
 
-const heading = (ymd) => new Date(ymd + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+const heading = base.longDay;
 
 test('a poll opens on the calendar from the inbox, in a new tab too, and is marked read', async ({ page, context, world }) => {
   const poll = await world.suggest(62, 65);

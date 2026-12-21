@@ -75,12 +75,12 @@ window.adminIntegrationsPage = function () {
 
         formatTime(s) {
             const t = new Date(s);
-            return isNaN(t) ? s : t.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+            return isNaN(t) ? s : fmtStamp(t);
         },
 
         formatDate(s) {
             const t = new Date(s);
-            return isNaN(t) ? s : t.toLocaleDateString([], { dateStyle: 'medium' });
+            return isNaN(t) ? s : fmtDate(t);
         },
 
         showMessage(text, type) {

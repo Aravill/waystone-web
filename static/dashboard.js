@@ -230,7 +230,7 @@ window.dashboardPage = function () {
             }
             const next = this.nextSession;
             if (next) {
-                parts.push(`Your next game is ${parseDateLocal(next.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}.`);
+                parts.push(`Your next game is on ${fmtDay(next.date, 'long')}.`);
             }
             if (this.stepsFull) {
                 parts.length = 0;
@@ -265,18 +265,18 @@ window.dashboardPage = function () {
         userAvatarHtml(u, link) {
             return userAvatarHtml(u, link);
         },
-        // The red-letter date: month, day number and weekday.
+        // The red-letter date: weekday, day number, and month with year ("12.2026").
         dayParts(s, short = false) {
             const d = parseDateLocal(s.date);
             return {
-                month: d.toLocaleDateString('en-US', { month: 'short' }),
+                weekday: d.toLocaleDateString('en-US', { weekday: short ? 'short' : 'long' }),
                 day: d.getDate(),
-                weekday: d.toLocaleDateString('en-US', { weekday: short ? 'short' : 'long' })
+                month: fmtDate(d).slice(3)
             };
         },
-        // "Friday, Dec 5, 19:00–23:00 CET"
+        // "Friday 05.12.2026, 19:00–23:00 CET"
         whenLine(s) {
-            const day = parseDateLocal(s.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+            const day = fmtDay(s.date, 'long');
             return s.time ? day + ', ' + this.timeRange(s) : day;
         },
         // "today", "tomorrow" or "in 3 days"

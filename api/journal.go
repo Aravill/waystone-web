@@ -126,7 +126,7 @@ func handleStartJournal(w http.ResponseWriter, r *http.Request, campaignID, sess
 	}
 	date := session.Date
 	if t, err := time.Parse("2006-01-02", session.Date); err == nil {
-		date = codexDate(t, lang)
+		date = t.Format(dateLayout)
 	}
 	base := db.JournalPageBase(campaign.Title, session.Date, name)
 	body, tags, ok := pageStartOn(w, template, campaign.CodexID, lang, base, "", date)

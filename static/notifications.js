@@ -177,23 +177,17 @@
                 if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago';
                 if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago';
                 if (seconds < 7 * 86400) return Math.floor(seconds / 86400) + 'd ago';
-                return new Date(ts).toLocaleDateString();
-            },
-
-            // "Fri, Dec 11" from YYYY-MM-DD (campaigns.js is not loaded on every page)
-            fmtDay(ymd) {
-                const [y, m, day] = String(ymd).split('-').map(Number);
-                return new Date(y, m - 1, day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+                return fmtDate(ts);
             },
 
             // Keep in step with discordText in api/discord_text.go. Links come from the server (notificationTarget).
             message(n) {
                 const d = n.data || {};
                 const count = parseInt(d.count, 10) || 1;
-                const dayList = d.dates ? d.dates.split(',').map((x) => this.fmtDay(x)).join(', ') : '';
+                const dayList = d.dates ? d.dates.split(',').map((x) => fmtDay(x)).join(', ') : '';
                 const actor = (n.actor_user && n.actor_user.display_name) || 'Someone';
                 const title = n.campaign_title || d.campaign_title || '';
-                const when = `${d.date || ''} ${d.time || ''}`.trim() + (d.timezone ? ` (${d.timezone})` : '');
+                const when = [fmtDay(d.date || ''), d.time].filter(Boolean).join(', ') + (d.timezone ? ` (${d.timezone})` : '');
                 switch (n.type) {
                     case 'campaign_status':
                         return `"${title}" moved from ${d.from_status} to ${d.to_status}`;
@@ -214,7 +208,7 @@
                             : `${actor} cancelled the session for "${title}" on ${when}`;
                     case 'poll_reminder':
                         return count > 1
-                            ? `The poll for "${title}" still needs your reply. First date: ${this.fmtDay(d.date)}`
+                            ? `The poll for "${title}" still needs your reply. First date: ${fmtDay(d.date)}`
                             : `The session suggested for "${title}" on ${when} still needs your reply`;
                     case 'poll_complete':
                         return count > 1

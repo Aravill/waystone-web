@@ -214,7 +214,7 @@ function userCalendarMixin() {
 
         calDayLabel(day) {
             const list = this.calByDay[day.key] || [];
-            const date = day.date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+            const date = fmtDay(day.date, 'long');
             const parts = [date, list.length ? `${list.length} ${list.length === 1 ? 'session' : 'sessions'}` : 'nothing planned'];
             if (list.some((x) => this.calClash[x.id])) parts.push('clash');
             if (this.calNeeds(day.key)) parts.push('reply needed');
@@ -254,7 +254,7 @@ function userCalendarMixin() {
 
         calHeading() {
             if (!this.calSelected) return '';
-            return parseDateLocal(this.calSelected).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+            return fmtDay(this.calSelected, 'long');
         },
 
         // Today if it has something; else the first day with something from today on (from the 1st when today

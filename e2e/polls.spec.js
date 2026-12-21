@@ -1,6 +1,6 @@
 // Session polls: the DM offers three dates as one poll, confirms one, and the others go.
 // Players get one "suggested" and one "confirmed" notification for the whole poll.
-const { test, expect, loginAs, apiAs, sojournId, goToMonth } = require('./helpers');
+const { test, expect, loginAs, apiAs, sojournId, goToMonth, longDay, shortDay } = require('./helpers');
 const env = require('./env');
 
 // A day in the month three ahead: clear of the seed (+7, +14 days) and the other tests (+35..+49).
@@ -10,8 +10,6 @@ function dayInMonthAhead(day) {
     const p = (v) => String(v).padStart(2, '0');
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
-const longDay = (ymd) => new Date(ymd + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-const shortDay = (ymd) => new Date(ymd + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 
 test('a poll of three dates: confirm one, the others go, one notification each', async ({ page }) => {
     const admin = await apiAs(env.ADMIN_USERNAME);

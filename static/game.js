@@ -378,15 +378,15 @@ window.gamePage = function () {
             return this.isDM ? (parseInt(this.campaign?.pending_signups_count, 10) || 0) : 0;
         },
 
-        // Dates are set in the text face: "Fri, Oct 30, 2026", "Fri, Nov 13", "Friday, Nov 20".
+        // Dates are set in the text face: "Fri 30.10.2026", "Friday 20.11.2026".
         formatDate(dateStr) {
-            return parseDateLocal(dateStr).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            return fmtDay(dateStr);
         },
         formatShort(dateStr) {
             return formatShortDate(dateStr);
         },
-        formatHeading(dateStr, withYear = false) {
-            return parseDateLocal(dateStr).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}) });
+        formatHeading(dateStr) {
+            return fmtDay(dateStr, 'long');
         },
         // Fold the tale on phones only when it is longer than three lines.
         measureTale() {
@@ -559,7 +559,7 @@ window.gamePage = function () {
             return this.campaign.title + ': ' + gameSlot(d.session).date + (name ? ' – ' + name : '');
         },
         entryLabel(s) {
-            return `Session ${s.number}, ${this.formatHeading(s.date, true)}, ${s.attendees.length} there` + (this.rowKind(s) === 'write' ? ', no entry yet. Write the entry' : '');
+            return `Session ${s.number}, ${this.formatHeading(s.date)}, ${s.attendees.length} there` + (this.rowKind(s) === 'write' ? ', no entry yet. Write the entry' : '');
         },
         // What a played row does: 'open' goes to its journal page, 'write' asks for a name and starts the page
         // (anyone with Edit on the codex), 'none' is plain text.
@@ -631,7 +631,7 @@ window.gamePage = function () {
             return window.codexBookHtml ? codexBookHtml(c, {
                 url: '/codices/c/' + encodeURIComponent(c.id),
                 pageUrl: (p) => '/codices/p/' + encodeURIComponent(p.id),
-                date: (iso) => new Date(iso).toLocaleDateString('default', { day: 'numeric', month: 'short' }),
+                date: fmtDate,
                 pages: `${c.page_count} page${c.page_count === 1 ? '' : 's'}`,
             }) : '';
         },
@@ -857,8 +857,10 @@ window.gamePage = function () {
             if (f.error) return;
             f.error = !this.editingManual ? (f.attendees.length === 0 && f.guests.length === 0 ? 'Choose at least one person who was there.' : '')
                 : !f.date ? 'Choose a date.'
+                : !isDay(f.date) ? 'Write the date as DD.MM.YYYY, like 25.12.2026.'
                 : f.date > this.today ? 'The date must not be in the future.'
                 : f.end && !f.start ? 'An end time needs a start time.'
+                : [f.start, f.end].some((t) => t && !isClock(t)) ? 'Write the time as HH:MM, like 19:00.'
                 : f.start && new Date(`${f.date}T${f.start}`) > new Date() ? 'The session must not be in the future.'
                 : f.start && f.end && f.end === f.start ? 'The end time must differ from the start time.'
                 : f.attendees.length === 0 && f.guests.length === 0 ? 'Choose at least one person who was there.' : '';

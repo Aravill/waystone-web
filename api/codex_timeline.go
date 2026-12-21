@@ -230,7 +230,7 @@ func handleCreateTimelineEvent(w http.ResponseWriter, r *http.Request, id string
 			codexServerError(w, "retrieve folders")
 			return
 		}
-		if e, err = db.CreateTimelineEventWithPage(e, p, fillTemplate(b.Body, e.Title, codexToday(lang)), models.NewPageExtras{TagNames: b.Tags}); err != nil {
+		if e, err = db.CreateTimelineEventWithPage(e, p, fillTemplate(b.Body, e.Title, codexToday()), models.NewPageExtras{TagNames: b.Tags}); err != nil {
 			codexTimelineError(w, err, "create event")
 			return
 		}

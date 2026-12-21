@@ -36,7 +36,7 @@
         get mapOpenPin() {
             return this.mapPins.find((p) => p.id === this.mapOpenId) || null;
         },
-        // "13 pins, 5 with a page, scale in miles, image added by Roy Nov 22, 2026"
+        // "13 pins, 5 with a page, scale in miles, image added by Roy 22.11.2026"
         get mapSummary() {
             const m = this.mapData;
             if (!m.image) return 'No image yet';
@@ -86,7 +86,7 @@
             return window.codexPinSvg(id);
         },
         mapDay(iso) {
-            return new Date(iso).toLocaleDateString('default', { day: 'numeric', month: 'short', year: 'numeric' });
+            return fmtDate(iso);
         },
         mapUrl(tail) {
             return `/api/codices/pages/${encodeURIComponent(this.page.id)}/${tail}`;
