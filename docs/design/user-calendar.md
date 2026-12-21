@@ -21,7 +21,7 @@ Importing personal calendars (Google, iCloud, Outlook) is phase 2 and has its ow
 - Legacy sessions with no `timezone` are shown as stored (they can't be converted).
 - Unchanged: notifications, Discord messages and the ICS feed (which carries the zone itself). Journal page titles and the journal page's date strip keep the **game's** date: a journal entry is a record of the game, so title and strip never disagree.
 - Notification links keep pointing at the game calendar. `?session=` and `?poll=` select the session's day as the viewer sees it; `?date=` (poll skipped) is a plain day and is used as given.
-- The DM picks dates in the game calendar as today, in their own zone.
+- The DM picks dates in the **game's** zone: while picking, the game calendar's whole month (this game's sessions, the DM's other games, clashes, "today") switches to it and the bar says which zone it is and what the DM's own is. The zone is the poll's when adding a date, the session's when copying, else that of the game's next (or last) session; a game without sessions takes the DM's own. Changing the Timezone in the dialog switches the month too.
 
 ## Clashes
 
@@ -42,6 +42,7 @@ Importing personal calendars (Google, iCloud, Outlook) is phase 2 and has its ow
 ### Home
 
 - The month sits at the top of the main column (variant B), in the full style: each day lists up to three entries (time, short name, the viewer's reply ✓ ? ✗ or "reply", DM for their own games), then "+N more".
+- The month and the blocks under it stay in step: a reply given in either shows in the other at once, and the month refreshes with the rest of Home.
 - Arrows page through months right on Home; the month is not remembered (a new load starts at the current month).
 - Under the grid, the selected day's panel (below). Selected by default: today if it has something, else the next day of the month that has something, else today.
 - **Next session**, **Waiting for your reply** and the side column's **Coming up** all stay as they are, under the grid.
@@ -64,7 +65,8 @@ Importing personal calendars (Google, iCloud, Outlook) is phase 2 and has its ow
 ### Game calendar `/games/{id}/calendar`
 
 - Same grid component. Every member (DM and players) also sees **their other games** faintly in the cells (short name and time, no reply buttons) and the clash markers, from the same payload as `/calendar`. Clicking such a day lists them in the panel with "Open in its calendar".
-- The DM's date picking, repeating polls and everything else stay here unchanged; while picking, the DM sees their other games and clashes in the cells.
+- The DM's date picking (in the game's zone, see Time zones), repeating polls and everything else stay here; while picking, the DM sees their other games and clashes in the cells.
+- Cells of the months before and after stay empty, as before.
 
 ## API
 
