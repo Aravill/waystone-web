@@ -217,6 +217,10 @@
                     autocompletion({ override: [complete, slashMenu, userMenu], icons: false }),
                     placeholder('Write about it. Link other pages with [[Title]], mention people with @.'),
                     EditorView.lineWrapping,
+                    EditorView.scrollMargins.of(() => { // the caret stays clear of the top bar and the tabs
+                        const tabs = document.querySelector('.cx-tabs');
+                        return tabs && { top: (parseFloat(getComputedStyle(tabs).top) || 0) + tabs.offsetHeight + 8 };
+                    }),
                     EditorView.contentAttributes.of({ 'aria-label': 'The page', 'aria-multiline': 'true' }),
                     keymap.of([{ key: 'Mod-k', run: (v) => linkSelection(v) }, { key: 'Tab', run: (v) => indentList(v, false), shift: (v) => indentList(v, true) }, ...completionKeymap, ...historyKeymap, ...defaultKeymap]),
                     EditorView.updateListener.of((u) => { if (u.docChanged) onChange(u.state.doc.toString()); })

@@ -1732,9 +1732,14 @@ window.codexPage = function () {
             if (v && v.documentTop < 0 && v.dom.offsetParent) {
                 const line = v.lineBlockAtHeight(-v.documentTop);
                 at.pos = line.from;
-                at.off = line.top + v.documentTop;
+                at.off = this.editorLineTop(v, line.from);
             }
             codexTabScroll[this.screen + ':' + this.page.id] = at;
+        },
+        // Where the line at pos stands in the window: measured if it is drawn, else CodeMirror's guess.
+        editorLineTop(v, pos) {
+            const drawn = v.coordsAtPos(pos, 1);
+            return drawn ? drawn.top : v.lineBlockAt(pos).top + v.documentTop;
         },
         editorView() {
             return this.editorReady ? window.Alpine.raw(this.editor).view : null;
@@ -1755,7 +1760,7 @@ window.codexPage = function () {
                 if (this.draft !== d) return; // left again; the new screen has its own scroll
                 const v = this.editorView();
                 if (!i || !v || at.pos === undefined || at.pos > v.state.doc.length) window.scrollTo(0, at.y);
-                else window.scrollBy(0, v.lineBlockAt(at.pos).top + v.documentTop - at.off);
+                else window.scrollBy(0, this.editorLineTop(v, at.pos) - at.off);
             }
             this._scrollHold = false;
         },
@@ -1796,13 +1801,15 @@ window.codexPage = function () {
                 this.followHash(pop);
                 return;
             }
+            // First of all: storing the draft adds a status line that moves the text. Held: this screen never got
+            // to its own position.
+            if (!pop && !this._scrollHold) {
+                codexScrollMemo[this.entryKey] = window.scrollY;
+                this.noteTabScroll();
+            }
             if (guard && !this.confirmLeave()) {
                 if (pop) this.undoPop(history.state);
                 return;
-            }
-            if (!pop && !this._scrollHold) { // held: the screen we leave never got to its own position
-                codexScrollMemo[this.entryKey] = window.scrollY;
-                this.noteTabScroll();
             }
             codexSaveScrollMemo();
             if (this.draftTimer) this.writeDraft();
@@ -1858,7 +1865,10 @@ window.codexPage = function () {
         },
         restoreScroll(intent, r) {
             if (this._editAt) {
-                window.scrollTo(0, this._editAt.y);
+                // Not to the end of a page the editor isn't in yet: when it then grows, Firefox is left with the view
+                // shifted from the page, and the top bar and the tabs out of sight.
+                const fits = document.documentElement.scrollHeight - window.innerHeight >= this._editAt.y;
+                window.scrollTo(0, fits ? this._editAt.y : 0);
                 return; // settleEditScroll finishes it, and releases the hold
             }
             let y = null;

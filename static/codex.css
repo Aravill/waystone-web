@@ -506,6 +506,8 @@ button.wikilink {
     --nav-col: min(var(--nav-w, 17rem), 40vw);
     --rail-col: min(var(--rail-w, 17.5rem), 40vw);
     --strip-w: 1.75rem;
+    --cx-tabs-h: 2.75rem;
+    --cx-stick: calc(var(--cx-top-h) + var(--cx-tabs-h)); /* what stays on screen above the text: the top bar and the tabs */
     flex: 1;
     display: grid;
     grid-template-columns: var(--nav-col) minmax(0, 1fr) var(--rail-col);
@@ -516,6 +518,7 @@ button.wikilink {
 
 .cx-shell--home,
 .cx-shell--help {
+    --cx-tabs-h: 0rem;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "main";
 }
@@ -1291,10 +1294,12 @@ button.wikilink {
     --cx-tab-h: 2.05rem;
     --cx-tab-on-h: 2.3rem;
     --cx-tab-fill: color-mix(in srgb, var(--ink) 9%, var(--folio));
-    position: relative;
+    position: sticky; /* stays under the top bar, so a tab can be switched from the middle of a page */
+    top: var(--cx-top-h);
+    z-index: 25;
     display: flex;
     align-items: flex-end;
-    min-height: 2.75rem;
+    min-height: var(--cx-tabs-h);
     padding: 0.4375rem 0.5rem 0;
     background: var(--folio);
     font-size: 0.8125rem;
@@ -2510,7 +2515,7 @@ html:has(dialog.cx-lightbox[open]) {
     font-family: var(--font-display);
     font-weight: 400;
     line-height: 1.2;
-    scroll-margin-top: 5rem;
+    scroll-margin-top: calc(var(--cx-stick, var(--cx-top-h)) + 1rem);
 }
 
 /* A heading's "copy a link to this section" button: shown on hover or focus (always, faintly, on touch) */
@@ -2661,7 +2666,7 @@ h4:hover > .cx-sec-copy,
     font-family: var(--font-display);
     font-size: 1.25rem;
     font-weight: 400;
-    scroll-margin-top: 5rem;
+    scroll-margin-top: calc(var(--cx-stick, var(--cx-top-h)) + 1rem);
 }
 
 /* Right rail */
@@ -2681,7 +2686,7 @@ h4:hover > .cx-sec-copy,
     margin: 0 0 1.25rem;
     border: 1px solid var(--line);
     background: var(--bg);
-    scroll-margin-top: 4.5rem;
+    scroll-margin-top: calc(var(--cx-stick, var(--cx-top-h)) + 1rem);
 }
 
 .cx-box > h2 {
@@ -2888,6 +2893,10 @@ h4:hover > .cx-sec-copy,
         display: block;
     }
 
+    .cx-shell:not(.cx-shell--home, .cx-shell--help) {
+        --cx-tabs-h: 3.125rem;
+    }
+
     .cx-nav {
         position: fixed;
         z-index: 40;
@@ -2978,7 +2987,6 @@ h4:hover > .cx-sec-copy,
     .cx-tabs {
         --cx-tab-h: 2.375rem;
         --cx-tab-on-h: 2.625rem;
-        min-height: 3.125rem;
     }
 
     .cx-tab-x {
@@ -4032,9 +4040,9 @@ h4:hover > .cx-sec-copy,
 /* Year rows stick under the top bar, double-ruled, and hide the spine behind them */
 .tl-year {
     position: sticky;
-    top: var(--cx-top-h);
+    top: var(--cx-stick);
     z-index: 5;
-    scroll-margin-top: calc(var(--cx-top-h) + 0.5rem);
+    scroll-margin-top: calc(var(--cx-stick) + 0.5rem);
     background: linear-gradient(var(--bg), var(--bg)) center / 100% calc(100% - 0.5rem) no-repeat;
 }
 

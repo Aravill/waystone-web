@@ -1422,6 +1422,22 @@ test.describe('Codices in-app navigation', () => {
     expect(await marker(), 'no document load happened').toBe(1);
   });
 
+  test('the tabs stay on screen in a long page, and each remembers where it was read', async ({ page }) => {
+    await loginAs(page, 'roy');
+    await page.goto(urlOf('a', 'e2e-nav-a'));
+    await page.locator('.codex-text a.wikilink', { hasText: 'E2E nav C' }).click({ button: 'middle' });
+    await expect(tabs(page)).toHaveCount(2);
+    await page.evaluate(() => window.scrollTo(0, 500));
+    const tabC = tabs(page).filter({ hasText: 'E2E nav C' }).locator('a');
+    await expect(tabC).toBeInViewport();
+    await tabC.click();
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav C');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await tabs(page).filter({ hasText: 'E2E nav A' }).locator('a').click();
+    await expect(page.locator('h1.cx-title')).toHaveText('E2E nav A');
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(500);
+  });
+
   test('an unsaved edit stays in its tab while another page is read, and saves later', async ({ page }) => {
     const asked = [];
     let accept = true;
@@ -1451,8 +1467,8 @@ test.describe('Codices in-app navigation', () => {
     // Its tab goes back to the text, the place, the cursor and the undo history.
     await tabs(page).filter({ hasText: 'E2E nav A' }).locator('a').click();
     await expect(page).toHaveURL(new RegExp(`/codices/p/${ids.a}/e2e-nav-a/edit$`));
-    await expect.poll(scrollY).toBeGreaterThan(at - 30);
-    expect(await scrollY()).toBeLessThan(at + 30);
+    await expect.poll(scrollY).toBeGreaterThan(at - 60);
+    expect(await scrollY()).toBeLessThan(at + 60); // the line over the editor saying when the draft was kept moves the text a little
     await expect(page.locator('.cm-editor')).toHaveClass(/cm-focused/);
     await page.keyboard.type(' and more');
     await expect(page.locator('.cm-content')).toContainText('Unsaved words and more');
