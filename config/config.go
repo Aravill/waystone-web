@@ -272,6 +272,9 @@ func InitialSessions() []SeedSession {
 	add(1, models.SessionConfirmed, responses(models.Accepted, royID, adamID, simonID))
 	add(2, models.SessionSuggested, responses(models.Accepted, royID))
 	addOn(arcanistID, 3, models.SessionSuggested, nil)
+	// A Lantern Road poll date an hour into next week's Age of Sojourn: the user calendar shows the overlap for Adam.
+	addOn(lanternID, 7, models.SessionSuggested, nil)
+	seeded[len(seeded)-1].Session.Time = "19:00"
 	return seeded
 }
 

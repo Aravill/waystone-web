@@ -870,3 +870,19 @@
     from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
 }
+
+/* The month at the top of the main column (user-calendar.js): the day panel sits under the grid */
+.home-cal-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.home-cal .calendar-panel {
+    flex: none;
+    margin-top: 1.25rem;
+    padding: 1rem 0 0;
+    border-left: none;
+    border-top: 1px solid var(--ink);
+}

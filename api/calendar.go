@@ -217,19 +217,7 @@ func sessionTimes(session models.CampaignSession) (string, string, bool) {
 // sessionStart returns when a session begins; legacy sessions without a
 // timezone are read as UTC.
 func sessionStart(session models.CampaignSession) (time.Time, bool) {
-	loc := time.UTC
-	if session.Timezone != "" {
-		l, err := time.LoadLocation(session.Timezone)
-		if err != nil {
-			return time.Time{}, false
-		}
-		loc = l
-	}
-	start, err := time.ParseInLocation("2006-01-02 15:04", session.Date+" "+session.Time, loc)
-	if err != nil {
-		return time.Time{}, false
-	}
-	return start, true
+	return session.StartTime()
 }
 
 func icsEscape(s string) string {

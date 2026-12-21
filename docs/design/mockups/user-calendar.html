@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waystone: můj kalendář (mock-up)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300..700;1,300..700&family=Barlow+Condensed:wght@600&family=IM+Fell+English+SC&display=swap">
+<!-- The site's real palette tokens: Bordeaux velvet by default, Tailor's cloth / Scriptorium through data-palette. -->
+<link rel="stylesheet" href="../../../static/palettes.css">
+<style>
+/* User calendar mock-up: one calendar that gathers every session of every game the viewer is in.
+   Home gets the current month; /calendar is the full page. Data is made up, "today" is Sun 20 Dec 2026.
+   Prose is Czech (for Michal), the UI is English like the app. Blue .tag labels are review notes and never ship. */
+:root { --font-text: 'Inter', system-ui, sans-serif; --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif; --font-title: 'IM Fell English SC', serif; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 0.9375rem/1.55 var(--font-text); }
+button { font: inherit; color: inherit; }
+a { color: var(--rubric); text-underline-offset: 3px; }
+
+/* ---------- mock-up chrome ---------- */
+.bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+       padding: 10px 16px; background: #2b2b2b; color: #eee; font: 13px/1.4 Inter, system-ui, sans-serif; }
+.bar strong { font-weight: 600; margin-right: auto; }
+.bar label { display: inline-flex; gap: 6px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid #555; }
+.seg button { background: none; border: 0; color: #ddd; padding: 5px 10px; font-size: 13px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: #eee; color: #222; }
+.doc { max-width: 84rem; margin: 0 auto; padding: 28px 16px 80px; }
+.doc > h1 { font: 2.4rem/1.1 var(--font-title); margin: 0 0 8px; }
+.lede { color: var(--ink); max-width: 80ch; margin: 0 0 12px; }
+.doc h2.sec { font: 1.6rem/1.2 var(--font-display); margin: 48px 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
+.doc h2.sec::before { content: "§ "; color: var(--rubric); }
+.sec-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 10px 0 14px; font-size: .875rem; color: var(--muted); }
+.sec-bar .seg { border-color: var(--line); }
+.sec-bar .seg button { color: var(--ink); }
+.sec-bar .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.notes { display: grid; gap: 8px; padding-left: 1.25rem; max-width: 84ch; margin: 14px 0 0; }
+.notes b { font-weight: 600; }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 6px; background: #2f5fb3; color: #fff; font: 12px/1.5 Inter, system-ui, sans-serif; vertical-align: 2px; }
+.stage { container-type: inline-size; margin: 0 auto; background: var(--bg); border: 1px solid var(--line); box-shadow: 0 10px 30px -12px var(--shadow); }
+.stage.phone { max-width: 390px; }
+
+/* ---------- fake site header ---------- */
+.hdr { display: flex; align-items: center; gap: 20px; padding: 10px 18px; background: var(--head); color: var(--head-ink); border-bottom: 2px solid var(--head-rule); }
+.hdr .logo { font: 1.35rem var(--font-title); }
+.hdr nav { display: flex; gap: 16px; font: 1.05rem var(--font-title); }
+.hdr nav span { color: var(--head-muted); padding-bottom: 2px; }
+.hdr nav span.on { color: var(--head-ink); border-bottom: 3px solid var(--head-accent); }
+.hdr nav span.new { position: relative; }
+.hdr .me { margin-left: auto; color: var(--head-muted); font-size: .85rem; }
+@container (max-width: 600px) { .hdr nav, .hdr .me { display: none; } }
+.pg { padding: 22px 26px 34px; }
+@container (max-width: 600px) { .pg { padding: 16px 14px 26px; } }
+.page-title { font: 2.1rem/1.1 var(--font-title); margin: 0 0 4px; }
+.eyebrow { font: 600 .78rem var(--font-display); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0; }
+h3.h { font: 600 1.05rem var(--font-display); text-transform: uppercase; letter-spacing: .08em; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+h3.h a { font: 400 .85rem var(--font-text); text-transform: none; letter-spacing: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); padding: 14px 16px; }
+.muted { color: var(--muted); }
+
+/* ---------- Home ---------- */
+.home-cols { display: grid; grid-template-columns: minmax(0, 1fr) 21.25rem; gap: 2.5rem; margin-top: 1.4rem; }
+.home-cols.main-cal { grid-template-columns: minmax(0, 1fr) 18rem; }
+.home-main, .home-side { display: flex; flex-direction: column; gap: 1.8rem; min-width: 0; }
+@container (max-width: 900px) { .home-cols, .home-cols.main-cal { grid-template-columns: minmax(0, 1fr); } }
+.next { display: grid; grid-template-columns: 4.75rem minmax(0, 1fr); gap: 14px; }
+.next .date { border: 1px solid var(--ink); text-align: center; padding: 6px 0; font-family: var(--font-display); }
+.next .date b { display: block; font-size: 2rem; line-height: 1; }
+.next h4 { margin: 0; font: 1.3rem var(--font-title); }
+.await li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.await ul, .games ul { list-style: none; margin: 0; padding: 0; }
+.games li { display: flex; gap: 8px; align-items: center; padding: 5px 0; }
+.ghost { color: var(--muted); font-style: italic; font-size: .875rem; }
+
+/* ---------- game marks: per-game dye + abbreviation ---------- */
+.gm { --g: var(--muted); }
+.swatch { display: inline-grid; place-items: center; min-width: 2.1em; padding: 0 3px; height: 1.35em; background: var(--g); color: var(--bg);
+          font: 600 .72rem/1 var(--font-display); letter-spacing: .04em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; font-size: .8125rem; }
+.chip[aria-pressed="false"] { opacity: .45; }
+.chip[aria-pressed="false"] .swatch { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--muted); }
+.chip.plain { padding-left: 9px; }
+.chip.plain::before { content: ''; width: .8em; height: .8em; border: 1px solid var(--ink); }
+.chip.plain[aria-pressed="true"]::before { background: var(--ink); box-shadow: inset 0 0 0 2px var(--bg); }
+.chip.imp .hatch { width: 1.6em; height: 1em; }
+.hatch { background: repeating-linear-gradient(135deg, var(--muted) 0 1.5px, transparent 1.5px 4.5px); }
+
+/* ---------- month grid, shared ---------- */
+.mhead { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.mhead .title { font: 1.5rem var(--font-title); margin-right: auto; }
+.mhead button { border: 1px solid var(--line); background: var(--bg); width: 2rem; height: 2rem; cursor: pointer; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-left: 1px solid var(--line); }
+.dow { padding: 4px 0; border-bottom: 1px solid var(--ink); text-align: center; color: var(--muted); font-size: .8rem; }
+.day { position: relative; min-width: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--bg); cursor: pointer; }
+.day:hover { background: var(--folio); }
+.day.out { opacity: .35; }
+.day.sel { background: var(--folio); outline: 2px solid var(--rubric); outline-offset: -2px; z-index: 1; }
+.day.allday-imp { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--muted) 22%, transparent) 0 1.5px, transparent 1.5px 7px); }
+.dn { display: inline-block; font-size: .8125rem; line-height: 1.2; padding: 0 4px; }
+.day.today .dn { background: var(--ink); color: var(--bg); font-weight: 600; }
+.day.past .ent, .day.past .mk { opacity: .55; }
+/* Waiting on you: a rubric dot right after the day number (rubric = "you") */
+.need-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--rubric); margin-left: 3px; vertical-align: 1px; }
+/* Two things at once: an ochre corner */
+.day.clash::after { content: ''; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 12px 12px 0; border-color: transparent var(--ochre) transparent transparent; }
+
+/* compact (Home side column): bars only */
+.grid.compact .day { aspect-ratio: 1; padding: 3px; }
+.mks { position: absolute; left: 4px; right: 4px; bottom: 4px; display: flex; flex-direction: column; gap: 2px; }
+.mk { height: 5px; background: var(--g); }
+.mk.poll { background: transparent; box-shadow: inset 0 0 0 1.5px var(--g); height: 6px; }
+.mk.cancel { height: 1.5px; background: var(--muted); }
+.mk.imp { background: repeating-linear-gradient(135deg, var(--muted) 0 1.5px, transparent 1.5px 4px); }
+.more { position: absolute; right: 4px; top: 3px; font-size: .65rem; color: var(--muted); }
+
+/* full (Calendar page, Home main column): entries with time and abbreviation */
+.grid.full .day { min-height: 6.6rem; padding: 4px; display: flex; flex-direction: column; gap: 3px; }
+.grid.wide .day { min-height: 4.9rem; }
+.ent { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 1px 4px 1px 0; font-size: .72rem; line-height: 1.35;
+       background: color-mix(in srgb, var(--g) 15%, var(--bg)); border-left: 4px solid var(--g); white-space: nowrap; overflow: hidden; }
+.ent .ab { font: 600 .72rem var(--font-display); letter-spacing: .04em; color: var(--ink); }
+.ent .tm { padding-left: 3px; letter-spacing: -.01em; }
+.ent .rp { margin-left: auto; font-weight: 600; }
+.ent.poll { background: var(--bg); border: 1px dashed var(--g); border-left: 4px dashed var(--g); }
+.ent.cancel { background: none; color: var(--muted); text-decoration: line-through; border-left-color: var(--muted); }
+.ent.imp { background: none; color: var(--muted); border-left: 4px solid transparent; border-image: repeating-linear-gradient(135deg, var(--muted) 0 1.5px, transparent 1.5px 4px) 4; }
+.ent.clash { box-shadow: inset 0 0 0 1px var(--ochre); }
+.ent.need .rp { color: var(--rubric); }
+.ent .rp.yes { color: var(--verdigris); } .ent .rp.maybe { color: var(--ochre); } .ent .rp.no { color: var(--rubric); }
+.ent-more { font-size: .72rem; color: var(--muted); padding-left: 4px; }
+@container (max-width: 600px) {
+  .grid.full .day { min-height: 3.6rem; }
+  .grid.full .ent .tm, .grid.full .ent .rp { display: none; }
+  .grid.full .ent { font-size: .68rem; }
+}
+
+/* pick mode (DM proposing dates) */
+.day.pick { cursor: copy; }
+.day.pick::before { content: '+'; position: absolute; right: 6px; top: 2px; color: var(--rubric); font-size: 1rem; }
+.day.picked { outline: 2px solid var(--rubric); outline-offset: -2px; background: var(--folio); }
+.day.picked::before { content: '✓'; }
+.day.pick.would-clash { background: color-mix(in srgb, var(--ochre) 12%, var(--bg)); }
+.pickbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--rubric); background: var(--folio); font-size: .875rem; }
+.pickbar select, .pickbar input { font: inherit; background: var(--bg); color: var(--ink); border: 1px solid var(--line); padding: 3px 6px; }
+
+/* ---------- day panel / day list ---------- */
+.dayp h4 { font: 1.25rem var(--font-title); margin: 0 0 8px; }
+.it { border: 1px solid var(--line); border-left: 4px solid var(--g); background: var(--bg); padding: 9px 11px; margin-bottom: 8px; }
+.it.poll { border-left-style: dashed; }
+.it.imp { border-left: 4px solid var(--muted); border-image: repeating-linear-gradient(135deg, var(--muted) 0 1.5px, transparent 1.5px 4px) 4; color: var(--muted); }
+.it .top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.it .gname { font-weight: 600; }
+.it .when { margin-left: auto; font-variant-numeric: tabular-nums; }
+.it .sub { font-size: .8125rem; color: var(--muted); }
+.it .clashl { margin-top: 5px; font-size: .8125rem; color: var(--ink); padding-left: 8px; border-left: 3px solid var(--ochre); }
+.it .clashl b { color: var(--ochre); font-weight: 600; }
+.replies { display: inline-flex; margin-top: 7px; border: 1px solid var(--line); }
+.replies button { border: 0; background: var(--bg); padding: 3px 11px; font-size: .8125rem; cursor: pointer; }
+.replies button + button { border-left: 1px solid var(--line); }
+.replies button.mine { box-shadow: inset 0 0 0 2px var(--rubric); background: var(--folio); font-weight: 600; }
+.replies.need { border-color: var(--rubric); }
+.status { font: 600 .7rem var(--font-display); text-transform: uppercase; letter-spacing: .08em; padding: 1px 6px; border: 1px solid currentColor; }
+.status.Confirmed { color: var(--verdigris); } .status.Suggested { color: var(--ink); border-style: dashed; } .status.Cancelled { color: var(--muted); }
+.lnk { font-size: .8125rem; margin-top: 6px; display: inline-block; }
+
+/* calendar page layout */
+.cal-cols { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 22px; margin-top: 12px; }
+@container (max-width: 900px) { .cal-cols { grid-template-columns: minmax(0, 1fr); } }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+.btn { font: 600 .85rem var(--font-display); text-transform: uppercase; letter-spacing: .08em; padding: 6px 14px; border: 1px solid var(--ink); background: var(--bg); cursor: pointer; }
+.btn.action { background: var(--rubric); color: var(--bg); border-color: var(--rubric); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: .78rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.lg { display: inline-block; width: 1.4em; height: .8em; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Mock-up: můj kalendář</strong>
+  <label>Režim <span class="seg" data-ctl="theme"><button aria-pressed="true" data-v="light">Light</button><button aria-pressed="false" data-v="dark">Dark</button></span></label>
+  <label>Paleta <span class="seg" data-ctl="palette"><button aria-pressed="true" data-v="">Bordeaux</button><button aria-pressed="false" data-v="tailor">Tailor</button><button aria-pressed="false" data-v="scriptorium">Scriptorium</button></span></label>
+  <label>Šířka <span class="seg" data-ctl="width"><button aria-pressed="true" data-v="desk">Desktop</button><button aria-pressed="false" data-v="phone">Mobil</button></span></label>
+  <label>Importované kalendáře (fáze 2) <span class="seg" data-ctl="imp"><button aria-pressed="true" data-v="0">Vyp</button><button aria-pressed="false" data-v="1">Zap</button></span></label>
+</div>
+
+<main class="doc">
+  <h1>Můj kalendář</h1>
+  <p class="lede"><span class="tag">platí design doc</span> Rozhodnutí jsou v <code>docs/design/user-calendar.md</code> a mají přednost před tímto mock-upem: na <code>/calendar</code> se termíny nenavrhují (DM je navrhuje v kalendáři hry, kde vidí i své ostatní hry), barvy her jsou nová sada <code>--game-1…6</code> a časy se ukazují v pásmu diváka.</p>
+  <p class="lede">Jeden kalendář pro všechny sessions ze všech her, kde je člověk DM, hráč nebo follower. Je na Home (aktuální měsíc) a jako samostatná stránka <code>/calendar</code>. Kalendář hry na <code>/games/{id}/calendar</code> je pak stejná komponenta, jen zúžená na jednu hru a s nástroji pro DM. Dnes je v mock-upu neděle 20. 12. 2026, data jsou vymyšlená. Hráč hraje Age of Sojourn a Saltmarsh Tides, vede The Lantern Road a sleduje Gilded Goose.</p>
+  <p class="lede muted">Hry se rozlišují barvou (odvozenou z id hry, osm barev <code>--dye-1…8</code> jako u avatarů) a zkratkou, protože barva sama nestačí: v Bordeaux jsou si barvy hodně podobné a pro barvoslepé by to nefungovalo vůbec. Plný proužek je potvrzená session, čárkovaný je termín v pollu, šrafovaný je cizí kalendář (fáze 2). Rubrikový puntík znamená „čeká na tvou odpověď“, okrový roh „dvě věci najednou“.</p>
+
+  <!-- ================= § 1 Home ================= -->
+  <h2 class="sec">Home: aktuální měsíc</h2>
+  <div class="sec-bar">Umístění
+    <span class="seg" data-ctl="homeplace"><button aria-pressed="true" data-v="main">B: hlavní sloupec (zvoleno)</button><button aria-pressed="false" data-v="side">A: boční sloupec</button></span>
+    <span>Klikni na den.</span>
+  </div>
+  <div class="stage" data-stage>
+    <div class="hdr"><span class="logo">Waystone</span><nav><span class="on">Home</span><span class="new">Calendar</span><span>Games</span><span>Codices</span></nav><span class="me">Roy</span></div>
+    <div class="pg">
+      <p class="eyebrow">Sunday, 20 December</p>
+      <h2 class="page-title">Good evening, Roy</h2>
+      <div class="home-cols main-cal" id="homeCols">
+        <div class="home-main" id="homeMain">
+          <section id="homeMainCal">
+            <h3 class="h">December <a href="#cal">Open calendar</a></h3>
+            <div id="homeWide"></div>
+            <div class="dayp" id="homeWideDay" style="margin-top:12px"></div>
+          </section>
+          <section>
+            <h3 class="h">Next session</h3>
+            <div class="card next gm" style="--g:var(--dye-6)">
+              <div class="date">TUE<b>22</b>DEC</div>
+              <div><p class="eyebrow">Saltmarsh Tides · Session 9</p><h4>Into the Sunken Chapel</h4><p class="muted" style="margin:4px 0 0">19:00 · 4 of 5 coming · you said Yes</p>
+                <p class="clashx" data-imp-only style="margin:6px 0 0;font-size:.8125rem;padding-left:8px;border-left:3px solid var(--ochre)"><b style="color:var(--ochre)">Clashes</b> with Office party 17:00–21:00 (Google)</p></div>
+            </div>
+          </section>
+          <section class="await">
+            <h3 class="h">Waiting for your reply</h3>
+            <ul>
+              <li><span><span class="swatch gm" style="--g:var(--dye-1)">AoS</span> Age of Sojourn · poll, 3 dates</span><span class="muted">28–30 Dec</span></li>
+            </ul>
+          </section>
+          <section><h3 class="h">Previously</h3><p class="ghost">… beze změny</p></section>
+        </div>
+        <aside class="home-side" id="homeSide">
+          <section id="homeSideCal" hidden>
+            <h3 class="h">December <a href="#cal">Open calendar</a></h3>
+            <div id="homeCompact"></div>
+            <div class="dayp" id="homeCompactDay" style="margin-top:12px"></div>
+          </section>
+          <section class="games">
+            <h3 class="h">Your games</h3>
+            <ul id="gamesList"></ul>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li><b>A: boční sloupec</b> (zamítnuto) by nahradil „Coming up“. Měsíc se do 340 px vejde jen jako proužky (buňka asi 46 px), časy a zkratky jsou až v seznamu pod ním. Na mobilu je boční sloupec až pod hlavním, takže by byl měsíc hodně dole.</li>
+    <li><b>B: hlavní sloupec (zvoleno)</b> dává kalendáři první místo a buňky unesou čas a zkratku hry. Home se tím ale hodně mění: „Next session“ a „Waiting for your reply“ se posunou pod mřížku. Na mobilu by B bylo první, co člověk uvidí.</li>
+    <li>Pod mřížkou se ukazuje vybraný den. Bez kliknutí je vybrán dnešek, nebo nejbližší den, kde se něco děje (stejně jako dnes tlačítko Calendar skáče na první nezodpovězený měsíc). Odpovědět na poll jde přímo tady, bez odchodu z Home.</li>
+    <li><b>Barvy her:</b> mock-up schválně bere stávající <code>--dye-1…8</code> (barvy avatarů). Přepni na Dark: v Bordeaux jsou to tmavé látkové tóny, které na tmavém pozadí skoro zmizí, a i ve světlém režimu jsou si podobné. Kalendář bude potřebovat vlastní sadu barev her (třeba 6 tónů, světlý a tmavý blok v každé paletě), které se nekříží s rubrikou („ty“), okrem (kolize) a verdigrisem (Yes). <span class="tag">k rozhodnutí</span></li>
+    <li>Šipky měsíců na Home nejsou: Home ukazuje jen tento měsíc, posledních pár dní prosince si „půjčí“ první týden ledna. Listovat se dá na stránce Calendar. <span class="tag">k rozhodnutí</span></li>
+  </ul>
+
+  <!-- ================= § 2 Calendar page ================= -->
+  <h2 class="sec" id="cal">Stránka Calendar (<code>/calendar</code>)</h2>
+  <div class="sec-bar">Pohled
+    <span class="seg" data-ctl="calrole"><button aria-pressed="true" data-v="view">Hráč prohlíží</button><button aria-pressed="false" data-v="pick">DM navrhuje termíny</button></span>
+    <span>Čipy her přepínají, co se ukazuje. V režimu DM klikni na dny, ať vidíš kolize navrhovaného času.</span>
+  </div>
+  <div class="stage" data-stage>
+    <div class="hdr"><span class="logo">Waystone</span><nav><span>Home</span><span class="on">Calendar</span><span>Games</span><span>Codices</span></nav><span class="me">Roy</span></div>
+    <div class="pg">
+      <p class="eyebrow">All your games</p>
+      <h2 class="page-title">Calendar</h2>
+      <div class="filters">
+        <div class="chips" id="gameChips"></div>
+        <span class="chip plain" aria-pressed="true" data-follow>Followed games</span>
+        <span class="chip imp" data-imp-only aria-pressed="true"><span class="hatch"></span>Google calendar</span>
+        <span style="margin-left:auto"><button class="btn" id="proposeBtn">Propose dates</button></span>
+      </div>
+      <div class="cal-cols">
+        <div>
+          <div class="pickbar" id="pickbar" hidden>
+            <b>Proposing dates for</b>
+            <select id="pickGame"><option value="lr">The Lantern Road</option></select>
+            <span>at <input id="pickTime" type="time" value="18:00"> for 4 h</span>
+            <span class="muted" id="pickCount">0 dates picked</span>
+            <span style="margin-left:auto"><button class="btn">Cancel</button> <button class="btn action">Post poll</button></span>
+          </div>
+          <div class="mhead"><button aria-label="Previous month">‹</button><span class="title">December 2026</span><button aria-label="Next month">›</button></div>
+          <div id="calFull"></div>
+          <div class="legend">
+            <span><i class="lg" style="background:var(--muted)"></i>Confirmed</span>
+            <span><i class="lg" style="border:1px dashed var(--ink)"></i>Poll date</span>
+            <span><i class="need-dot"></i>Waiting for your reply</span>
+            <span><i class="lg" style="background:linear-gradient(225deg,var(--ochre) 50%,transparent 50%)"></i>Two things at once</span>
+            <span data-imp-only><i class="lg hatch"></i>Your other calendar</span>
+          </div>
+        </div>
+        <aside class="dayp" id="calDay"></aside>
+      </div>
+    </div>
+  </div>
+  <ul class="notes">
+    <li><b>Nová položka v navigaci „Calendar“</b> hned vpravo od Home (Home, Calendar, Games, Codices). Odkazy z notifikací a Discordu zůstávají v kalendáři hry (ten má kontext pollu), Calendar je „můj přehled“. <span class="tag">k rozhodnutí</span></li>
+    <li><b>Buňka</b> ukazuje až tři položky (čas, zkratka hry, tvoje odpověď ✓ ? ✗), pak „+1 more“. Tři tlačítka Yes/Maybe/No jako v kalendáři hry se sem nevejdou, protože jeden den může mít polly ze dvou her. Odpovídá se v panelu dne vpravo.</li>
+    <li><b>Kolize</b> se počítají jen mezi věcmi, kde opravdu sedíš u stolu: hry, kde jsi hráč nebo DM, ne zrušené sessions a ne followované hry. Session trvá podle hry, jinak 4 h. Poll proti potvrzené session je kolize, poll proti pollu taky (jen měkčí, obojí se ještě může změnit).</li>
+    <li><b>DM navrhuje termíny</b> přímo tady: vybere hru a čas, klikne na dny a hned vidí, kde má sám něco jiného (okrová buňka). Ve fázi 2 by šlo přidat „2 ze 4 hráčů mají ten den něco“, jen pokud to hráči povolí.</li>
+    <li><b>Followed games</b> jsou vidět, ale slabě, a dají se vypnout jedním čipem. Kalendář hry s nástroji DM (opakované polly, zrušení, docházka) zůstává, jen vykresluje stejnou mřížku.</li>
+  </ul>
+
+  <!-- ================= § 3 phase 2 ================= -->
+  <h2 class="sec">Fáze 2: cizí kalendáře</h2>
+  <ul class="notes">
+    <li>Přepni nahoře <b>Importované kalendáře: Zap</b>. Šrafované položky jsou z Google kalendáře (ICS odkaz v profilu). Celodenní události šrafují celou buňku slabě a nikdy nejsou kolizí (narozeniny, svátky).</li>
+    <li>Vidí je jen sám uživatel, nikdy DM ani ostatní hráči. Na Home se kolize ukáže i u „Next session“.</li>
+    <li>Sessions z našeho vlastního ICS feedu (UID <code>…@waystone-web</code>) se při importu přeskočí, jinak by každá session kolidovala sama se sebou.</li>
+  </ul>
+</main>
+
+<script>
+const games = {
+  aos:   { name: 'Age of Sojourn', ab: 'AoS', dye: 1, role: 'Player' },
+  st:    { name: 'Saltmarsh Tides', ab: 'ST', dye: 6, role: 'Player' },
+  lr:    { name: 'The Lantern Road', ab: 'LR', dye: 3, role: 'DM' },
+  gg:    { name: 'Night at the Gilded Goose', ab: 'GG', dye: 8, role: 'Following' },
+};
+// st: Confirmed | Suggested | Cancelled. me: yes|maybe|no|null (null on a poll = waiting for you). dur in hours.
+const sessions = [
+  { d: '2026-12-03', t: '19:00', g: 'aos', st: 'Confirmed', me: 'yes', n: 14 },
+  { d: '2026-12-05', t: '15:00', g: 'lr',  st: 'Confirmed', n: 6 },
+  { d: '2026-12-10', t: '19:00', g: 'st',  st: 'Confirmed', me: 'yes', n: 8 },
+  { d: '2026-12-12', t: '18:00', g: 'aos', st: 'Cancelled', me: 'no' },
+  { d: '2026-12-17', t: '19:00', g: 'aos', st: 'Confirmed', me: 'yes', n: 15 },
+  { d: '2026-12-19', t: '15:00', g: 'lr',  st: 'Confirmed', n: 7 },
+  { d: '2026-12-19', t: '20:00', g: 'gg',  st: 'Confirmed' },
+  { d: '2026-12-22', t: '19:00', g: 'st',  st: 'Confirmed', me: 'yes', n: 9 },
+  { d: '2026-12-23', t: '18:30', g: 'gg',  st: 'Confirmed' },
+  { d: '2026-12-27', t: '15:00', g: 'lr',  st: 'Suggested', poll: 'A', pi: 1, pn: 3, dm: '3 of 4 replied' },
+  { d: '2026-12-28', t: '19:00', g: 'aos', st: 'Suggested', poll: 'A', pi: 1, pn: 3, me: null },
+  { d: '2026-12-29', t: '19:00', g: 'aos', st: 'Suggested', poll: 'A', pi: 2, pn: 3, me: null },
+  { d: '2026-12-29', t: '18:00', g: 'lr',  st: 'Suggested', poll: 'A', pi: 2, pn: 3, dm: '2 of 4 replied' },
+  { d: '2026-12-30', t: '19:00', g: 'aos', st: 'Suggested', poll: 'A', pi: 3, pn: 3, me: null },
+  { d: '2026-12-30', t: '18:00', g: 'st',  st: 'Confirmed', me: 'maybe', n: 10 },
+  { d: '2027-01-02', t: '15:00', g: 'lr',  st: 'Suggested', poll: 'A', pi: 3, pn: 3, dm: '1 of 4 replied' },
+  { d: '2027-01-03', t: '19:00', g: 'aos', st: 'Confirmed', me: 'yes', n: 16 },
+];
+const imported = [
+  { d: '2026-12-08', t: '20:00', end: '22:00', title: 'Climbing' },
+  { d: '2026-12-15', t: '20:00', end: '22:00', title: 'Climbing' },
+  { d: '2026-12-22', t: '17:00', end: '21:00', title: 'Office party' },
+  { d: '2026-12-22', t: '20:00', end: '22:00', title: 'Climbing' },
+  { d: '2026-12-24', allDay: true, title: 'Christmas at parents' },
+  { d: '2026-12-25', allDay: true, title: 'Christmas at parents' },
+  { d: '2026-12-26', allDay: true, title: 'Christmas at parents' },
+  { d: '2026-12-28', t: '18:00', end: '19:30', title: 'Gym' },
+  { d: '2026-12-29', t: '20:00', end: '22:00', title: 'Climbing' },
+  { d: '2026-12-31', allDay: true, title: "New Year's Eve" },
+];
+const TODAY = '2026-12-20';
+const state = { imp: false, homeSel: '2026-12-29', calSel: '2026-12-29', hidden: new Set(), follow: true, pick: false, picked: new Set() };
+
+const mins = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const span = (e) => e.allDay ? null : [mins(e.t), e.end ? mins(e.end) : mins(e.t) + 240];
+const fmtEnd = (e) => { const s = span(e); const m = s[1] % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+const dye = (g) => `var(--dye-${games[g].dye})`;
+const counts = (e) => e.st !== 'Cancelled' && (e.imp || games[e.g].role !== 'Following');
+
+function entriesOn(d) {
+  const list = sessions.filter((s) => s.d === d && !state.hidden.has(s.g) && (state.follow || games[s.g].role !== 'Following')).map((s) => ({ ...s }));
+  if (state.imp) imported.filter((i) => i.d === d).forEach((i) => list.push({ ...i, imp: true }));
+  // clashes: overlapping times, both things you sit at (or your own other calendar), none cancelled, all-day never
+  list.forEach((a) => { a.clashes = list.filter((b) => b !== a && counts(a) && counts(b) && span(a) && span(b) && span(a)[0] < span(b)[1] && span(b)[0] < span(a)[1]); });
+  return list.sort((a, b) => (a.allDay ? -1 : b.allDay ? 1 : mins(a.t) - mins(b.t)));
+}
+function cells() {
+  const out = []; const start = new Date(Date.UTC(2026, 10, 30)); // Mon 30 Nov
+  for (let i = 0; i < 35; i++) { const dt = new Date(start.getTime() + i * 864e5); out.push({ iso: dt.toISOString().slice(0, 10), n: dt.getUTCDate(), out: dt.getUTCMonth() !== 11 }); }
+  return out;
+}
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const glyph = { yes: '✓', maybe: '?', no: '✗' };
+const needs = (e) => !e.imp && e.st === 'Suggested' && e.me === null;
+
+function dayClasses(c, list) {
+  const k = ['day'];
+  if (c.out) k.push('out');
+  if (c.iso === TODAY) k.push('today');
+  if (c.iso < TODAY) k.push('past');
+  if (list.some((e) => e.clashes.length)) k.push('clash');
+  if (list.some((e) => e.imp && e.allDay)) k.push('allday-imp');
+  return k;
+}
+
+function renderCompact(el, selKey) {
+  let h = '<div class="grid compact">' + DOW.map((d) => `<div class="dow">${d[0]}</div>`).join('');
+  for (const c of cells()) {
+    const list = entriesOn(c.iso); const k = dayClasses(c, list);
+    if (state[selKey] === c.iso) k.push('sel');
+    const marks = list.filter((e) => !e.allDay).slice(0, 3).map((e) => e.imp ? '<i class="mk imp"></i>'
+      : `<i class="mk ${e.st === 'Suggested' ? 'poll' : e.st === 'Cancelled' ? 'cancel' : ''}" style="--g:${dye(e.g)}"></i>`).join('');
+    const extra = list.filter((e) => !e.allDay).length - 3;
+    h += `<div class="${k.join(' ')}" data-d="${c.iso}" data-sel="${selKey}"><span class="dn">${c.n}</span>${list.some(needs) ? '<i class="need-dot" title="Waiting for your reply"></i>' : ''}${extra > 0 ? `<span class="more">+${extra}</span>` : ''}<span class="mks">${marks}</span></div>`;
+  }
+  el.innerHTML = h + '</div>';
+}
+
+function entHtml(e) {
+  if (e.imp) return `<div class="ent imp ${e.clashes.length ? 'clash' : ''}"><span class="tm">${e.allDay ? 'All day' : e.t}</span> ${e.title}</div>`;
+  const g = games[e.g]; const k = ['ent', e.st === 'Suggested' ? 'poll' : '', e.st === 'Cancelled' ? 'cancel' : '', e.clashes.length ? 'clash' : '', needs(e) ? 'need' : ''];
+  const rp = g.role === 'DM' ? '<span class="rp">DM</span>' : needs(e) ? '<span class="rp">reply</span>' : e.me ? `<span class="rp ${e.me}">${glyph[e.me]}</span>` : '';
+  return `<div class="${k.join(' ')}" style="--g:${dye(e.g)}"><span class="tm">${e.t}</span><span class="ab">${g.ab}</span>${rp}</div>`;
+}
+
+function renderFull(el, selKey, wide) {
+  let h = `<div class="grid full ${wide ? 'wide' : ''}">` + DOW.map((d) => `<div class="dow">${d}</div>`).join('');
+  const pickG = document.getElementById('pickGame').value, pickT = document.getElementById('pickTime').value;
+  for (const c of cells()) {
+    const list = entriesOn(c.iso); const k = dayClasses(c, list);
+    if (state[selKey] === c.iso && !(state.pick && selKey === 'calSel')) k.push('sel');
+    if (state.pick && selKey === 'calSel' && c.iso > TODAY) {
+      k.push('pick');
+      if (state.picked.has(c.iso)) k.push('picked');
+      const prop = { t: pickT }; const ps = span(prop);
+      if (list.some((e) => (e.imp ? !e.allDay : (e.g !== pickG && counts(e))) && span(e) && span(e)[0] < ps[1] && ps[0] < span(e)[1])) k.push('would-clash');
+    }
+    const shown = list.slice(0, 3).map(entHtml).join('');
+    h += `<div class="${k.join(' ')}" data-d="${c.iso}" data-sel="${selKey}"><span><span class="dn">${c.n}</span>${list.some(needs) ? '<i class="need-dot"></i>' : ''}</span>${shown}${list.length > 3 ? `<span class="ent-more">+${list.length - 3} more</span>` : ''}</div>`;
+  }
+  el.innerHTML = h + '</div>';
+}
+
+function renderDay(el, iso) {
+  const dt = new Date(iso + 'T12:00:00Z');
+  const title = dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const list = entriesOn(iso);
+  let h = `<h4>${title}</h4>`;
+  if (!list.length) h += '<p class="muted">Nothing planned.</p>';
+  for (const e of list) {
+    if (e.imp) { h += `<div class="it imp"><div class="top"><span>${e.title}</span><span class="when">${e.allDay ? 'All day' : e.t + '–' + e.end}</span></div><div class="sub">Google calendar · only you see this</div></div>`; continue; }
+    const g = games[e.g];
+    const pollLine = e.poll ? `Poll ${e.poll}, date ${e.pi} of ${e.pn}` : '';
+    let body = '';
+    if (g.role === 'DM') body = `<div class="sub">You run this${e.dm ? ' · ' + e.dm : ''}</div><a class="lnk" href="#">Open in the game calendar</a>`;
+    else if (g.role === 'Following') body = '<div class="sub">You follow this game</div>';
+    else if (e.st !== 'Cancelled' && iso >= TODAY) body = `<div class="replies ${needs(e) ? 'need' : ''}">${['yes', 'maybe', 'no'].map((v) => `<button class="${e.me === v ? 'mine' : ''}">${v === 'yes' ? 'Yes' : v === 'maybe' ? 'Maybe' : 'No'}</button>`).join('')}</div>`;
+    const clash = e.clashes.map((o) => o.imp ? `${o.title} ${o.t}–${o.end} (Google)` : `${games[o.g].name}, ${o.t} (${o.st === 'Suggested' ? 'poll date' : o.st})`).join('; ');
+    h += `<div class="it ${e.st === 'Suggested' ? 'poll' : ''}" style="--g:${dye(e.g)}">
+      <div class="top"><span class="swatch" style="--g:${dye(e.g)}">${g.ab}</span><span class="gname">${g.name}</span><span class="when">${e.t}–${fmtEnd(e)}</span></div>
+      <div class="sub" style="margin-top:3px"><span class="status ${e.st}">${e.st === 'Suggested' ? 'Poll' : e.st}</span> ${pollLine}${e.n ? 'Session ' + e.n : ''}</div>
+      ${clash ? `<div class="clashl"><b>Clashes</b> with ${clash}</div>` : ''}${body}</div>`;
+  }
+  el.innerHTML = h;
+}
+
+function renderAll() {
+  renderCompact(document.getElementById('homeCompact'), 'homeSel');
+  renderDay(document.getElementById('homeCompactDay'), state.homeSel);
+  renderFull(document.getElementById('homeWide'), 'homeSel', true);
+  renderDay(document.getElementById('homeWideDay'), state.homeSel);
+  renderFull(document.getElementById('calFull'), 'calSel');
+  renderDay(document.getElementById('calDay'), state.calSel);
+  document.getElementById('gameChips').innerHTML = Object.entries(games).filter(([, g]) => g.role !== 'Following')
+    .map(([id, g]) => `<span class="chip" data-g="${id}" aria-pressed="${!state.hidden.has(id)}"><span class="swatch" style="--g:${dye(id)}">${g.ab}</span>${g.name}</span>`).join('');
+  document.getElementById('gamesList').innerHTML = Object.entries(games)
+    .map(([id, g]) => `<li><span class="swatch" style="--g:${dye(id)}">${g.ab}</span>${g.name}<span class="muted" style="margin-left:auto;font-size:.8rem">${g.role}</span></li>`).join('');
+  document.querySelectorAll('[data-imp-only]').forEach((n) => { n.hidden = !state.imp; });
+  document.getElementById('pickCount').textContent = `${state.picked.size} date${state.picked.size === 1 ? '' : 's'} picked`;
+}
+
+document.addEventListener('click', (ev) => {
+  const day = ev.target.closest('.day[data-d]');
+  if (day) {
+    const key = day.dataset.sel;
+    if (state.pick && key === 'calSel') { if (day.classList.contains('pick')) { state.picked.has(day.dataset.d) ? state.picked.delete(day.dataset.d) : state.picked.add(day.dataset.d); } }
+    else state[key] = day.dataset.d;
+    renderAll(); return;
+  }
+  const chip = ev.target.closest('.chip[data-g]');
+  if (chip) { const g = chip.dataset.g; state.hidden.has(g) ? state.hidden.delete(g) : state.hidden.add(g); renderAll(); return; }
+  const fol = ev.target.closest('[data-follow]');
+  if (fol) { state.follow = !state.follow; fol.setAttribute('aria-pressed', state.follow); renderAll(); return; }
+  if (ev.target.closest('#proposeBtn')) { setSeg('calrole', 'pick'); return; }
+  const b = ev.target.closest('.seg[data-ctl] button');
+  if (b) setSeg(b.parentElement.dataset.ctl, b.dataset.v);
+});
+document.getElementById('pickTime').addEventListener('input', renderAll);
+
+function setSeg(ctl, v) {
+  document.querySelectorAll(`.seg[data-ctl="${ctl}"] button`).forEach((x) => x.setAttribute('aria-pressed', x.dataset.v === v));
+  if (ctl === 'theme') document.documentElement.dataset.theme = v;
+  if (ctl === 'palette') { if (v) document.documentElement.dataset.palette = v; else delete document.documentElement.dataset.palette; }
+  if (ctl === 'width') document.querySelectorAll('[data-stage]').forEach((s) => s.classList.toggle('phone', v === 'phone'));
+  if (ctl === 'imp') state.imp = v === '1';
+  if (ctl === 'homeplace') {
+    const main = v === 'main';
+    document.getElementById('homeMainCal').hidden = !main;
+    document.getElementById('homeSideCal').hidden = main;
+    document.getElementById('homeCols').classList.toggle('main-cal', main);
+  }
+  if (ctl === 'calrole') { state.pick = v === 'pick'; state.picked.clear(); document.getElementById('pickbar').hidden = !state.pick; document.getElementById('proposeBtn').hidden = state.pick; }
+  renderAll();
+}
+document.documentElement.dataset.theme = 'light';
+renderAll();
+</script>
+</body>
+</html>

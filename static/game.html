@@ -9,8 +9,8 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EEEB">
     <script src="/static/theme.js?v=28"></script>
-    <link rel="stylesheet" href="/static/palettes.css?v=6">
-    <link rel="stylesheet" href="/static/styles.css?v=130">
+    <link rel="stylesheet" href="/static/palettes.css?v=7">
+    <link rel="stylesheet" href="/static/styles.css?v=133">
     <link rel="stylesheet" href="/static/notifications.css?v=18">
     <link rel="stylesheet" href="/static/codex-books.css?v=2" data-turbo-track="dynamic">
     <meta name="view-transition" content="same-origin">
@@ -19,10 +19,10 @@
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=26"></script>
-    <script defer src="/static/campaigns.js?v=84"></script>
+    <script defer src="/static/campaigns.js?v=88"></script>
     <script defer src="/static/characters.js?v=7"></script>
     <script defer src="/static/codex-books.js?v=2"></script>
-    <script defer src="/static/game.js?v=28"></script>
+    <script defer src="/static/game.js?v=29"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body class="page-game" x-data="gamePage()">
@@ -32,6 +32,7 @@
         </div>
         <nav class="nav-bar" aria-label="Main">
             <a href="/" class="nav-item" data-page="dashboard"><span class="nav-ink" aria-hidden="true"></span>Home</a>
+            <a href="/calendar" class="nav-item" data-page="calendar"><span class="nav-ink" aria-hidden="true"></span>Calendar</a>
             <a href="/campaigns" class="nav-item active" aria-current="page" data-page="campaigns"><span class="nav-ink" aria-hidden="true"></span>Games</a>
             <a href="/characters" class="nav-item" data-page="characters"><span class="nav-ink" aria-hidden="true"></span>Characters</a>
             <a href="/codices" class="nav-item" data-page="codex" data-codex hidden><span class="nav-ink" aria-hidden="true"></span>Codices</a>
@@ -143,7 +144,7 @@
                                     <template x-for="r in aheadRows" :key="r.id">
                                         <button type="button" class="ahead-row" :class="{ 'is-selected': selectedId === r.id }" :aria-pressed="selectedId === r.id" :aria-label="r.kind === 'poll' ? aheadPollLabel(r) : cellLabel(r.s)" @click="pick(r.id)">
                                             <span class="ahead-date" x-text="r.kind === 'poll' ? pollRangeLabel(r.dates) : formatShort(r.s.date)"></span>
-                                            <span class="ahead-time" :title="r.kind === 'poll' ? '' : r.s.timezone" x-text="r.kind === 'poll' ? pluralCount(r.dates.length, 'date') : (r.s.time ? timeRange(r.s) : '')"></span>
+                                            <span class="ahead-time" :title="r.kind === 'poll' ? '' : upcomingTime(r.s)" x-text="r.kind === 'poll' ? pluralCount(r.dates.length, 'date') : (r.s.time ? timeRange(r.s) : '')"></span>
                                             <span class="ahead-status"><span class="panel-status-tag" :class="r.kind === 'poll' ? 'chip-Suggested' : `chip-${r.s.status}`" x-text="r.kind === 'poll' ? 'Poll' : r.s.status"></span></span>
                                             <span class="ahead-counts" :class="{ 'ahead-poll-note': r.kind === 'poll' }" x-text="r.kind === 'poll' ? 'Poll, ' + pluralCount(r.dates.length, 'date') : (isMember ? aheadCounts(r.s) : '')"></span>
                                             <span class="ahead-mine" :class="aheadRowMineClass(r)" x-show="isPlayer" x-html="aheadRowMine(r)"></span>

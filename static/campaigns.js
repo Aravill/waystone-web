@@ -350,9 +350,47 @@ function campaignStatusClass(status) {
 // Small square avatar: uploaded picture, or the default letter. Linked to the profile unless link is false.
 // A person's dye (--dye-1 ... --dye-8), for their letter avatar; hashed from the user id.
 function userDye(id) {
+    return `var(--dye-${idHash(id) % 8 + 1})`;
+}
+
+// FNV-1a hash of an id, for picking a colour that stays the same everywhere.
+function idHash(id) {
     let h = 2166136261;
     for (const ch of String(id || '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-    return `var(--dye-${h % 8 + 1})`;
+    return h;
+}
+
+// A game's colour in the user calendar (--game-1 ... --game-6), hashed from the game id.
+function gameColour(id) {
+    return `var(--game-${idHash(id) % 6 + 1})`;
+}
+
+// Short name for a game in a calendar cell ("AoS", "LR"): the first letter or digit of each of the first words of the title,
+// skipping a leading "the/a/an", at most 3; a one-word title gives its first 3 characters. Games that come out the same get
+// 2, 3, ... after the first one (oldest first), so the short names of the games in allGames are all different.
+function gameShortName(game, allGames) {
+    const base = (g) => {
+        let words = String(g?.title || '').trim().split(/\s+/).filter(Boolean);
+        if (words.length > 1 && /^(the|a|an)$/i.test(words[0])) words = words.slice(1);
+        if (words.length === 0) return '?';
+        if (words.length === 1) return Array.from(words[0]).slice(0, 3).join('');
+        // A long title keeps its capitalised words: "Night at the Gilded Goose" is NGG, not Nat
+        if (words.length > 3) {
+            const caps = words.filter((w) => !/^\p{Ll}/u.test(w));
+            if (caps.length >= 2) words = caps;
+        }
+        const letters = [];
+        for (const w of words) {
+            const m = w.match(/[\p{L}\p{N}]/u);
+            if (m) letters.push(m[0]);
+        }
+        return (letters.length ? letters : Array.from(words[0])).slice(0, 3).join('');
+    };
+    const mine = base(game);
+    const same = (allGames || []).filter((g) => base(g) === mine)
+        .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)) || String(a.id).localeCompare(String(b.id)));
+    const n = same.findIndex((g) => g.id === game?.id);
+    return n > 0 ? mine + (n + 1) : mine;
 }
 
 function userAvatarHtml(user, link = true) {
@@ -443,8 +481,8 @@ function replyWord(participation) {
     return REPLY_WORDS[participation || ''] || REPLY_WORDS[''];
 }
 
-// Zone abbreviation for a session's own timezone ("CET"): times are shown as stored, never converted.
-// An empty timezone has no label. dateStr (YYYY-MM-DD) picks the right side of a DST change.
+// Zone abbreviation for a zone name ("CET"). An empty timezone has no label.
+// dateStr (YYYY-MM-DD) picks the right side of a DST change.
 function zoneAbbr(timezone, dateStr) {
     if (!timezone) return '';
     try {
@@ -456,15 +494,80 @@ function zoneAbbr(timezone, dateStr) {
     }
 }
 
-// "18:00 CET", or just the time when the session has no zone.
+// Every session time on the site is shown in the viewer's zone. localizeSession(s) does that for a session from the
+// API: with a timezone and a start_at it moves date and time to the viewer's zone and keeps the game's in
+// game_date/game_time (so a session sits on the day it starts for the viewer). Legacy sessions (no timezone)
+// and manual ones have no start_at and stay as stored. Call it on a payload's sessions before they are shown.
+// zone is another zone to show them in instead (the game calendar while the DM picks dates); it can be called again.
+function localizeSession(s, zone = '') {
+    if (!s || !s.timezone || !s.start_at) return s;
+    if (s.game_date === undefined) {
+        s.game_date = s.date;
+        s.game_time = s.time;
+    }
+    Object.assign(s, zonedSlot(new Date(s.start_at), zone));
+    return s;
+}
+function localizeSessions(list, zone = '') {
+    (list || []).forEach((s) => localizeSession(s, zone));
+    return list;
+}
+
+// { date: 'YYYY-MM-DD', time: 'HH:MM' } of an instant in a zone; '' is the viewer's own.
+function zonedSlot(instant, zone = '') {
+    if (!zone) return { date: dateKey(instant), time: clockTime(instant) };
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+        timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(instant).map((x) => [x.type, x.value]));
+    return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+
+// The session as the game stores it: its date and time in the game's own zone.
+function gameSlot(s) {
+    return s?.game_date === undefined ? s : { ...s, date: s.game_date, time: s.game_time, game_date: undefined, game_time: undefined };
+}
+
+// "18:00 CET", or "17:00 (18:00–22:00 CET)" when the time shown (see localizeSession) differs from the game's own.
+// Just the time when the session has no zone. time is the session's shown time or range.
 function timeWithZone(time, session) {
-    const zone = zoneAbbr(session?.timezone, session?.date);
+    const g = gameSlot(session);
+    if (g !== session && (g.date !== session.date || g.time !== session.time)) return `${time} (${sessionRangeWithZone(session)})`;
+    const zone = zoneAbbr(g?.timezone, g?.date);
     return zone ? time + ' ' + zone : time;
 }
 
-// "18:00–22:00 CET"
+// "18:00–22:00 CET": the game's own time, wherever the viewer is.
 function sessionRangeWithZone(session) {
-    return timeWithZone((session?.time || '') + '–' + getSessionEndTime(session), session);
+    const g = gameSlot(session);
+    return timeWithZone((g?.time || '') + '–' + getSessionEndTime(g), g);
+}
+
+// When a session starts, as a Date: its start_at instant, else (a legacy session without a timezone, which can't be
+// converted) the stored date and time read as the viewer's local time.
+function sessionStartDate(session) {
+    if (session.timezone && session.start_at) return new Date(session.start_at);
+    const [y, m, d] = String(session.date).split('-').map(Number);
+    const [hh, mm] = String(session.time || '00:00').split(':').map(Number);
+    return new Date(y, m - 1, d, hh || 0, mm || 0);
+}
+
+// Local YYYY-MM-DD of a Date.
+function dateKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+// Local HH:MM of a Date.
+function clockTime(date) {
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+// "(23:30–03:30 CET)", the game's own time, to put after the viewer's time; empty when the session has no zone or
+// the viewer's zone shows the same date and time.
+function sessionZoneNote(session, start) {
+    if (!session.timezone) return '';
+    const g = gameSlot(session);
+    if (dateKey(start) + ' ' + clockTime(start) === g.date + ' ' + g.time) return '';
+    return `(${sessionRangeWithZone(session)})`;
 }
 
 // "Fri, Nov 13" from a YYYY-MM-DD date.
@@ -605,7 +708,7 @@ function repeatDialogMixin() {
                 this.showMessage('Error loading the repeating poll: ' + error.message, 'error');
                 return;
             }
-            const slots = dates.map((d) => ({ date: d.date, time: d.time, duration: Number(d.duration) || 240 }));
+            const slots = dates.map((d) => ({ date: gameSlot(d).date, time: gameSlot(d).time, duration: Number(d.duration) || 240 }));
             this.repeat = { open: true, campaignId, pollId, slots, timezone: dates[0].timezone || '', every: 1, lead: 14, existing, edit: false, busy: false, error: '' };
             this.$nextTick(() => document.querySelector('#repeatDialog select')?.focus());
         },
@@ -1175,7 +1278,7 @@ window.campaignsPage = function () {
             const summary = campaign?.summary || 'No summary available.';
             const status = campaign?.status || 'Unknown';
             const signUpsOpen = campaign?.sign_ups_open === true;
-            const next = campaign?.next_session;
+            const next = localizeSession(campaign?.next_session);
             const isDM = !!this.currentUserId && campaign?.dm === this.currentUserId;
             const campaignPlayers = Array.isArray(campaign?.players) ? campaign.players : [];
             const isPlayer = campaignPlayers.includes(this.currentUserId);

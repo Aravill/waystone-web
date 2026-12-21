@@ -9,8 +9,8 @@
     <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
     <meta name="theme-color" content="#F2EEEB">
     <script src="/static/theme.js?v=28"></script>
-    <link rel="stylesheet" href="/static/palettes.css?v=6">
-    <link rel="stylesheet" href="/static/styles.css?v=130">
+    <link rel="stylesheet" href="/static/palettes.css?v=7">
+    <link rel="stylesheet" href="/static/styles.css?v=133">
     <link rel="stylesheet" href="/static/notifications.css?v=18">
     <meta name="view-transition" content="same-origin">
     <meta name="turbo-cache-control" content="no-cache">
@@ -18,8 +18,9 @@
     <script defer src="/static/vendor/turbo/turbo.es2017-umd.js"></script>
     <script defer src="/static/turbo-glue.js?v=6"></script>
     <script defer src="/static/notifications.js?v=26"></script>
-    <script defer src="/static/campaigns.js?v=84"></script>
-    <script defer src="/static/calendar.js?v=11"></script>
+    <script defer src="/static/campaigns.js?v=88"></script>
+    <script defer src="/static/user-calendar.js?v=2"></script>
+    <script defer src="/static/calendar.js?v=14"></script>
     <script defer src="/static/vendor/alpinejs.min.js"></script>
 </head>
 <body x-data="calendarPage()">
@@ -29,6 +30,7 @@
         </div>
         <nav class="nav-bar" aria-label="Main">
             <a href="/" class="nav-item" data-page="dashboard"><span class="nav-ink" aria-hidden="true"></span>Home</a>
+            <a href="/calendar" class="nav-item" data-page="calendar"><span class="nav-ink" aria-hidden="true"></span>Calendar</a>
             <a href="/campaigns" class="nav-item active" aria-current="page" data-page="campaigns"><span class="nav-ink" aria-hidden="true"></span>Games</a>
             <a href="/characters" class="nav-item" data-page="characters"><span class="nav-ink" aria-hidden="true"></span>Characters</a>
             <a href="/codices" class="nav-item" data-page="codex" data-codex hidden><span class="nav-ink" aria-hidden="true"></span>Codices</a>
@@ -110,6 +112,8 @@
                                          :class="{
                                              'other-month': !isCurrentMonth(day),
                                              'has-session': hasSession(day),
+                                             'has-other': othCell(day).length > 0,
+                                             'has-clash': othHasClash(day),
                                              'is-selected': isSelectedDay(day),
                                              'is-today': isToday(day),
                                              'is-pick-target': picking && isCurrentMonth(day) && !pickSelection[formatDateLocal(day)] && !getPickBlockReason(day),
@@ -130,6 +134,14 @@
                                          @keydown.enter.prevent="handleDayActivate(day)"
                                          @keydown.space.prevent="handleDayActivate(day)">
                                         <div class="day-number" x-show="!hasSession(day)" x-text="day.getDate()"></div>
+                                        <!-- Your other games, faint (before the frame, so the hover pop-out covers them) -->
+                                        <div class="day-others" x-show="othCell(day).length > 0" :title="othNames(day)">
+                                            <template x-for="o in othShown(day)" :key="o.id">
+                                                <span class="day-other" :style="'--g:' + gameColour(o.s.campaign_id)"><span class="day-other-abbr" x-text="o.short"></span><span class="day-other-time" x-text="o.s.time"></span></span>
+                                            </template>
+                                            <span class="day-other-more" x-show="othMore(day) > 0">+<span x-text="othMore(day)"></span></span>
+                                        </div>
+                                        <span class="day-clash" aria-hidden="true" x-show="othHasClash(day)"></span>
                                         <template x-for="s in getCellSessions(day)" :key="s.id">
                                             <div class="day-frame" :class="`frame-${s.status}${isStrongCandidate(s) ? ' is-candidate' : ''}`">
                                                 <svg class="day-march" aria-hidden="true" x-show="isStrongCandidate(s)"><rect/></svg>
@@ -175,6 +187,7 @@
                         <aside class="calendar-panel" x-ref="dayPanel">
                             <div class="calendar-paste-bar" x-show="picking">
                                 <span class="pick-label" x-text="getPickLabel()"></span>
+                                <p class="pick-zone" x-text="picking ? getPickZoneNote() : ''"></p>
                                 <p class="paste-note" :class="pickNote.type" role="status" x-text="getPickNote()"></p>
                                 <ul class="pick-list" x-show="pickCount > 0">
                                     <template x-for="d in pickedDates" :key="d">
@@ -201,6 +214,9 @@
                                                         <span class="panel-status-tag" :class="`chip-${s.status}`" x-text="s.status"></span>
                                                     </div>
                                                     <div class="panel-session-meta" x-text="getSessionMeta(s)"></div>
+                                                    <template x-for="line in othClashLines(s)" :key="line">
+                                                        <p class="ucal-clash-line" x-text="line"></p>
+                                                    </template>
 
                                                     <p class="panel-candidate" x-show="isStrongCandidate(s)"><span class="panel-candidate-mark" aria-hidden="true">✦</span> <span x-text="getCandidateNote(s)"></span></p>
                                                     <p class="panel-empty" x-show="isPastSuggestion(s)">This date has passed.</p>
@@ -251,6 +267,22 @@
                                             </div>
                                         </div>
                                     </template>
+                                    <div class="oth-block" x-show="othOf(selectedDay).length > 0">
+                                        <p class="modal-eyebrow">Your other games</p>
+                                        <template x-for="o in othOf(selectedDay)" :key="o.id">
+                                            <div class="panel-session oth-card" :class="{ 'is-poll': o.s.status === 'Suggested', 'is-cancelled': o.s.status === 'Cancelled' }" :style="'--g:' + gameColour(o.s.campaign_id)">
+                                                <div class="panel-session-head">
+                                                    <span class="panel-session-time"><span class="ucal-swatch" x-text="o.short"></span> <span x-text="o.game.title"></span></span>
+                                                    <span class="panel-status-tag" :class="`chip-${o.s.status}`" x-text="othStatus(o)"></span>
+                                                </div>
+                                                <div class="panel-session-meta"><span x-text="othTime(o)"></span><span x-show="othReply(o)" x-text="' · ' + othReply(o)"></span></div>
+                                                <template x-for="line in othClashLines(o)" :key="line">
+                                                    <p class="ucal-clash-line" x-text="line"></p>
+                                                </template>
+                                                <a class="ucal-open" :href="othUrl(o)">Open in its calendar</a>
+                                            </div>
+                                        </template>
+                                    </div>
                                     <button type="button" class="btn btn--action btn--sm btn--block" x-show="isCurrentUserDM && !picking && !getPickBlockReason(selectedDay)" @click="openCreateSession(selectedDay)">+ Suggest session</button>
                                     <button type="button" class="btn btn--plain btn--sm btn--block" @click="clearSelectedDay()">Show month agenda</button>
                                 </div>
@@ -307,7 +339,7 @@
                 </div>
                 <div class="form-group">
                     <label for="pollTimezone">Timezone</label>
-                    <select id="pollTimezone" x-model="pollTimezone" required>
+                    <select id="pollTimezone" x-model="pollTimezone" @change="showZone(pollTimezone)" required>
                         <template x-for="tz in timezoneOptions" :key="tz">
                             <option :value="tz" x-text="tz" :selected="tz === pollTimezone"></option>
                         </template>

@@ -1,11 +1,12 @@
 // Home page Alpine component. Relies on campaigns.js (loaded first) for escapeHtml, userAvatarHtml,
-// REPLY_GLYPHS, replyWord, formatShortDate, sessionRangeWithZone, timeWithZone, zoneAbbr, getSessionCounts, pluralCount and listJoin.
+// REPLY_GLYPHS, replyWord, formatShortDate, timeWithZone, getSessionEndTime, getSessionCounts, pluralCount and listJoin.
 // The inbox wording comes from notifications.js (window.notificationsInbox), so Unread reads like the header inbox.
 const INBOX = window.notificationsInbox ? window.notificationsInbox() : null;
 const EMPTY_AGENDA = () => ({ in_progress: [], awaiting: [], ahead: [], games: [], open_to_join_count: 0, steps: null, previously: [], characters: [], open_to_join: [], consent: null });
 
 window.dashboardPage = function () {
     return {
+        ...userCalendarMixin(),
         displayName: window.waystoneCachedName || '',
         isAdmin: false,
         loading: true,
@@ -28,6 +29,7 @@ window.dashboardPage = function () {
         pushIosHint: window.waystonePush ? window.waystonePush.IOS_HINT : '',
 
         async init() {
+            this.calBuildDays();
             try {
                 const userResponse = await fetch('/auth/current-user');
                 if (!userResponse.ok) {
@@ -44,10 +46,11 @@ window.dashboardPage = function () {
             }
             this.loadUnread();
             this.loadPushNudge();
+            this.calLoad({ select: true });
             await this.loadAgenda();
             // A session can start or end while the page is open: refresh every minute while visible,
             // when a notification arrives and when the tab comes back.
-            const refresh = () => { this.loadAgenda(true); this.loadUnread(); };
+            const refresh = () => { this.loadAgenda(true); this.calLoad({ quiet: true }); this.loadUnread(); };
             // Kept so destroy() can remove them when Turbo swaps the page away (spike).
             const onRead = () => this.loadUnread();
             const onVisible = () => { if (!document.hidden) refresh(); };
@@ -95,6 +98,9 @@ window.dashboardPage = function () {
                     open_to_join: data.open_to_join || [],
                     consent: data.consent || null
                 };
+                // Session times are the viewer's, not the game's.
+                const a = this.agenda;
+                [a.in_progress, a.ahead, a.previously, ...a.awaiting.map((p) => p.sessions)].forEach((list) => localizeSessions(list));
                 this.now = Date.now();
                 this.loaded = true;
                 this.loadError = '';
@@ -237,10 +243,7 @@ window.dashboardPage = function () {
         },
 
         get zoneNote() {
-            const zones = [...new Set(this.comingUp.map((s) => zoneAbbr(s.timezone, s.date)).filter(Boolean))];
-            if (zones.length === 1) return `Times are shown in ${zones[0]}.`;
-            if (zones.length > 1) return "Times are shown in each game's own zone.";
-            return '';
+            return this.comingUp.some((s) => s.timezone) ? 'Times are shown in your time zone.' : '';
         },
 
         gameUrl(s) {
@@ -249,8 +252,9 @@ window.dashboardPage = function () {
         shortDate(s) {
             return formatShortDate(s.date);
         },
+        // "19:00–23:00 CET", or "18:00–22:00 (19:00–23:00 CET)" for a viewer in another zone
         timeRange(s) {
-            return s.time ? sessionRangeWithZone(s) : '';
+            return s.time ? timeWithZone(s.time + '–' + getSessionEndTime(s), s) : '';
         },
         statusClass(status) {
             return campaignStatusClass(status);
@@ -475,7 +479,7 @@ window.dashboardPage = function () {
 
         // "Began 18:00 CET, ends 22:00, 1h 20m left"
         nowWhen(s) {
-            return `Began ${timeWithZone(s.time, s)}, ends ${s.end_time}, ${this.timeLeft(s)}`;
+            return `Began ${timeWithZone(s.time, s)}, ends ${getSessionEndTime(s)}, ${this.timeLeft(s)}`;
         },
         timeLeft(s) {
             const minutes = Math.max(0, Math.ceil((new Date(s.end_at).getTime() - this.now) / 60000));
@@ -526,6 +530,12 @@ window.dashboardPage = function () {
             this.heldPolls = this.heldPolls.filter((h) => h.poll.poll_id !== p.poll_id);
         },
 
+        // A reply sent from the month: the blocks under it follow (a poll kept on screen after its answer included).
+        calAfterReply(id, participation) {
+            for (const h of this.heldPolls) for (const s of h.poll.sessions) if (s.id === id) s.current_user_participation = participation;
+            this.loadAgenda(true);
+        },
+
         async reply(participation, s) {
             if (this.busy) return;
             this.busy = true;
@@ -552,6 +562,7 @@ window.dashboardPage = function () {
                         this.heldPolls = this.heldPolls.filter((h) => h.poll.poll_id !== poll.poll_id).concat(held);
                     }
                 }
+                this.calLoad({ quiet: true });
                 await this.loadAgenda(true);
             } catch (error) {
                 this.showMessage('Error sending your reply: ' + error.message, 'error');

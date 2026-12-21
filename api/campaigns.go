@@ -385,6 +385,8 @@ func handleGetCampaign(w http.ResponseWriter, r *http.Request, campaignID string
 			"time":      s.Time,
 			"duration":  s.Duration,
 			"timezone":  s.Timezone,
+			"start_at":  s.StartAt,
+			"end_at":    s.EndAt,
 			"manual":    s.Manual,
 			"attendees": playedAttendees(campaign, v.users, s, responses[s.ID], assignments),
 			"journal":   nil,

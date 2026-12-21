@@ -83,6 +83,7 @@ func RegisterRoutes() {
 	http.Handle("/api/characters/", middleware.AuthMiddleware(http.HandlerFunc(HandleCharacterRoutes)))
 	http.Handle("/api/version", middleware.AuthMiddleware(http.HandlerFunc(HandleVersion)))
 	http.Handle("/api/agenda", middleware.AuthMiddleware(http.HandlerFunc(HandleAgenda)))
+	http.Handle("/api/calendar", middleware.AuthMiddleware(http.HandlerFunc(HandleUserCalendar)))
 	http.Handle("/api/systems", middleware.AuthMiddleware(http.HandlerFunc(HandleSystems)))
 	http.Handle("/api/profile/password", middleware.AuthMiddleware(http.HandlerFunc(HandleProfilePassword)))
 	http.Handle("/api/profile/avatar", middleware.AuthMiddleware(http.HandlerFunc(HandleProfileAvatar)))
@@ -134,6 +135,8 @@ func RegisterRoutes() {
 	// Protected page routes - serve authenticated pages
 	http.Handle("/", middleware.AuthMiddleware(http.HandlerFunc(ServePageWithFallback("dashboard.html"))))
 	http.Handle("/campaigns", middleware.AuthMiddleware(http.HandlerFunc(ServePageWithFallback("campaigns.html"))))
+	// /calendar is the user calendar page; /calendar/{token}.ics (the public feed) is a different pattern
+	http.Handle("/calendar", middleware.AuthMiddleware(http.HandlerFunc(ServePageWithFallback("user-calendar.html"))))
 	gamePage := ServePageWithFallback("game.html")
 	calendarPage := ServePageWithFallback("calendar.html")
 	jukeboxPage := ServePageWithFallback("jukebox.html")
