@@ -497,19 +497,29 @@ function zoneAbbr(timezone, dateStr) {
 // Every session time on the site is shown in the viewer's zone. localizeSession(s) does that for a session from the
 // API: with a timezone and a start_at it moves date and time to the viewer's zone and keeps the game's in
 // game_date/game_time (so a session sits on the day it starts for the viewer). Legacy sessions (no timezone)
-// and manual ones have no start_at and stay as stored. Call it once on a payload's sessions, before they are shown.
-function localizeSession(s) {
-    if (!s || s.game_date !== undefined || !s.timezone || !s.start_at) return s;
-    const start = new Date(s.start_at);
-    s.game_date = s.date;
-    s.game_time = s.time;
-    s.date = dateKey(start);
-    s.time = clockTime(start);
+// and manual ones have no start_at and stay as stored. Call it on a payload's sessions before they are shown.
+// zone is another zone to show them in instead (the game calendar while the DM picks dates); it can be called again.
+function localizeSession(s, zone = '') {
+    if (!s || !s.timezone || !s.start_at) return s;
+    if (s.game_date === undefined) {
+        s.game_date = s.date;
+        s.game_time = s.time;
+    }
+    Object.assign(s, zonedSlot(new Date(s.start_at), zone));
     return s;
 }
-function localizeSessions(list) {
-    (list || []).forEach(localizeSession);
+function localizeSessions(list, zone = '') {
+    (list || []).forEach((s) => localizeSession(s, zone));
     return list;
+}
+
+// { date: 'YYYY-MM-DD', time: 'HH:MM' } of an instant in a zone; '' is the viewer's own.
+function zonedSlot(instant, zone = '') {
+    if (!zone) return { date: dateKey(instant), time: clockTime(instant) };
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+        timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(instant).map((x) => [x.type, x.value]));
+    return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
 
 // The session as the game stores it: its date and time in the game's own zone.
@@ -517,14 +527,11 @@ function gameSlot(s) {
     return s?.game_date === undefined ? s : { ...s, date: s.game_date, time: s.game_time, game_date: undefined, game_time: undefined };
 }
 
-// "18:00 CET" (the viewer's time in the game's zone), or "17:00 (18:00 CET)" when the viewer's time differs
-// from the game's. Just the time when the session has no zone. time is the viewer's time or range.
+// "18:00 CET", or "17:00 (18:00–22:00 CET)" when the time shown (see localizeSession) differs from the game's own.
+// Just the time when the session has no zone. time is the session's shown time or range.
 function timeWithZone(time, session) {
-    if (session?.game_date !== undefined) {
-        const note = sessionZoneNote(session, sessionStartDate(session));
-        if (note) return time + ' ' + note;
-    }
     const g = gameSlot(session);
+    if (g !== session && (g.date !== session.date || g.time !== session.time)) return `${time} (${sessionRangeWithZone(session)})`;
     const zone = zoneAbbr(g?.timezone, g?.date);
     return zone ? time + ' ' + zone : time;
 }
@@ -535,8 +542,8 @@ function sessionRangeWithZone(session) {
     return timeWithZone((g?.time || '') + '–' + getSessionEndTime(g), g);
 }
 
-// When a session starts, as a Date in the viewer's own zone: from its start_at instant (user calendar payload), else the stored
-// date and time read as local time (a legacy session without a timezone has no start_at-based meaning).
+// When a session starts, as a Date: its start_at instant, else (a legacy session without a timezone, which can't be
+// converted) the stored date and time read as the viewer's local time.
 function sessionStartDate(session) {
     if (session.timezone && session.start_at) return new Date(session.start_at);
     const [y, m, d] = String(session.date).split('-').map(Number);

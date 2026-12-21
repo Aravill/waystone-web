@@ -55,8 +55,11 @@ window.calendarPage = function () {
         ...repeatDialogMixin(),
         ...confirmDialogMixin(),
         sessionsMonth: '',
+        sessionsRaw: [], // as loaded: the month and a day either side; sessions holds the ones that fall in the month
         sessionsLoadSeq: 0,
-        // The viewer's other games, faint in the cells (GET /api/calendar?exclude=this game), and the clashes with them.
+        shownZone: '', // the zone days and times are shown in: '' is the viewer's, the game's while the DM picks dates
+        // The viewer's other games, faint in the cells (GET /api/calendar?exclude=this game), and the clashes with them
+        // (ucalClashes and UCAL_FALLBACK_MIN come from user-calendar.js).
         othRaw: [],
         othGames: [],
         othByDay: {}, // YYYY-MM-DD -> the other games' entries, by start
@@ -160,10 +163,11 @@ window.calendarPage = function () {
                 .sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`))[0];
             await this.openCalendar(upcoming?.date || date);
             if (upcoming && this.sessions.some((s) => s.id === upcoming.id)) return this.showLinked(upcoming.id);
-            // Played, cancelled or past: the month's list has it
-            const other = this.sessions.filter(is).sort((a, b) => (a.status === 'Cancelled') - (b.status === 'Cancelled'))[0];
+            // Played, cancelled or past: the month's list has it (for the viewer it can fall in the month next to date's)
+            const other = this.sessionsRaw.filter(is).sort((a, b) => (a.status === 'Cancelled') - (b.status === 'Cancelled'))[0];
             if (other) {
-                if (other.date !== date) await this.selectDay(this.parseDateLocal(other.date));
+                if (other.date.slice(0, 7) !== this.shownMonth()) await this.openCalendar(other.date);
+                else if (other.date !== date) await this.selectDay(this.parseDateLocal(other.date));
                 return this.showLinked(other.id);
             }
             if (this.sessionsMonth) this.showMessage(pollId ? 'This poll is no longer open.' : 'This session is no longer on the calendar.', 'error');
@@ -236,37 +240,52 @@ window.calendarPage = function () {
         },
 
         formatDateLocal(date) {
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
+            return dateKey(date);
+        },
+
+        // YYYY-MM of the month on show.
+        shownMonth() {
+            return dateKey(this.currentCalendarDate).slice(0, 7);
         },
 
         async loadSessions() {
-            const year = this.currentCalendarDate.getFullYear();
-            const month = String(this.currentCalendarDate.getMonth() + 1).padStart(2, '0');
+            const month = this.shownMonth();
             const seq = ++this.sessionsLoadSeq;
-            this.loadOtherGames(`${year}-${month}`);
+            this.loadOtherGames(month);
             try {
-                const response = await fetch(`/api/campaigns/${this.currentCampaignId}/sessions?month=${year}-${month}`);
+                const response = await fetch(`/api/campaigns/${this.currentCampaignId}/sessions?month=${month}`);
                 if (!response.ok) {
                     throw new Error('Failed to load sessions');
                 }
                 const data = await response.json();
                 if (seq !== this.sessionsLoadSeq) return;
-                this.sessions = Array.isArray(data) ? localizeSessions(data) : [];
-                this.buildSessionMap();
-                this.sessionsMonth = `${year}-${month}`;
-                this.buildPollInfo();
-                this.buildOthers();
+                this.sessionsRaw = Array.isArray(data) ? data : [];
+                this.sessionsMonth = month;
+                this.buildMonth();
             } catch (error) {
                 if (seq !== this.sessionsLoadSeq) return;
                 this.showMessage('Error loading sessions: ' + error.message, 'error');
-                this.sessions = [];
-                this.sessionMap = {};
+                this.sessionsRaw = [];
                 this.sessionsMonth = '';
-                this.buildOthers();
+                this.buildMonth();
             }
+        },
+
+        // Everything the month shows, from the loaded data, in shownZone.
+        buildMonth() {
+            localizeSessions(this.sessionsRaw, this.shownZone);
+            localizeSessions(this.campaign?.upcoming_sessions, this.shownZone);
+            this.sessions = this.sessionsRaw.filter((s) => s.date.startsWith(this.shownMonth()));
+            this.buildSessionMap();
+            this.buildPollInfo();
+            this.buildOthers();
+        },
+
+        // Shows the month's days and times in another zone ('' = the viewer's).
+        showZone(zone) {
+            if (zone === this.shownZone) return;
+            this.shownZone = zone;
+            this.buildMonth();
         },
 
         // ---- The viewer's other games (faint in the cells, listed in the day panel) ----
@@ -290,7 +309,7 @@ window.calendarPage = function () {
             this.buildOthers();
         },
 
-        // The real start (start_at, else the stored time as local, for a legacy session); no duration takes UCAL_FALLBACK_MIN.
+        // The real start and end; no duration takes UCAL_FALLBACK_MIN.
         othRange(s, extra = {}) {
             const start = sessionStartDate(s);
             return { id: s.id, start, end: new Date(start.getTime() + (s.duration || UCAL_FALLBACK_MIN) * 60000), s, ...extra };
@@ -299,22 +318,20 @@ window.calendarPage = function () {
         buildOthers() {
             const byId = {};
             for (const g of this.othGames) byId[g.id] = g;
+            localizeSessions(this.othRaw, this.shownZone);
+            const month = this.shownMonth();
             const entries = this.othRaw
                 .filter((s) => ['dm', 'player'].includes(byId[s.campaign_id]?.role) && !s.manual)
-                .map((s) => {
-                    const range = this.othRange(s, { game: byId[s.campaign_id], short: gameShortName(byId[s.campaign_id], this.othGames), own: false });
-                    range.key = dateKey(range.start);
-                    return range;
-                })
+                .map((s) => this.othRange(s, { game: byId[s.campaign_id], short: gameShortName(byId[s.campaign_id], this.othGames), own: false }))
                 .sort((a, b) => a.start - b.start);
             const byDay = {};
-            for (const e of entries) (byDay[e.key] = byDay[e.key] || []).push(e);
+            for (const e of entries) if (e.s.date.startsWith(month)) (byDay[e.s.date] = byDay[e.s.date] || []).push(e);
             this.othByDay = byDay;
 
             // Clashes between this game's entries and the others', counted as on /calendar: not Cancelled, not your No.
             const counts = (s) => s.status !== 'Cancelled' && s.current_user_participation !== 'Declined';
             const ranges = [
-                ...this.sessions.filter(counts).map((s) => this.othRange(s, { own: true })),
+                ...this.sessionsRaw.filter(counts).map((s) => this.othRange(s, { own: true })),
                 ...entries.filter((e) => counts(e.s))
             ];
             const sideOf = {};
@@ -325,7 +342,7 @@ window.calendarPage = function () {
                 const across = list.filter((r) => r.own !== sideOf[id].own);
                 if (!across.length) continue;
                 clash[id] = across;
-                days[dateKey(sideOf[id].start)] = true;
+                if (sideOf[id].s.date.startsWith(month)) days[sideOf[id].s.date] = true;
             }
             this.othClash = clash;
             this.othClashDays = days;
@@ -352,8 +369,14 @@ window.calendarPage = function () {
             return !!this.othClashDays[this.formatDateLocal(date)];
         },
 
+        // "18:00–22:00 CET", as for this game's own sessions.
         othTime(e) {
-            return e.s.duration > 0 ? `${clockTime(e.start)}–${clockTime(e.end)}` : clockTime(e.start);
+            return timeWithZone(e.s.duration > 0 ? `${e.s.time}–${getSessionEndTime(e.s)}` : e.s.time, e.s);
+        },
+
+        // "The Lantern Road 19:00, ...": the cell's tooltip and the day's accessible name.
+        othNames(date) {
+            return this.othCell(date).map((e) => `${e.game.title} ${e.s.time}`).join(', ');
         },
 
         othStatus(e) {
@@ -364,16 +387,12 @@ window.calendarPage = function () {
         othClashLines(e) {
             return (this.othClash[e.id] || []).map((r) => {
                 const game = r.own ? this.currentCampaignTitle : r.game.title;
-                return `Clashes with ${game}, ${clockTime(r.start)} (${r.s.status === 'Suggested' ? 'poll date' : r.s.status})`;
+                return `Clashes with ${game}, ${r.s.time} (${r.s.status === 'Suggested' ? 'poll date' : r.s.status})`;
             });
         },
 
         othReply(e) {
             return { Accepted: 'You said Yes', Tentative: 'You said Maybe', Declined: 'You said No' }[e.s.current_user_participation] || '';
-        },
-
-        othColour(id) {
-            return gameColour(id);
         },
 
         othUrl(e) {
@@ -384,7 +403,7 @@ window.calendarPage = function () {
         // Every session time here is the viewer's (localizeSession). The game's "first unanswered" day is stored in the
         // game's zone: move it to the day that session has for the viewer.
         localizeCampaign(data) {
-            localizeSessions(data.upcoming_sessions);
+            localizeSessions(data.upcoming_sessions, this.shownZone);
             const first = data.first_unanswered_session_date;
             const hit = first && (data.upcoming_sessions || []).find((s) => (s.game_date ?? s.date) === first);
             if (hit) data.first_unanswered_session_date = hit.date;
@@ -418,7 +437,7 @@ window.calendarPage = function () {
         // Open polls from the game's upcoming Suggested dates. Letters (A, B, ...) go to polls of several dates
         // that have a date in the shown month, ordered by that date; they are per month view, never stored.
         buildPollInfo() {
-            const ym = `${this.currentCalendarDate.getFullYear()}-${String(this.currentCalendarDate.getMonth() + 1).padStart(2, '0')}`;
+            const ym = this.shownMonth();
             const byStart = (a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`);
             const info = {};
             for (const [id, list] of Object.entries(groupPolls(this.campaign?.upcoming_sessions))) {
@@ -520,7 +539,8 @@ window.calendarPage = function () {
         getPickDayLabel(date) {
             const head = this.formatDayHeading(date);
             if (this.pickSelection[this.formatDateLocal(date)]) return `Remove ${head} from the poll`;
-            return this.getPickBlockReason(date) || `Add ${head} to the poll`;
+            const others = this.othNames(date);
+            return this.getPickBlockReason(date) || `Add ${head} to the poll` + (others ? `. You also have ${others}` : '');
         },
 
         getSessionEndTime(session) {
@@ -534,7 +554,7 @@ window.calendarPage = function () {
             return `${startTime}-${endTime}`;
         },
 
-        // "18:00–22:00 CET"
+        // "18:00–22:00 CET", or "17:00–21:00 (18:00–22:00 CET)" for a viewer in another zone
         getSessionTimeRangeZone(session) {
             return timeWithZone(`${session?.time || ''}–${this.getSessionEndTime(session)}`, session);
         },
@@ -619,7 +639,10 @@ window.calendarPage = function () {
 
         getDaySummary(date) {
             const s = this.getPrimarySessionForDay(date);
-            if (!s) return '';
+            const others = this.othNames(date);
+            const also = others ? [`Your other games: ${others}`] : [];
+            if (this.othHasClash(date)) also.push('Clash with another of your games');
+            if (!s) return also.join('. ');
             const parts = [`${s.status} ${this.getSessionTimeRange(s)}`];
             if (s.status !== 'Cancelled') {
                 const c = this.getSessionCounts(s);
@@ -630,7 +653,7 @@ window.calendarPage = function () {
             if (this.isStrongCandidate(s)) parts.push('Strong candidate');
             const more = this.getCellOverflow(date);
             if (more > 0) parts.push(`+${more} more session${more === 1 ? '' : 's'}`);
-            return parts.join('. ');
+            return parts.concat(also).join('. ');
         },
 
         replyGlyph(kind) {
@@ -718,6 +741,7 @@ window.calendarPage = function () {
         },
 
         // ---- Poll picking: choose days on the month, then set the times in a dialog ----
+        // While picking, the whole month is in the game's zone (showZone): a day and a time mean what the poll will say.
 
         // preset is { time, duration, timezone } from a copied session or a poll's first date; date is picked at once.
         startPicking({ mode = 'new', pollId = '', preset = null, date = null } = {}) {
@@ -729,8 +753,9 @@ window.calendarPage = function () {
             this.pickSelection = {};
             this.pickNote = { text: '', type: '' };
             this.pollRows = [];
-            this.pollTimezone = '';
+            this.pollTimezone = preset?.timezone || this.gameZone();
             this.pollError = '';
+            this.showZone(this.pollTimezone);
             if (date) this.togglePickDay(date);
             this.$nextTick(() => {
                 // x-show reveals the bar a frame later, and a hidden button can't take focus.
@@ -744,7 +769,21 @@ window.calendarPage = function () {
             });
         },
 
+        // The game's zone: the one of its next session, else of its last one; a game without any takes the viewer's.
+        gameZone() {
+            const c = this.campaign || {};
+            const s = [...(c.upcoming_sessions || []), ...(c.played_sessions || [])].find((x) => x.timezone && !x.manual);
+            return s?.timezone || getDefaultTimezone();
+        },
+
+        // "Days and times are in the game's time zone, Europe/Prague (yours is Europe/London)."
+        getPickZoneNote() {
+            const mine = getDefaultTimezone();
+            return `Days and times are in the game’s time zone, ${this.pollTimezone}` + (this.pollTimezone === mine ? '.' : ` (yours is ${mine}).`);
+        },
+
         cancelPicking() {
+            this.showZone('');
             this.picking = null;
             this.pickSelection = {};
             this.pickNote = { text: '', type: '' };
@@ -764,7 +803,7 @@ window.calendarPage = function () {
             if (!session) return;
             this.startPicking({
                 mode: 'new',
-                preset: { time: gameSlot(session).time, duration: Number(session.duration) || 240, timezone: session.timezone || getDefaultTimezone() }
+                preset: { time: gameSlot(session).time, duration: Number(session.duration) || 240, timezone: session.timezone }
             });
         },
 
@@ -774,7 +813,7 @@ window.calendarPage = function () {
             this.startPicking({
                 mode: 'add',
                 pollId: info.id,
-                preset: { time: gameSlot(first).time, duration: Number(first.duration) || 240, timezone: first.timezone || getDefaultTimezone() }
+                preset: { time: gameSlot(first).time, duration: Number(first.duration) || 240, timezone: first.timezone }
             });
         },
 
@@ -785,13 +824,12 @@ window.calendarPage = function () {
         },
 
         getPickBlockReason(date) {
-            const year = this.currentCalendarDate.getFullYear();
-            const month = String(this.currentCalendarDate.getMonth() + 1).padStart(2, '0');
-            if (this.sessionsMonth !== `${year}-${month}`) return "This month's sessions have not loaded yet";
+            if (this.sessionsMonth !== this.shownMonth()) return "This month's sessions have not loaded yet";
             const key = this.formatDateLocal(date);
-            if (key < this.formatDateLocal(new Date())) return 'That day is in the past';
-            if (this.picking?.mode === 'add' && this.pollInfo[this.picking.pollId]?.dates.some((d) => d.date === key)) return 'That day is already in this poll';
-            if (this.hasPlannedSession(date)) return 'That day already has a session';
+            if (key < this.todayKey()) return 'That day is in the past';
+            // One session per stored day (the server's rule), so these compare the game's date, not the shown one
+            if (this.picking?.mode === 'add' && this.pollInfo[this.picking.pollId]?.dates.some((d) => gameSlot(d).date === key)) return 'That day is already in this poll';
+            if (this.sessionsRaw.some((s) => s.status !== 'Cancelled' && gameSlot(s).date === key)) return 'That day already has a session';
             return '';
         },
 
@@ -843,7 +881,6 @@ window.calendarPage = function () {
             const first = this.pollRows[0] || (preset ? { time: preset.time, duration: preset.duration } : { time: '19:00', duration: 240 });
             const kept = Object.fromEntries(this.pollRows.map((r) => [r.date, r]));
             this.pollRows = this.pickedDates.map((date) => kept[date] || { date, time: first.time, duration: first.duration });
-            this.pollTimezone = this.pollTimezone || preset?.timezone || getDefaultTimezone();
             this.pollError = '';
             this.showPollDialog = true;
             this.$nextTick(() => document.querySelector('#pollDialog .poll-row input[type="time"]')?.focus());
@@ -950,7 +987,12 @@ window.calendarPage = function () {
         },
 
         isToday(date) {
-            return this.formatDateLocal(date) === this.formatDateLocal(new Date());
+            return this.formatDateLocal(date) === this.todayKey();
+        },
+
+        // Today in the zone on show.
+        todayKey() {
+            return zonedSlot(new Date(), this.shownZone).date;
         },
 
         sortedByTime(sessions) {
@@ -1042,7 +1084,7 @@ window.calendarPage = function () {
 
         // A Suggested date whose start has passed: it dropped out of its poll and takes no replies or confirmation.
         isPastSuggestion(session) {
-            return session.status === 'Suggested' && !this.pollOf(session) && session.date <= this.formatDateLocal(new Date());
+            return session.status === 'Suggested' && !this.pollOf(session) && session.date <= this.todayKey();
         },
 
         // The viewer owes a reply on this date.
