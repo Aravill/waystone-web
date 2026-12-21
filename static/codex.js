@@ -1013,6 +1013,10 @@ const codexScrollMemo = (() => {
         return {};
     }
 })();
+// The two side panels, widths in rem: the default at full width, and how far they can be dragged.
+const CODEX_PANELS = { nav: { def: 17, min: 11, max: 32 }, rail: { def: 17.5, min: 13, max: 34 } };
+const CODEX_MAIN_MIN = 24; // the text never gets narrower than this by dragging a panel
+
 const codexTabScroll = {};
 function codexSaveScrollMemo() {
     const keys = Object.keys(codexScrollMemo);
@@ -1120,6 +1124,7 @@ window.codexPage = function () {
         localSeq: 0,
         navOpen: false,
         widthAnim: false, // true while the page width changes (the transition in codex.css)
+        panels: { nav: 0, rail: 0, navOff: false, railOff: false }, // side panels: width in rem (0 = default), hidden (localStorage)
         navAnim: false, // the drawer only animates after the first open, so it never slides shut on load
         hashScrolled: false,
         allCodices: null,
@@ -1170,6 +1175,7 @@ window.codexPage = function () {
                 const w = localStorage.getItem('codex-page-width');
                 if (w === 'medium' || w === 'wide') this.pageWidth = w;
             } catch (e) { /* storage blocked: stay thin */ }
+            this.readPanels();
             this.helpLang = codexHelpLangStart();
             const first = this.parseRoute();
             this.route = first;
@@ -1254,6 +1260,8 @@ window.codexPage = function () {
             (this._unlisten || []).forEach((off) => off());
             this._unlisten = [];
             this.unmountMap?.();
+            this._panelDrag?.abort();
+            document.documentElement.classList.remove('cx-dragging');
             window.unmountCodexGraph?.(document.getElementById('gvRoot'));
             clearTimeout(this._widthTimer);
             clearTimeout(this._flashTimer);
@@ -1392,6 +1400,103 @@ window.codexPage = function () {
                 this.widthAnim = false;
                 document.dispatchEvent(new Event('codex-width')); // the graph refits at its final size
             }, ms);
+        },
+
+        // ---- Side panels: their width and whether they are hidden, one setting for every codex ----
+        readPanels() {
+            try {
+                const v = JSON.parse(localStorage.getItem('codex-panels')) || {};
+                const w = (k) => (v[k] >= CODEX_PANELS[k].min && v[k] <= CODEX_PANELS[k].max ? v[k] : 0);
+                this.panels = { nav: w('nav'), rail: w('rail'), navOff: v.navOff === true, railOff: v.railOff === true };
+            } catch (e) { /* storage blocked or broken: the defaults */ }
+        },
+        // The layout changed for good: keep it, and let the graph refit (the map watches its own size).
+        panelsDone() {
+            try { localStorage.setItem('codex-panels', JSON.stringify(this.panels)); } catch (e) { /* not saved */ }
+            this.$nextTick(() => {
+                this.placeInk(true);
+                document.dispatchEvent(new Event('codex-width'));
+            });
+        },
+        get panelStyle() {
+            return (this.panels.nav ? `--nav-w:${this.panels.nav}rem;` : '') + (this.panels.rail ? `--rail-w:${this.panels.rail}rem;` : '');
+        },
+        panelNow(key) {
+            return Math.round(this.panels[key] || CODEX_PANELS[key].def);
+        },
+        panelRem() {
+            return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        },
+        panelEl(key) {
+            return this.$refs.shell.querySelector(key === 'nav' ? '.cx-nav' : '.cx-rail');
+        },
+        // The widest a panel may get now: its own limit, or what leaves the text its least width.
+        panelMax(key) {
+            const other = this.panelEl(key === 'nav' ? 'rail' : 'nav');
+            const beside = key === 'rail' || matchMedia('(min-width: 1181px)').matches; // below that the side panel is under the text
+            const free = (this.$refs.shell.clientWidth - (beside ? other.offsetWidth : 0)) / this.panelRem() - CODEX_MAIN_MIN;
+            return Math.max(CODEX_PANELS[key].min, Math.min(CODEX_PANELS[key].max, free));
+        },
+        setPanelWidth(key, rem) {
+            this.panels[key] = Math.round(Math.max(CODEX_PANELS[key].min, Math.min(this.panelMax(key), rem)) * 100) / 100;
+        },
+        resetPanel(key) {
+            this.panels[key] = 0;
+            this.panelsDone();
+        },
+        setPanelOff(key, off) {
+            this.panels[key + 'Off'] = off;
+            this.panelsDone();
+            this.$nextTick(() => {
+                this.$refs[key + (off ? 'Strip' : 'Fold')]?.focus({ preventScroll: true });
+                if (key === 'nav' && !off) this.revealCurrentPage();
+            });
+        },
+        // Dragging an edge: well under the narrowest width hides the panel (dragging back shows it again). Two clicks
+        // without a move bring the default width back. The markup cancels mousedown, so no text gets selected.
+        startPanelDrag(event, key) {
+            if (event.button !== 0) return;
+            event.currentTarget.focus({ preventScroll: true });
+            const rect = this.panelEl(key).getBoundingClientRect();
+            const before = { ...this.panels };
+            const rem = this.panelRem();
+            const from = event.clientX;
+            let moved = false;
+            const off = new AbortController();
+            this._panelDrag = off;
+            const move = (e) => {
+                if (!moved && Math.abs(e.clientX - from) < 3) return; // a click or a double click moves nothing
+                moved = true;
+                const w = (rect.width + (key === 'nav' ? e.clientX - from : from - e.clientX)) / rem;
+                this.panels[key + 'Off'] = w < CODEX_PANELS[key].min * 0.6;
+                if (!this.panels[key + 'Off']) this.setPanelWidth(key, w);
+            };
+            const end = (keep) => {
+                off.abort();
+                document.documentElement.classList.remove('cx-dragging');
+                if (!keep) this.panels = before;
+                else if (this.panels[key + 'Off']) this.panels[key] = before[key]; // back at the width it had
+                if (moved) this.panelsDone();
+                else if (keep && performance.now() - (this._edgeTap || 0) < 450) this.resetPanel(key);
+                this._edgeTap = moved ? 0 : performance.now();
+            };
+            document.documentElement.classList.add('cx-dragging');
+            window.addEventListener('pointermove', move, { signal: off.signal });
+            window.addEventListener('pointerup', () => end(true), { signal: off.signal });
+            window.addEventListener('pointercancel', () => end(false), { signal: off.signal });
+        },
+        onPanelKey(event, key) {
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+            if (step) this.setPanelWidth(key, (this.panels[key] || CODEX_PANELS[key].def) + (key === 'nav' ? step : -step));
+            else if (event.key === 'Home') this.setPanelWidth(key, CODEX_PANELS[key].min);
+            else if (event.key === 'End') this.setPanelWidth(key, CODEX_PANELS[key].max);
+            else if (event.key === 'Enter') {
+                event.preventDefault();
+                this.setPanelOff(key, true);
+                return;
+            } else return;
+            event.preventDefault();
+            this.panelsDone();
         },
 
         // Short lists on the homes and in the side panel show CODEX_LIST_PAGE rows at a time.
@@ -3492,7 +3597,7 @@ window.codexPage = function () {
             if (d.type === 'quickNote') return d.busy ? 'Saving...' : d.noteId ? 'Save' : 'Save to inbox';
             if (d.type === 'addToPage') return d.busy ? 'Adding...' : 'Add to page';
             if (d.type === 'importMd') return d.busy ? 'Importing...' : 'Import' + (this.importSendRows.length ? ' ' + this.importSendRows.length : '');
-            if (d.type === 'createMissing') return d.busy ? 'Creating...' : 'Save and create';
+            if (d.type === 'createMissing') return d.busy ? 'Creating...' : 'Save and create' + (this.createCount ? ' ' + this.createCount : '');
             if (d.type === 'copyPage') return d.busy ? 'Copying...' : 'Copy page';
             if (d.type === 'event') return d.busy ? 'Saving...' : d.eventId ? 'Save event' : 'Add event';
             if (d.type === 'calendar') return d.busy ? 'Saving...' : 'Save calendar';
@@ -4207,6 +4312,10 @@ window.codexPage = function () {
                 return;
             }
             window.waystoneGo(d.after + (d.created ? (d.after.includes('?') ? '&' : '?') + 'created=' + d.created : ''));
+        },
+        // The ticked rows of the missing pages dialog that aren't created yet.
+        get createCount() {
+            return this.dlg.type === 'createMissing' ? this.dlg.rows.filter((r) => r.on && !r.done).length : 0;
         },
         async submitCreateMissing(d) {
             let failed = 0;

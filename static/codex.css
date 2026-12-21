@@ -500,11 +500,15 @@ button.wikilink {
     font-size: 0.8125rem;
 }
 
-/* Shell: left nav, main column, right rail */
+/* Shell: left nav, main column, right rail. The two panels can be dragged (--nav-w, --rail-w, set by codex.js) and
+   hidden (.nav-off, .rail-off: a strip with an arrow stays). */
 .cx-shell {
+    --nav-col: min(var(--nav-w, 17rem), 40vw);
+    --rail-col: min(var(--rail-w, 17.5rem), 40vw);
+    --strip-w: 1.75rem;
     flex: 1;
     display: grid;
-    grid-template-columns: 17rem minmax(0, 1fr) 17.5rem;
+    grid-template-columns: var(--nav-col) minmax(0, 1fr) var(--rail-col);
     grid-template-areas: "nav main rail";
     width: 100%;
     min-width: 0;
@@ -521,8 +525,169 @@ button.wikilink {
 .cx-shell--inbox,
 .cx-shell--attachments,
 .cx-shell--graph {
-    grid-template-columns: 17rem minmax(0, 1fr);
+    grid-template-columns: var(--nav-col) minmax(0, 1fr);
     grid-template-areas: "nav main";
+}
+
+/* The edge of a side panel: a grip over the line to drag, and the arrow that hides the panel, which stands on
+   the text's side of the line so the panel's own scrollbar stays free */
+.cx-edge,
+.cx-strip {
+    display: none;
+}
+
+.cx-edge {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 3;
+    width: 0;
+}
+
+.cx-edge--nav {
+    right: 0;
+}
+
+.cx-edge--rail {
+    left: 0;
+}
+
+.cx-edge-grip {
+    position: absolute;
+    inset: 0 -0.25rem;
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.cx-edge-grip::after {
+    content: '';
+    position: absolute;
+    inset: 0 calc(50% - 1px);
+    background: var(--rubric);
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+
+.cx-edge-grip:hover::after,
+.cx-edge-grip:focus-visible::after {
+    opacity: 1;
+}
+
+.cx-edge-grip:focus-visible {
+    outline: none;
+}
+
+.cx-fold {
+    position: sticky;
+    top: calc(50vh - 1.5rem);
+    display: grid;
+    place-items: center;
+    width: 1rem;
+    height: 3rem;
+    padding: 0;
+    border: 1px solid var(--line);
+    background: var(--folio);
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.cx-edge--nav .cx-fold {
+    margin-left: -1px;
+}
+
+.cx-edge--rail .cx-fold {
+    margin-left: calc(1px - 1rem);
+}
+
+.cx-fold:hover,
+.cx-strip:hover {
+    color: var(--rubric);
+}
+
+.cx-fold:focus-visible,
+.cx-strip:focus-visible {
+    outline: 2px solid var(--rubric);
+    outline-offset: -2px;
+}
+
+.cx-fold svg,
+.cx-strip svg {
+    width: 0.875rem;
+    height: 0.875rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.cx-strip {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.cx-strip-in {
+    position: sticky;
+    top: calc(50vh - 3rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.cx-strip-in span {
+    writing-mode: vertical-rl;
+}
+
+.cx-dragging,
+.cx-dragging * {
+    cursor: col-resize !important;
+    user-select: none;
+}
+
+@media (min-width: 901px) {
+    .cx-nav .cx-edge {
+        display: block;
+    }
+
+    .nav-off {
+        --nav-col: var(--strip-w);
+    }
+
+    .nav-off .cx-nav-in,
+    .nav-off .cx-nav .cx-edge {
+        display: none;
+    }
+
+    .nav-off .cx-nav .cx-strip {
+        display: block;
+    }
+}
+
+@media (min-width: 1181px) {
+    .cx-rail .cx-edge {
+        display: block;
+    }
+
+    .rail-off {
+        --rail-col: var(--strip-w);
+    }
+
+    .rail-off .cx-rail-in,
+    .rail-off .cx-rail .cx-edge {
+        display: none;
+    }
+
+    .rail-off .cx-rail .cx-strip {
+        display: block;
+    }
 }
 
 .cx-scrim {
@@ -531,6 +696,7 @@ button.wikilink {
 
 /* The page list wears a touch of the codex's dye (--dye on .cx-shell, the dye of its book on the shelf) */
 .cx-nav {
+    position: relative;
     grid-area: nav;
     min-width: 0;
     background: color-mix(in srgb, var(--dye, var(--folio)) var(--codex-mix), var(--folio));
@@ -2490,6 +2656,7 @@ h4:hover > .cx-sec-copy,
 
 /* Right rail */
 .cx-rail {
+    position: relative;
     grid-area: rail;
     min-width: 0;
     background: var(--bg);
@@ -2629,19 +2796,16 @@ h4:hover > .cx-sec-copy,
         display: none;
     }
 
+    .cx-shell:not(.nav-off) {
+        --nav-col: min(var(--nav-w, 15.5rem), 40vw);
+    }
+
     .cx-shell--page,
     .cx-shell--codex {
-        grid-template-columns: 15.5rem minmax(0, 1fr);
+        grid-template-columns: var(--nav-col) minmax(0, 1fr);
         grid-template-areas: "nav main" "nav rail";
     }
 
-    .cx-shell--edit,
-    .cx-shell--history,
-    .cx-shell--inbox,
-    .cx-shell--attachments,
-    .cx-shell--graph {
-        grid-template-columns: 15.5rem minmax(0, 1fr);
-    }
 
     .cx-rail {
         border-left: 0;
@@ -4441,9 +4605,10 @@ a.tl-title:hover {
 
 .cx-cm-list li {
     display: grid;
-    grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 0.5rem 0.75rem;
     align-items: center;
+    min-height: 3.75rem; /* a row keeps its height when it is unticked */
     padding: 0.5rem 0.75rem;
 }
 
@@ -4451,9 +4616,45 @@ a.tl-title:hover {
     border-top: 1px solid var(--cx-soft);
 }
 
+/* The checkbox and the page's name are one target */
+.cx-cm-pick {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    min-height: 2.75rem;
+    margin: 0;
+    cursor: pointer;
+}
+
+.cx-cm-pick input {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    margin: 0;
+    accent-color: var(--rubric);
+}
+
+.cx-cm-pick input:focus-visible {
+    outline: 2px solid var(--rubric);
+    outline-offset: 2px;
+}
+
 .cx-cm-title {
     font-weight: 600;
     overflow-wrap: anywhere;
+}
+
+.cx-cm-list li.is-off .cx-cm-title {
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.cx-cm-off {
+    grid-column: 2 / -1;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.875rem;
 }
 
 .cx-cm-list select {
@@ -4469,7 +4670,8 @@ a.tl-title:hover {
 }
 
 .cx-cm-note {
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
+    padding-left: 2.125rem;
     margin: 0;
     font-size: 0.8125rem;
     color: var(--muted);
@@ -4481,11 +4683,17 @@ a.tl-title:hover {
 
 @media (max-width: 600px) {
     .cx-cm-list li {
-        grid-template-columns: auto 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
-    .cx-cm-list li > select {
-        grid-column: 2;
+    .cx-cm-list li > select,
+    .cx-cm-off {
+        grid-column: 1;
+        margin-left: 2.125rem;
+    }
+
+    .cx-cm-off {
+        margin-top: -0.5rem;
     }
 }
 
